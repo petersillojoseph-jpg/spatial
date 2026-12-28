@@ -10,6 +10,6 @@ The prototype treats one scene unit as one metre. Actual size sets scale to one.
 
 ### Blender and extraction
 
-Select the desired objects, check scene units and transforms, retain meaningful part names, and use [Blender's glTF exporter](https://docs.blender.org/manual/en/latest/addons/import_export/scene_gltf2.html) with selected objects and GLB packaging. Check material conversion, then choose that file in the viewer. Validate with a metre reference, multiple named objects and a missing-texture fixture.
+Select the desired objects, check scene units and transforms, retain meaningful part names, and use [Blender's glTF exporter](https://docs.blender.org/manual/en/4.5/addons/import_export/scene_gltf2.html) with selected objects and GLB packaging. Check material conversion, then choose that file in the viewer. Validate with a metre reference, multiple named objects and a missing-texture fixture.
 
 A future extension can export a temporary, consented selection and send a short-lived handle plus bounds, pivot and unit scale. During a pinch, associate the application selection with its display UV. On pull, resolve the handle, preview the asset at that point and blend to the tracked hand. Roll back on release failure. Video pixels do not expose geometry. The cinematic extraction uses [procedural sample geometry](../screenshots/expansion/viewer.png). No Blender extension is installed.
