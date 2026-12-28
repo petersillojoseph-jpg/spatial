@@ -1,0 +1,112 @@
+const { chromium } = require('playwright'),
+  assert = require('node:assert/strict')
+;(async () => {
+  let b = await chromium.launch({
+    executablePath: process.env.BROWSER || undefined,
+    args: ['--enable-gpu'],
+  })
+  try {
+    const p = await b.newPage({ viewport: { width: 1500, height: 990 } })
+    let errors = []
+    p.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text())
+    })
+    p.on('pageerror', (e) => {
+      errors.push(e.message)
+      console.error(e)
+    })
+    await p.goto(`http://127.0.0.1:${process.env.PORT || 4173}/?test`)
+    await p.waitForFunction(() => !!window.probe)
+    const wait = (ms) => p.waitForTimeout(ms),
+      state = () => p.evaluate(() => probe().s)
+    const locate = async (id) => {
+      let x = await p.evaluate((i) => probe().locate(i), id)
+      assert.ok(x, 'missing ' + id)
+      return x
+    }
+    const btn = async (id) => {
+      await p.locator('[data-id="' + id + '"]').click()
+      await wait(740)
+    }
+    const click = async (id) => {
+      let pos = await locate(id)
+      console.log(id, ...pos.map(Math.round))
+      await p.mouse.click(...pos)
+      await wait(620)
+    }
+    const drag = async (id, x, y) => {
+      let [a, b] = await locate(id)
+      await p.mouse.move(a, b)
+      await p.mouse.down()
+      await p.mouse.move(a + x, b + y, { steps: 10 })
+      await p.mouse.up()
+      await wait(550)
+    }
+    await wait(800)
+    await p.screenshot({ path: 'interactive.png' })
+    await drag('@m0', 90, 19)
+    assert.ok((await state()).displays[0].x > 0.1)
+    await click('curve')
+    assert.ok((await state()).displays[0].bend > 0)
+    await click('min')
+    assert.ok((await state()).displays[0].min)
+    await click('restore:0')
+    assert.ok(!(await state()).displays[0].min)
+    await btn('tool:layout')
+    await click('layout:2')
+    assert.equal((await state()).displays.length, 4)
+    await btn('tool:presets')
+    await click('preset:1')
+    assert.equal((await state()).space, 1)
+    await btn('desk')
+    await click('key:r')
+    assert.equal((await state()).typed, 'r')
+    await click('left')
+    assert.equal((await state()).left, true)
+    await btn('dock')
+    await click('app:3')
+    assert.equal((await state()).displays[0].app, 3)
+    await btn('qa')
+    await click('edit')
+    await click('macro:1')
+    await click('replace')
+    assert.equal((await state()).order[1], 2)
+    await click('edit')
+    await click('anchor')
+    assert.equal((await state()).anchor, true)
+    await btn('tool:gesture')
+    await click('assign:5')
+    await click('test`)
+    assert.equal((await state()).test, true)
+    await click('saveGesture')
+    assert.equal((await state()).tool, '')
+    await btn('tool:history')
+    await click('focus')
+    await click('clear')
+    assert.equal((await state()).alerts, 0)
+    await btn('tool:env')
+    await click('place:1')
+    assert.equal((await state()).place, 1)
+    await btn('place:0')
+    assert.equal((await state()).amount, 0)
+    await btn('tool:memory')
+    await click('save')
+    await click('leave')
+    assert.equal((await state()).leave, true)
+    await click('recall')
+    let s = await state()
+    assert.ok(!s.leave && s.qa && s.desk && s.left)
+    await p.locator('#chapter').selectOption('163')
+    await wait(1400)
+    assert.ok(await p.evaluate(() => probe().tick > 163))
+    await p.locator('#play').click()
+    await wait(100)
+    assert.equal(await p.evaluate(() => probe().playing), false)
+    await p.locator('#reset').click()
+    assert.equal(await p.evaluate(() => probe().tick), 0)
+    assert.deepEqual(errors, [])
+    console.log('All browser assertions passed')
+  } finally {
+    await b.close()
+  }
+})()

@@ -1,0 +1,61 @@
+export const vertex = `
+varying vec2 vUv;
+uniform float curve;
+void main(){
+ vUv=uv;
+ vec3 p=position;p.z+=curve*4.*p.x*p.x;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+}`
+export const fragment = `
+uniform sampler2D ui,behind;
+uniform vec2 screen,dim;
+uniform float radius,alpha,glass,selected;
+varying vec2 vUv;
+void main(){
+ vec2 q=abs((vUv-.5)*dim)-dim*.5+radius;
+ float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
+ float aa=max(.55,fwidth(d));
+ float edge=1.-smoothstep(-aa,aa,d);
+ if(edge<.001) discard;
+ vec4 layer=texture2D(ui,vUv);
+ vec3 color=layer.rgb;
+ if(glass>.5){
+  vec2 uv=gl_FragCoord.xy/screen;
+  vec2 normal=(vUv-.5)*2.;
+  vec3 under=textureLod(behind,uv+.009*normal,4.).rgb;
+  vec3 tint=mix(vec3(.026,.035,.041),vec3(.061,.074,.083),vUv.y);
+  color=mix(tint,under,.135);
+  color+=vec3(.026)*pow(max(0.,vUv.y-vUv.x*.71),3.);
+  color=mix(color,layer.rgb,layer.a);
+ } else {
+  color+=vec3(.022,.024,.026)*pow(1.-vUv.x,5.)*(.4+vUv.y*.6);
+ }
+ float rim=smoothstep(-aa*1.85,-.1,d);
+ color=mix(color,mix(vec3(.61+.36*vUv.y),vec3(.52,.99,.81),selected),rim*(.55+.35*selected));
+ gl_FragColor=vec4(color,alpha*edge);
+ #include <colorspace_fragment>
+}`
+export const composite = `
+uniform sampler2D a,b;
+uniform float f,finish;
+uniform vec2 texel;
+varying vec2 uv0;
+void main(){
+ if(finish>.5){gl_FragColor=texture2D(a,uv0);
+ #include <colorspace_fragment>
+ return;}
+ float v=dot(uv0-.5,uv0-.5);
+ float k=smoothstep(.0,1.,clamp(f*1.5-.5*v-.12,0.,1.));
+ vec3 c=mix(texture2D(a,uv0).rgb,texture2D(b,uv0).rgb,k);
+ float radius=(.28+smoothstep(.18,.62,uv0.y)*1.33)*texel.y*1080.;
+ vec3 sum=c;
+ for(int i=0;i<10;i++){
+  float angle=float(i)*2.4;
+  vec2 p=uv0+vec2(cos(angle),sin(angle))*sqrt(float(i)+1.)*.00042*vec2(.5625,1.)*radius;
+  sum+=mix(texture2D(a,p).rgb,texture2D(b,p).rgb,k);
+ }
+ c=sum/11.;
+ c=pow(c,vec3(.97,.965,.957));
+ gl_FragColor=vec4(c*(1.07-.76*v),1.);
+ #include <colorspace_fragment>
+}`

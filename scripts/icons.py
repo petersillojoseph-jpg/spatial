@@ -1,0 +1,9 @@
+from pathlib import Path
+import re,json,sys
+names="""monitor monitor-up monitor-x panels-top-left panel-right panel-left columns-3 rows-2 layout-grid rectangle-horizontal rectangle-vertical app-window maximize minimize minus plus x check chevron-right chevron-left chevron-down chevron-up arrow-left arrow-right arrow-up arrow-down move grip-vertical grip mouse-pointer-2 rotate-ccw rotate-cw orbit radius fold-horizontal unfold-horizontal scaling wifi battery-full volume-2 volume-x scan-line code code-xml terminal folder folder-open globe music music-2 file-text gamepad-2 play pause skip-back skip-forward shuffle repeat search menu ellipsis clipboard copy files git-branch settings circle-user-round bug blocks bell bell-off moon sun mountain trees building-2 house armchair keyboard touchpad hand pointer camera save power log-out pin pin-off pencil tray history inbox clock timer focus send link link-2 image download upload cloud circle-check circle-x circle-dot eraser trash-2 star plus-circle headphones hard-drive move-horizontal move-vertical arrow-up-right list list-filter book-open book-marked calendar compass box layers palette square dashed-square square-dashed crop layout-dashboard grid-2x2 table-2 sticky-note notebook-pen sliders-horizontal refresh-cw scan-eye anchor lock lock-open mouse mouse-pointer-click laptop headphones audio-lines messages-square eye maximize-2 minimize-2 blend circle-help undo-2 square-terminal hammer ruler type bold italic panel-bottom laptop-minimal command toggle-left toggle-right expand shrink corner-down-left space delete shift chevrons-up pin-off dock""".split()
+d={}
+for n in names:
+ p=Path(sys.argv[1])/(n+'.svg')
+ if not p.exists():print(n);continue
+ d[n]=p.read_text().split('>\n',1)[-1]
+Path('prototype/threejs/assets/icons.json').write_text(json.dumps(d))

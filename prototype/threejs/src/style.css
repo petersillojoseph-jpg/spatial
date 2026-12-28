@@ -1,0 +1,121 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #131516;
+  color: #ebeceb;
+  font:
+    13px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+main {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+canvas {
+  outline: none;
+  touch-action: none;
+  display: block;
+}
+#load {
+  position: absolute;
+}
+footer,
+aside {
+  background: #1b1e20;
+  align-items: center;
+  gap: 6px;
+  display: flex;
+  padding: 10px 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid #ffffff18;
+}
+aside {
+  background: #24282b;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  background: #ffffff0e;
+  border: 1px solid #ffffff12;
+  border-radius: 7px;
+  padding: 7px 10px;
+  cursor: pointer;
+  accent-color: #ade1cc;
+}
+select {
+  background: #303537;
+}
+button:hover,
+button.on {
+  background: #ffffff27;
+}
+button.on {
+  color: #bcf4de;
+}
+input[type='range'] {
+  height: 15px;
+  padding: 0;
+  width: 100px;
+}
+#seek {
+  flex: 1;
+  min-width: 80px;
+}
+span {
+  font-variant-numeric: tabular-nums;
+  color: #c1c6c8;
+}
+#play {
+  background: #e8eee9;
+  color: #17211e;
+  width: 73px;
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 1000px) {
+  body {
+    font-size: 11px;
+  }
+  button,
+  select {
+    padding: 6px;
+  }
+}
+dialog {
+  background: #232728;
+  color: #f7f7f7;
+  max-width: min(90vw, 480px);
+  border: 1px solid #ffffff38;
+  border-radius: 18px;
+  padding: 26px;
+  line-height: 1.55;
+}
+dialog::backdrop {
+  background: #0007;
+}
+dialog h2 {
+  margin: 0;
+}
+dialog button {
+  background: #d1ebd9;
+  color: #202c24;
+}
