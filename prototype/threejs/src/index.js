@@ -1,3 +1,6 @@
+import { studio } from './studio.js'
+import { playStudy, sequence, length as duration, cues } from '../animations/expansion.js'
+const expanded = !location.search.includes('export') || location.search.includes('expanded')
 import { assistant } from './assistant.js'
 import { addReveal, gestureLab } from './unfold.js'
 import { createView, animate, V } from './view.js'
@@ -10,8 +13,6 @@ import {
   preset,
   single,
   clamp,
-  chapters,
-  DURATION,
   gestures,
   mapping,
   conflict,
@@ -26,6 +27,7 @@ const r = await createView(canvas),
   timeline = player()
 document.querySelector('#load').remove()
 function frame(t) {
+  if (expanded) return playStudy(r, t, timeline)
   const { s, view } = timeline.seek(t)
   r.render(s, view, t, poses(t))
 }
@@ -39,6 +41,8 @@ if (location.search.includes('export')) {
   frame(0)
 } else interactive()
 function interactive() {
+  const filmSounds = [...sounds.map(([t, k]) => [t >= 232 ? t + 142 : t, k]), ...cues]
+
   const aside = document.querySelector('aside'),
     bar = document.querySelector('footer')
   const find = (id) => document.getElementById(id)
@@ -64,12 +68,12 @@ function interactive() {
     '</select><select id="viewpoint"  aria-label="Camera"><option>Camera · Wide</option><option>Desk close-up</option><option>Left angle</option><option>Right angle</option><option>Front</option></select><button id="help">Controls</button>'
   bar.innerHTML =
     '<button id="play">Play</button><button id="reset">Reset</button><select id="chapter" aria-label="Feature demonstration">' +
-    chapters.map(([t, l]) => '<option value="' + t + '">' + clock(t) + '   ' + l + '</option>').join('') +
-    '</select><input id="seek" type="range" min="0" max="260" step=".01666667" value="0" aria-label="Time"><span id="time">00:00 / 04:20</span><button id="live">Explore</button><button id="clean">Hide controls</button>'
+    sequence.map(([t, l]) => '<option value="' + t + '">' + clock(t) + '   ' + l + '</option>').join('') +
+    '</select><input id="seek" type="range" min="0" max="410" step=".01666667" value="0" aria-label="Time"><span id="time">00:00 / 06:50</span><button id="live">Explore</button><button id="clean">Hide controls</button>'
   aside.hidden = bar.hidden = false
   const help = document.createElement('dialog')
   help.innerHTML =
-    '<h2>Explore the workspace</h2><p>Click a monitor to select it. Drag to move, Shift-drag to resize, Alt-drag to rotate, or scroll over it to adjust distance. Right-drag anywhere to look around. Double-click empty space to centre the camera.</p><p>Desk opens the keyboard and trackpad. Drag an edge to move either surface, or hold Shift while dragging. Use the sliders above the keyboard to resize them. Drag the Quick Actions title to move the pad. Use the pencil to edit its keys.</p><p>Press D for the dock, K for the desk, Q for Quick Actions, N to receive a notification, or 1–4 for workspaces. G opens gesture settings. F1–F5 simulate the five gestures for the chosen hand. J opens the assistant demo with a synthetic voice sample. The microphone stays off. Drag the orb and select Pin to keep your preferred position. Drag the Unfold slider to rehearse a two-hand reveal. Space pauses playback. Escape closes panels and restores hidden controls.</p><p>Play follows the film. Explore takes control at the current frame. Press H to hide or show the controls.</p><button>Close</button>'
+    '<h2>Explore the workspace</h2><p>Click a monitor to select it. Drag to move, Shift-drag to resize, Alt-drag to rotate, or scroll over it to adjust distance. Right-drag anywhere to look around. Double-click empty space to centre the camera.</p><p>Desk opens the keyboard and trackpad. Drag an edge to move either surface, or hold Shift while dragging. Use the sliders above the keyboard to resize them. Drag the Quick Actions title to move the pad. Use the pencil to edit its keys.</p><p>Press D for the dock, K for the desk, Q for Quick Actions, N to receive a notification, or 1–4 for workspaces. G opens gesture settings. F1–F5 simulate the five gestures for the chosen hand. J opens the assistant demo as a visual study. Use Commands to search tools or press Ctrl/Command K. The microphone stays off. Drag the orb and select Pin to keep your preferred position. Drag the Unfold slider to rehearse a two-hand reveal. Space pauses playback. Escape closes panels and restores hidden controls.</p><p>Play follows the film. Explore takes control at the current frame. Press H to hide or show the controls.</p><button>Close</button>'
   document.body.append(help)
   help.querySelector('button').onclick = () => help.close()
   find('help').onclick = () => help.showModal()
@@ -117,6 +121,7 @@ function interactive() {
       e.target.value = ''
     }
   }
+  const lab = studio({ r, canvas, aside, main, get: () => s, doIt, explore, voice, film: () => film, sync })
   function resize() {
     let w = Math.min(main.clientWidth, (main.clientHeight * 16) / 9),
       h = (w * 9) / 16
@@ -129,8 +134,8 @@ function interactive() {
   resize()
   function sync() {
     find('seek').value = tick
-    find('time').textContent = clock(tick) + ' / 04:20'
-    find('chapter').value = chapters.filter(([t]) => t <= tick).at(-1)[0]
+    find('time').textContent = clock(tick) + ' / 06:50'
+    find('chapter').value = sequence.filter(([t]) => t <= tick).at(-1)[0]
     find('play').textContent = playing ? 'Pause' : 'Play'
     find('live').classList.toggle('on', !film)
     for (let b of aside.querySelectorAll('button[data-id]')) {
@@ -143,7 +148,7 @@ function interactive() {
   }
   function explore() {
     if (film) {
-      let state = timeline.seek(tick)
+      let state = timeline.seek(tick < 232 ? tick : tick < 374 ? 231 : Math.min(260, tick - 142))
       s = structuredClone(state.s)
       view = structuredClone(state.view)
       if (s.leave) {
@@ -160,8 +165,9 @@ function interactive() {
     sync()
   }
   function seek(t) {
-    tick = clamp(t, 0, DURATION)
+    tick = clamp(t, 0, duration)
     voice.close()
+    lab.close()
     closeLab()
     reveal.cancel()
     film = true
@@ -170,7 +176,7 @@ function interactive() {
   }
   function play() {
     enable()
-    if (tick >= 260) tick = 0
+    if (tick >= duration) tick = 0
     playing = !playing
     seek(tick)
   }
@@ -205,6 +211,7 @@ function interactive() {
   }
   function clean() {
     closeLab()
+    lab.close()
     bar.hidden = aside.hidden = !bar.hidden
   }
   find('clean').onclick = clean
@@ -255,8 +262,7 @@ function interactive() {
     }
     if (id === 'qa' && !s.qa && s.cam[0] > 0.49) s.cam = wide
     if (id.startsWith('tool:') || id === 'dock') {
-      s.cam =
-        id === 'tool:gesture' ? cams[4] : id === 'tool:history' ? [0.119, -0.17, 56, 0, 0, 0.101] : wide
+      s.cam = id === 'tool:gesture' ? cams[4] : id === 'tool:history' ? [0.119, -0.17, 56, 0, 0, 0.101] : wide
       s.deskTools = false
     }
     if (id === 'dock' || id.startsWith('app:') || id === 'pin') hideAt = runtime + 3.1
@@ -280,7 +286,10 @@ function interactive() {
       s.notes = s.typed
       s.typed = old
     } else change(s, id, f)
-    if (id === 'save') write('snapshot', s.memory)
+    if (id === 'save') {
+      write('snapshot', s.memory)
+      lab.record('Saved desk', true)
+    }
     if (id === 'saveGesture') write('hands', { map: s.map, sense: s.sense, delay: s.delay, hand: s.hand })
     if (id === 'leave') {
       s.home = true
@@ -321,7 +330,7 @@ function interactive() {
     }, delay)
   }
   window.addEventListener('keydown', (e) => {
-    if (help.open || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.target.closest?.('#studio') || help.open || e.metaKey || e.ctrlKey || e.altKey) return
     let k = e.key
     if (k === 'Escape') {
       voice.close()
@@ -378,10 +387,7 @@ function interactive() {
   })
   function hit(e) {
     let box = canvas.getBoundingClientRect()
-    return r.pick(
-      ((e.clientX - box.left) * 2) / box.width - 1,
-      1 - ((e.clientY - box.top) * 2) / box.height,
-    )
+    return r.pick(((e.clientX - box.left) * 2) / box.width - 1, 1 - ((e.clientY - box.top) * 2) / box.height)
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.ondblclick = (e) => {
@@ -539,9 +545,9 @@ function interactive() {
     if (film) {
       if (playing) {
         let before = tick
-        tick = Math.min(260, tick + dt)
-        for (let [t, k] of sounds) if (t > before && t <= tick) fx(k)
-        if (tick === 260) playing = false
+        tick = Math.min(duration, tick + dt)
+        for (let [t, k] of filmSounds) if (t > before && t <= tick) fx(k)
+        if (tick === duration) playing = false
         sync()
       }
       frame(tick)
@@ -564,16 +570,24 @@ function interactive() {
         sync()
       }
       reveal.update(dt)
+      s.motion = lab.a.mass
       animate(view, s, dt)
-      r.render(s, view, runtime, ({ camera, hands }) => {
-        reveal.hands(hands, V)
-        if (!hand || hand.end < runtime) return
-        let pt = hand.pt.clone(),
-          d = pt.distanceTo(camera.position)
-        if (!['key', 'pad'].includes(hand.kind) && d > 0.59) pt.lerp(camera.position, 1 - 0.59 / d)
-        pt.y -= Math.pow(1 - clamp((hand.end - runtime) / 0.191), 2) * 0.59
-        hands[hand.side].show(pt, hand.kind, 1, 0.95, runtime)
-      })
+      r.render(
+        s,
+        view,
+        runtime,
+        ({ camera, hands }) => {
+          lab.hands({ hands })
+          reveal.hands(hands, V)
+          if (!hand || hand.end < runtime) return
+          let pt = hand.pt.clone(),
+            d = pt.distanceTo(camera.position)
+          if (!['key', 'pad'].includes(hand.kind) && d > 0.59) pt.lerp(camera.position, 1 - 0.59 / d)
+          pt.y -= Math.pow(1 - clamp((hand.end - runtime) / 0.191), 2) * 0.59
+          hands[hand.side].show(pt, hand.kind, 1, 0.95, runtime)
+        },
+        lab.render(),
+      )
       voice.update(dt, bar.hidden)
     }
   }
@@ -586,6 +600,7 @@ function interactive() {
       playing,
       film,
       tick,
+      lab,
       locate(id) {
         let p = id.startsWith('@') ? r.point(id.slice(1)) : r.locate(id)
         if (!p) return null

@@ -10,10 +10,15 @@ const b = await chromium.launch({
 })
 const p = await b.newPage()
 await p.goto(`http://127.0.0.1:${process.env.PORT || 4173}/?export`)
-const { sounds, dur } = await p.evaluate(async () => ({
+let { sounds, dur } = await p.evaluate(async () => ({
   sounds: (await import('/animations/score.js')).sounds,
   dur: (await import('/src/model.js')).DURATION,
 }))
+if (process.env.EXPANDED) {
+  const extras = await p.evaluate(async () => (await import('/animations/expansion.js')).cues)
+  sounds = sounds.map(([t, k]) => [t >= 232 ? t + 142 : t, k]).concat(extras)
+  dur = 410
+}
 await b.close()
 const rate = 48000,
   total = dur * rate,
@@ -58,6 +63,12 @@ for (let i = 0; i < total; i++) {
     city = gate(t, 211.3, 220)
     wind = 0.48 + 0.18 * Math.sin(t * 0.51) + 0.2 * Math.sin(t * 0.19) + outside * 0.23 * Math.cos(t * 2.27)
   }
+  if (process.env.EXPANDED && i % 240 === 0) {
+    const t = i / rate
+    outside += gate(t, 336, 351) + gate(t, 359, 365)
+    city += gate(t, 351, 360)
+    wind += gate(t, 336, 342) * 0.9
+  }
   let mid = breeze(outside, wind, city)
   L[i] = a(outside, wind, city) + mid * 0.63
   R[i] = c(outside, wind, city) + mid * 0.63
@@ -95,6 +106,24 @@ for (let [index, [t, kind]] of sounds.entries()) {
     R[j + 1794] += x * 0.13
     L[j + 3881] += x * 0.063
     R[j + 4044] += x * 0.059
+  }
+}
+if (process.env.EXPANDED) {
+  let low = 0
+  for (let i = 324 * rate; i < 365 * rate; i++) {
+    let t = i / rate,
+      p = Math.max(0, Math.min(1, (t - 325.1) / 3.27))
+    low += (rand() - low) * 0.012
+    let v = low * (gate(t, 324, 330) * (0.63 + 0.21 * Math.sin(t * 5)) + 0.48 * gate(t, 336, 343))
+    L[i] += v * Math.cos(p * 1.57)
+    R[i] += v * Math.sin(p * 1.57)
+    const sub =
+      gate(t, 342, 352) *
+      0.019 *
+      (1 + 0.25 * Math.sin(t * 2.1)) *
+      Math.sin(2 * Math.PI * 61 * t + Math.sin(t * 3))
+    L[i] += sub
+    R[i] += sub
   }
 }
 let output = Buffer.allocUnsafe(total * 4),

@@ -38,7 +38,7 @@ void main(){
 export const composite = `
 uniform sampler2D a,b;
 uniform float f,finish;
-uniform vec2 texel;
+uniform vec2 texel,lighting;
 varying vec2 uv0;
 void main(){
  if(finish>.5){gl_FragColor=texture2D(a,uv0);
@@ -56,6 +56,8 @@ void main(){
  }
  c=sum/11.;
  c=pow(c,vec3(.97,.965,.957));
+ float spill=1.-smoothstep(.01,.44,length((uv0-vec2(.5,.19))*vec2(.9,1.2)));
+ c=c*(1.-lighting.x)+vec3(.68,.53,.35)*lighting.y*spill;
  gl_FragColor=vec4(c*(1.07-.76*v),1.);
  #include <colorspace_fragment>
 }`

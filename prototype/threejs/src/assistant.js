@@ -78,7 +78,7 @@ export function placement(w, h, boxes, preferred, current) {
   }
   return null
 }
-function paint(canvas, mode, t, energy, bands, pinned) {
+export function paint(canvas, mode, t, energy, bands, pinned) {
   const g = canvas.getContext('2d'),
     fade = mode === 0 ? 0.53 : mode === 9 ? 0.66 : 1
   g.setTransform(2, 0, 0, 2, 0, 0)
@@ -200,9 +200,9 @@ export function assistant(main, view, controls, explore) {
   bar.id = 'voice'
   bar.hidden = true
   bar.innerHTML =
-    '<button id="wake">Hey Jarvis · demo</button><select aria-label="Assistant state">' +
+    '<button id="wake">Replay HUD</button><select aria-label="Assistant state">' +
     modes.map((m, i) => '<option value="' + i + '">' + m + '</option>').join('') +
-    '</select><span>Mic off</span><label>Simulated sensitivity <input type="range" min="0" max="100" value="65"></label><button id="interrupt">Interrupt</button><button id="mute">Mute</button><button id="pinOrb">Pin</button><button id="dismiss">End</button>'
+    '</select><span>Mic off</span><label>Visual level <input type="range" min="0" max="100" value="65"></label><button id="interrupt">Interrupt</button><button id="mute">Mute</button><button id="pinOrb">Pin</button><button id="dismiss">End</button>'
   controls.before(bar)
   const pick = (q) => bar.querySelector(q),
     select = pick('select'),
@@ -227,23 +227,31 @@ export function assistant(main, view, controls, explore) {
     phase = 0
   function stop() {
     if (track) {
-      track.pause()
-      track.currentTime = 0
+      track.onended = null
+      track.stop()
+      track.disconnect()
+      track = null
     }
   }
   function setup() {
     if (!ctx) {
       ctx = new AudioContext()
-      track = new Audio('assets/response.wav')
-      node = ctx.createMediaElementSource(track)
       scope = ctx.createAnalyser()
       scope.fftSize = 1024
       scope.smoothingTimeConstant = 0.73
       fft = new Uint8Array(scope.frequencyBinCount)
       samples = new Float32Array(scope.fftSize)
-      node.connect(scope).connect(ctx.destination)
-      track.onended = () => {
-        if (mode === 5) set(9, true)
+      const silence = ctx.createGain()
+      silence.gain.value = 0
+      scope.connect(silence).connect(ctx.destination)
+      // Isolated, inaudible test pulses for visual analysis. No speech or input device.
+      node = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
+      let data = node.getChannelData(0)
+      for (let i = 0; i < data.length; i++) {
+        const t = i / ctx.sampleRate
+        data[i] =
+          (0.08 + 0.063 * Math.cos(17 * t)) *
+          (Math.sin(988 * t + Math.sin(11 * t) * 8) + 0.31 * Math.sin(5220 * t) + 0.22 * Math.cos(16733 * t))
       }
     }
     ctx.resume()
@@ -258,9 +266,14 @@ export function assistant(main, view, controls, explore) {
     pick('span').textContent = mode === 3 ? 'Mic off · simulated input' : 'Mic off'
     if (mode === 5) {
       setup()
-      track.play().catch(() => {
-        if (mode === 5) set(8)
-      })
+      track = ctx.createBufferSource()
+      track.buffer = node
+      track.connect(scope)
+      track.onended = () => {
+        track = null
+        if (mode === 5) set(9, true)
+      }
+      track.start()
     }
     canvas.dataset.state = modes[mode]
   }
@@ -334,6 +347,16 @@ export function assistant(main, view, controls, explore) {
       w = c.clientWidth,
       h = c.clientHeight,
       boxes = bounds(view, w, h)
+    const rect = c.getBoundingClientRect()
+    for (const el of main.querySelectorAll('#studio:not([hidden]),#message:not([hidden])')) {
+      const b = el.getBoundingClientRect()
+      boxes.push({
+        left: b.left - rect.left,
+        right: b.right - rect.left,
+        top: b.top - rect.top,
+        bottom: b.bottom - rect.top,
+      })
+    }
     goal = placement(w, h, boxes, pinned ? anchor : wanted, goal)
     if (!goal) {
       canvas.hidden = true

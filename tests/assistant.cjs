@@ -97,7 +97,7 @@ const { chromium } = require('playwright'),
     assert.deepEqual(external, [])
     assert.deepEqual(errors, [])
     console.log(
-      'Assistant states, live sample analyser, pin, compact placement, no-fit suppression, dismiss and reversible Unfold passed',
+      'Assistant states, silent analyser, pin, compact placement, no-fit suppression, dismiss and reversible Unfold passed',
     )
   } finally {
     await browser.close()

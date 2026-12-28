@@ -13,10 +13,12 @@ const { chromium } = require('playwright'),
     const path = process.argv[2]
     fs.writeFileSync(path, '')
     await page.exposeFunction('packet', (str) => fs.appendFileSync(path, Buffer.from(str, 'base64')))
-    await page.goto(`http://127.0.0.1:${process.env.PORT || 4173}/?export`)
+    await page.goto(
+      `http://127.0.0.1:${process.env.PORT || 4173}/?export${process.env.EXPANDED ? '&expanded' : ''}`,
+    )
     await page.waitForFunction(() => !!window.frame)
     const result = await page.evaluate(
-      async ([count, offset]) => {
+      async ([count, offset, rate]) => {
         let fault,
           pack = [],
           writing = Promise.resolve(),
@@ -49,7 +51,7 @@ const { chromium } = require('playwright'),
           codec: 'avc1.640033',
           width: canvas.width,
           height: canvas.height,
-          bitrate: 29000000,
+          bitrate: rate,
           framerate: 60,
           latencyMode: 'realtime',
           avc: { format: 'annexb' },
@@ -81,7 +83,11 @@ const { chromium } = require('playwright'),
         enc.close()
         return { num, oo, seconds: (performance.now() - start) / 1000 }
       },
-      [Math.round((+process.argv[3] || 260) * 60), +process.argv[4] || 0],
+      [
+        Math.round((+process.argv[3] || (process.env.EXPANDED ? 410 : 260)) * 60),
+        +process.argv[4] || 0,
+        process.env.EXPANDED ? 14500000 : 29000000,
+      ],
     )
     console.log(result)
   } finally {

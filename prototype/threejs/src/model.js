@@ -225,6 +225,8 @@ export const keys = [
   'left',
   'kx',
   'kz',
+  'keyAngle',
+  'padAngle',
   'ks',
   'tx',
   'tz',

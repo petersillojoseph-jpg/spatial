@@ -1,3 +1,6 @@
+import { worlds } from '../environments/worlds.js'
+import { inspector } from './inspection.js'
+import { overlay } from './overlay.js'
 import { unfoldTargets } from './unfold.js'
 import * as T from 'three'
 import { scenery } from '../environments/room.js'
@@ -32,6 +35,8 @@ export function targets(s) {
   if (s.desk) {
     p('keys', s.kx, 0.754, s.kz, 0.434 * s.ks, Math.PI / 2)
     p('pad', s.tx, 0.754, s.tz, 0.196 * s.ts, Math.PI / 2)
+    out.keys.ry = s.keyAngle || 0
+    out.pad.ry = s.padAngle || 0
     if (s.deskTools) p('desk', 0, 0.815, -0.719, 0.51, 0.664)
   }
   if (s.dock) p('dock', 0, 0.981, -0.719, 0.552, 0.368)
@@ -94,8 +99,15 @@ export function animate(view, s, dt, snap = false) {
     }
     if (d && screen) o.app = s.displays[+id[1]].app
     if (!d) d = { ...o, opacity: 0, y: o.y - 0.009 }
+    const speed = { Light: 14, Heavy: 6, 'Reduced motion': 30, Custom: 10 }[s.motion] || 9
     for (let k of fields)
-      smooth(o, k, d[k], k === 'opacity' ? 17 : screen ? 9 : 15, k === 'opacity' ? 0.998 : 0.837)
+      smooth(
+        o,
+        k,
+        d[k],
+        k === 'opacity' ? 17 : screen ? speed : 15,
+        k === 'opacity' || s.motion === 'Reduced motion' ? 0.998 : 0.837,
+      )
   }
   s.cam.forEach((v, i) => smooth(view, 'cam' + i, v, 4.4, 0.967))
   smooth(view, 'imm', s.amount, 3.8, 0.997)
@@ -117,6 +129,22 @@ export async function createView(canvas) {
     powerPreference: 'high-performance',
   })
   const [{ scenes, maps }, hands] = await Promise.all([scenery(), rigs(), loadIcons()])
+  await worlds(scenes)
+  const inspection = inspector(),
+    paintOverlay = overlay()
+  const layer = document.createElement('canvas'),
+    ctx = layer.getContext('2d')
+  const image = new T.CanvasTexture(layer)
+  image.colorSpace = T.SRGBColorSpace
+  image.generateMipmaps = false
+  image.minFilter = T.LinearFilter
+  const hud = new T.Scene()
+  hud.add(
+    new T.Mesh(
+      new T.PlaneGeometry(2, 2),
+      new T.MeshBasicMaterial({ map: image, transparent: true, depthTest: false, depthWrite: false }),
+    ),
+  )
   R.shadowMap.enabled = true
   R.shadowMap.type = T.PCFShadowMap
   const camera = new T.PerspectiveCamera(59, 16 / 9, 0.012, 110),
@@ -134,6 +162,7 @@ export async function createView(canvas) {
     b = target(),
     back = target(true)
   let mix = {
+    lighting: { value: new T.Vector2() },
     finish: { value: 0 },
     texel: { value: new T.Vector2() },
     a: { value: a.texture },
@@ -155,6 +184,8 @@ export async function createView(canvas) {
     pool = {}
   function resize(w, h) {
     R.setSize(w, h, false)
+    layer.width = w
+    layer.height = h
     res.set(w, h)
     mix.texel.value.set(1 / w, 1 / h)
     camera.aspect = w / h
@@ -235,7 +266,7 @@ export async function createView(canvas) {
       return { k, id: h?.id || k, u, v, f: h ? (x - h.x) / h.w : 0.5, pt: r.point }
     }
   }
-  function render(s, view, t, perform) {
+  function render(s, view, t, perform, frame = {}) {
     camera.fov = view.cam2
     camera.position.set(
       view.cam3 + Math.sin(t * 0.79) * 0.003,
@@ -321,7 +352,9 @@ export async function createView(canvas) {
     R.autoClear = true
     function world(i, rt) {
       R.setRenderTarget(rt)
-      scenes[i].userData.sky.material.uniforms.time.value = t
+      const phase = t * (frame.movement ?? 1)
+      scenes[i].userData.sky.material.uniforms.time.value = phase
+      scenes[i].userData.step?.(phase)
       R.render(scenes[i], camera)
     }
     let imm = clamp(view.imm),
@@ -338,6 +371,7 @@ export async function createView(canvas) {
       if (imm > 0.001) world(place, b)
       mix.f.value = imm
     }
+    mix.lighting.value.set(...(frame.lighting || [0, 0]))
     let panels = ui.children.some((o) => o.visible)
     R.setRenderTarget(panels ? back : null)
     R.render(post, postCam)
@@ -360,7 +394,48 @@ export async function createView(canvas) {
       R.render(ui, camera)
     }
     R.clearDepth()
-    R.render(hands.scene, camera)
+    inspection.render(R, camera, frame.model)
+    R.clearDepth()
+    if (frame.wrist) R.render(hands.scene, camera)
+    if (frame.paint) {
+      paintOverlay(ctx, canvas, frame, t)
+      image.needsUpdate = true
+      R.render(hud, postCam)
+    }
+    if (!frame.wrist) R.render(hands.scene, camera)
   }
-  return { resize, render, pick, camera, point, locate, pool, R }
+  function isolate(model) {
+    const target = new T.WebGLRenderTarget(1280, 1280, { colorSpace: T.SRGBColorSpace })
+    const old = R.getRenderTarget(),
+      alpha = R.getClearAlpha()
+    const cam = camera.clone()
+    cam.aspect = 1
+    cam.fov = 45
+    cam.position.set(0, 0, 1.4)
+    cam.lookAt(0, 0, 0)
+    cam.updateProjectionMatrix()
+    const bytes = new Uint8Array(1280 * 1280 * 4)
+    try {
+      R.setRenderTarget(target)
+      R.setClearAlpha(0)
+      R.clear()
+      const scale =
+        0.76 / (inspection.asset.extent * (1 + model.explode * inspection.asset.meshes.length * 0.31))
+      inspection.render(R, cam, { ...model, x: 0, y: 0, z: 0, scale }, false)
+      R.readRenderTargetPixels(target, 0, 0, 1280, 1280, bytes)
+    } finally {
+      R.setClearAlpha(alpha)
+      R.setRenderTarget(old)
+      target.dispose()
+    }
+    const c = document.createElement('canvas')
+    c.width = c.height = 1280
+    const g = c.getContext('2d'),
+      pixels = g.createImageData(1280, 1280)
+    for (let i = 0; i < 1280; i++)
+      pixels.data.set(bytes.subarray(i * 5120, (i + 1) * 5120), (1279 - i) * 5120)
+    g.putImageData(pixels, 0, 0)
+    return c.toDataURL()
+  }
+  return { resize, render, pick, camera, point, locate, pool, R, inspection, isolate }
 }

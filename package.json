@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 scripts/serve.py",
-    "test": "node tests/sweep.mjs && node tests/score.cjs && node tests/browser.cjs && node tests/assistant.cjs",
+    "test": "node tests/actions.mjs && node tests/sweep.mjs && node tests/score.cjs && node tests/browser.cjs && node tests/assistant.cjs && node tests/studio.cjs",
     "stills": "node scripts/stills.cjs",
     "build": "node scripts/build.mjs"
   },
