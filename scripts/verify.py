@@ -1,8 +1,8 @@
 """Check stream metadata, decode the movie, and inspect PNG headers."""
 from pathlib import Path
-import os, json, struct, subprocess
+import sys, os, json, struct, subprocess
 root=Path(__file__).resolve().parents[1]
-movie=root/'renders/spatial-demo.mp4'
+movie=Path(sys.argv[1]) if len(sys.argv)>1 else root/'renders/spatial-demo.mp4'
 probe=os.environ.get('FFPROBE','ffprobe')
 ffmpeg=os.environ.get('FFMPEG','ffmpeg')
 info=json.loads(subprocess.check_output([probe,'-v','error','-show_streams','-show_format','-of','json',movie]))

@@ -22,7 +22,7 @@
 *.pcm
 *.apk
 *.aab
-interactive.png
+/interactive.png
 test-results/
 playwright-report/
 quest/[Ll]ibrary/

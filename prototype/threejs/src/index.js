@@ -1,3 +1,5 @@
+import { assistant } from './assistant.js'
+import { addReveal, gestureLab } from './unfold.js'
 import { createView, animate, V } from './view.js'
 import {
   start,
@@ -67,7 +69,7 @@ function interactive() {
   aside.hidden = bar.hidden = false
   const help = document.createElement('dialog')
   help.innerHTML =
-    '<h2>Explore the workspace</h2><p>Click a monitor to select it. Drag to move, Shift-drag to resize, Alt-drag to rotate, or scroll over it to adjust distance. Right-drag anywhere to look around. Double-click empty space to centre the camera.</p><p>Desk opens the keyboard and trackpad. Drag an edge to move either surface, or hold Shift while dragging. Use the sliders above the keyboard to resize them. Drag the Quick Actions title to move the pad. Use the pencil to edit its keys.</p><p>Press D for the dock, K for the desk, Q for Quick Actions, N to receive a notification, or 1–4 for workspaces. G opens gesture settings. F1–F5 simulate the five gestures for the chosen hand. Space pauses playback. Escape closes panels and restores hidden controls.</p><p>Play follows the film. Explore takes control at the current frame. Press H to hide or show the controls.</p><button>Close</button>'
+    '<h2>Explore the workspace</h2><p>Click a monitor to select it. Drag to move, Shift-drag to resize, Alt-drag to rotate, or scroll over it to adjust distance. Right-drag anywhere to look around. Double-click empty space to centre the camera.</p><p>Desk opens the keyboard and trackpad. Drag an edge to move either surface, or hold Shift while dragging. Use the sliders above the keyboard to resize them. Drag the Quick Actions title to move the pad. Use the pencil to edit its keys.</p><p>Press D for the dock, K for the desk, Q for Quick Actions, N to receive a notification, or 1–4 for workspaces. G opens gesture settings. F1–F5 simulate the five gestures for the chosen hand. J opens the assistant demo with a synthetic voice sample. The microphone stays off. Drag the orb and select Pin to keep your preferred position. Drag the Unfold slider to rehearse a two-hand reveal. Space pauses playback. Escape closes panels and restores hidden controls.</p><p>Play follows the film. Explore takes control at the current frame. Press H to hide or show the controls.</p><button>Close</button>'
   document.body.append(help)
   help.querySelector('button').onclick = () => help.close()
   find('help').onclick = () => help.showModal()
@@ -101,6 +103,9 @@ function interactive() {
     }
   }
   const write = (k, v) => localStorage.setItem('room.' + k, JSON.stringify(v))
+  const voice = assistant(main, r, aside, explore)
+  const reveal = addReveal(aside, explore, () => s)
+  const closeLab = gestureLab(aside, explore, () => s, reveal.cancel)
   function prefs() {
     s.memory = read('snapshot')
     Object.assign(s, read('hands') || {})
@@ -156,6 +161,9 @@ function interactive() {
   }
   function seek(t) {
     tick = clamp(t, 0, DURATION)
+    voice.close()
+    closeLab()
+    reveal.cancel()
     film = true
     hand = drag = null
     sync()
@@ -196,6 +204,7 @@ function interactive() {
     s.cam = cams[e.target.selectedIndex]
   }
   function clean() {
+    closeLab()
     bar.hidden = aside.hidden = !bar.hidden
   }
   find('clean').onclick = clean
@@ -315,6 +324,8 @@ function interactive() {
     if (help.open || e.metaKey || e.ctrlKey || e.altKey) return
     let k = e.key
     if (k === 'Escape') {
+      voice.close()
+      closeLab()
       if (bar.hidden) clean()
       explore()
       s.sel = s.dock = s.edit = s.deskTools = false
@@ -331,6 +342,10 @@ function interactive() {
     if (!film && s.desk && (k.length === 1 || ['Backspace', 'Enter'].includes(k))) {
       e.preventDefault()
       doIt('key:' + ({ ' ': 'space', Backspace: 'delete', Enter: 'return' }[k] || k))
+      return
+    }
+    if (k.toLowerCase() === 'j') {
+      voice.toggle.click()
       return
     }
     if (k.toLowerCase() === 'h') {
@@ -548,8 +563,10 @@ function interactive() {
         s.dock = false
         sync()
       }
+      reveal.update(dt)
       animate(view, s, dt)
       r.render(s, view, runtime, ({ camera, hands }) => {
+        reveal.hands(hands, V)
         if (!hand || hand.end < runtime) return
         let pt = hand.pt.clone(),
           d = pt.distanceTo(camera.position)
@@ -557,6 +574,7 @@ function interactive() {
         pt.y -= Math.pow(1 - clamp((hand.end - runtime) / 0.191), 2) * 0.59
         hands[hand.side].show(pt, hand.kind, 1, 0.95, runtime)
       })
+      voice.update(dt, bar.hidden)
     }
   }
   sync()

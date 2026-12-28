@@ -76,7 +76,7 @@ const { chromium } = require('playwright'),
     assert.equal((await state()).anchor, true)
     await btn('tool:gesture')
     await click('assign:5')
-    await click('test`)
+    await click('test')
     assert.equal((await state()).test, true)
     await click('saveGesture')
     assert.equal((await state()).tool, '')

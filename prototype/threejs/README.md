@@ -60,15 +60,16 @@ The first view is an editable Development workspace. **Play** starts the film fr
 - `animations/score.js` contains the film cues, fixed-step player and audio events.
 - `environments/room.js` builds the room and penthouse. `shaders/` contains the compositing, water and glass shaders.
 - `src/index.js` hosts interactive controls, playback and the separate export mode.
-- `scripts/` and `tests/` contain rendering, audio, verification and automation tools.
+- Repository-level `scripts/` and `tests/` contain rendering, audio, verification and automation tools.
 
 ## Rebuild the media
 
 The following optional developer steps require Node 24, Playwright, an accelerated Chromium-family browser with H.264 WebCodecs encoding, and FFmpeg with the setts bitstream filter. The tested host used Brave on Apple silicon. Use Playwright Chromium or set BROWSER to the path of a compatible executable. Keep the preview running on port 4173.
 
 ```sh
-npm install
+npm ci
 npm test
+# Optional, replaces the 32 tracked stills
 node scripts/stills.cjs
 mkdir -p build
 node scripts/render.cjs build/film.h264
@@ -78,3 +79,7 @@ python3 scripts/verify.py
 ```
 
 The encoder checks the frame count every five seconds. A full export uses 15,600 frames. The PCM mix contains 48 kHz signed 16-bit stereo. The MP4 is assembled without a second video encode. `scripts/icons.py` can rebuild the icon subset from the icons directory of lucide-static 0.468.0. The ready-to-use subset is included.
+
+## Interactive extensions
+
+Outside Desk Mode, press J or select Jarvis to try the [voice study](../../docs/JARVIS.md). This plays an AI-generated sample locally. The microphone is always off. Select Collapse or Unfold to animate the current arrangement. Use Sweep to try the [two-hand simulator](../../docs/GESTURES.md). These controls are separate from the original timeline.

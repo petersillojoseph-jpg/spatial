@@ -1,0 +1,67 @@
+# Setup, tests and capture
+
+## Local development
+
+Use Git, Node.js 22 or newer with npm, Python 3 and a WebGL 2 desktop browser. The test host used Node 24. Runtime ES modules, Three.js, shaders and assets are bundled locally. Playwright is pinned by [package-lock.json](../package-lock.json). No account or headset is needed to run the browser reference.
+
+**macOS** — install the development tools in user space using your normal tool manager. For automation choose Playwright Chromium or export `BROWSER` pointing to a compatible Chromium-family executable. The variable is an executable path, without command-line arguments.
+
+**Bazzite** — run the same shell commands in an existing user development environment. A [Distrobox](https://docs.bazzite.gg/Installing_and_Managing_Software/Distrobox/) container is an option if tools are missing. For example, create a dedicated environment with `distrobox create --name spatial-dev --image docker.io/library/node:24-bookworm`, enter via `distrobox enter spatial-dev` and confirm `git --version`, `node --version`, `npm --version` and `python3 --version`. Install any missing tools inside the container. Open the loopback address in a host browser. Containerised browser tests may need browser libraries and GPU access inside the container. Keep the immutable host image unchanged. This path awaits a Bazzite run.
+
+```sh
+git clone https://github.com/petersillojoseph-jpg/spatial.git
+cd spatial
+npm ci
+npm run build
+npm start
+```
+
+Open [the preview](http://127.0.0.1:4173/). Stop with Control-C. The build copies only the runtime tree to `dist/`. For a clean production preview use a fresh checkout and `SERVE_DIST=1 npm start` after building. For another port run `npm start -- 4180` and set `export PORT=4180` in the test terminal. Use HTTP, since opening the HTML as a file can block ES modules.
+
+## Automated checks
+
+With the preview running, open a second terminal in the repository root.
+
+```sh
+npx playwright install chromium
+python3 tests/docs.py
+npm test
+```
+
+Skip browser installation when `BROWSER` already names a compatible local executable. The suite checks palm samples and cancellation, timeline state, scrolling through the walkthrough's interactions, display manipulation, input, layouts, gesture settings, room recall, assistant states, live sample amplitude, pinning, placement and both sweep directions. The assistant test rejects non-local page requests. Set `CAPTURE` to a scratch directory to save three study frames. `node tests/sweep.mjs` can run without a server. The timeline and browser tests need the server.
+
+Manually inspect a dark and bright scene, controls at smaller widths, desk reach, minimisation, archive exclusion and an orb moved near a focused screen. Test with microphone permissions denied. The preview must still work.
+
+## Reproduce the original walkthrough
+
+Use a browser that supports hardware H.264 WebCodecs encoding at 2560 × 1440 and an FFmpeg build with the setts bitstream filter, AAC and ffprobe. Browser support varies across systems. A browser capable of playing the film may lack encoding support. Set `FFMPEG` and `FFPROBE` to executable paths if needed. Keep the server running.
+
+Choose unused output paths because render and mux write directly to their destinations.
+
+```sh
+mkdir -p build
+node scripts/render.cjs build/check.h264 1
+node scripts/render.cjs build/film.h264
+node scripts/mix.mjs build/foley.pcm
+scripts/mux.sh build/film.h264 build/foley.pcm build/walkthrough.mp4
+python3 scripts/verify.py build/walkthrough.mp4
+```
+
+Check the smoke test reports 60 frames and zero out-of-order timestamps. The full export should report 15,600 frames, zero out of order and no encoder errors. The mix is 48 kHz signed stereo PCM. Verification inspects metadata and still dimensions and decodes the full file. To verify the original asset instead, follow [the release guide](../renders/README.md).
+
+`npm run stills` regenerates the tracked PNGs and `python3 scripts/gallery.py` rewrites their local HTML index. Use a separate checkout for that operation and review before replacing originals. The 260-second timeline predates Jarvis and Unfold. Their demos remain interactive.
+
+## Device matrix for future work
+
+| Trial | Record and check |
+| --- | --- |
+| Native baseline | Build versions, selected refresh, frame time p50/p95, readable text, passthrough, tracking drop and regain. |
+| Network | Host encoding, Wi-Fi quality, first frame, input-to-visible p50/p95, A/V skew, packet loss, reconnect and revoke. |
+| Surfaces | One then multiple distinct sources, each orientation, curved corners, snapping, overflow and minimised focus. |
+| Desk | Sitting heights, both hands, key error rate, palm rejection, simultaneous modifiers and input release on lock. |
+| Reveal | Deliberate trials at different speeds, interruption, ordinary typing, false positives per hour and pose recovery. |
+| Room | Changed light, moved furniture, different room, invalid anchor, recalibration and deletion. |
+| Assistant | Mic denied, no pre-wake transfer, interruption, budget stop, network loss, mute and placement checked for both eyes. |
+| Sustained load | At least 30 minutes at the proposed quality level. Report frame drops, heat, battery, readability and comfort. |
+
+Record failures as well as successes. Strip identifying details and never upload captures of real desktops or personal spaces without consent.

@@ -1,3 +1,4 @@
+import { unfoldTargets } from './unfold.js'
 import * as T from 'three'
 import { scenery } from '../environments/room.js'
 import { rigs } from './hands.js'
@@ -54,7 +55,7 @@ export function targets(s) {
   if (s.entry) p('entry', 0, 0.922, -0.766, 0.43, 0.46)
   if (s.note && !s.focus) p('note', 0.679, 1.675, -1.014, 0.434, -0.106, -0.476)
   if (s.notice) p('notice', 0, 1.571, -1.03, 0.327, -0.179)
-  return out
+  return unfoldTargets(out, s.reveal)
 }
 // Exact damped oscillator under constant input, integrated at the timeline tick.
 export function animate(view, s, dt, snap = false) {
