@@ -1,18 +1,19 @@
-# Roadmap
+# Delivery roadmap
 
-These are open engineering issues. The completion column describes evidence required before closing each one.
+[Milestones](https://github.com/petersillojoseph-jpg/spatial/milestones) · [All work items](https://github.com/petersillojoseph-jpg/spatial/issues) · [Feasibility](FEASIBILITY.md)
 
-| Work | Depends on | Completion evidence |
+| Stage and issues | Depends on | Exit evidence |
 | --- | --- | --- |
-| [#1 Foundation](https://github.com/petersillojoseph-jpg/spatial/issues/1) | Device access | Reproducible ARM64 build, passthrough, stable readable surface, native pinch, pause and recovery. |
-| [#2 Wireless streaming](https://github.com/petersillojoseph-jpg/spatial/issues/2) | Host spike can start alongside #1 | Authorised screen and audio, hardware path report, first-frame and latency results, graceful loss and revocation. |
-| [#3 Spatial window manager](https://github.com/petersillojoseph-jpg/spatial/issues/3) | #1–2 | Distinct sources, focus, portrait and curved hit accuracy, tiling and preset round trips. |
-| [#4 Virtual desk](https://github.com/petersillojoseph-jpg/spatial/issues/4) | #3 | Desk calibration, typing and pad trials, handedness and independent sizing. No stuck keys after disconnect. |
-| [#5 Productivity tools](https://github.com/petersillojoseph-jpg/spatial/issues/5) | #3–4 | Dock, Quick Actions and redacted notification workflow. Verify denial and undo. |
-| [#6 Gesture system](https://github.com/petersillojoseph-jpg/spatial/issues/6) | #1, #3–4 | Native Unfold and collapse, conflict handling and measured false activations. |
-| [#7 Immersive environments](https://github.com/petersillojoseph-jpg/spatial/issues/7) | #1, #3 | Adjustable immersion with desk safety, return control and profiled GPU cost. |
-| [#8 Room memory](https://github.com/petersillojoseph-jpg/spatial/issues/8) | #4, #7 | Same-room restoration, moved desk, different room and deletion trials. |
-| [#9 Jarvis integration](https://github.com/petersillojoseph-jpg/spatial/issues/9) | #1, #3, privacy review | Opt-in wake and manual entry, real audio, interruption and stereo fit. Prove idle privacy and budget enforcement. |
-| [#10 Optimisation and release](https://github.com/petersillojoseph-jpg/spatial/issues/10) | All enabled features | Thermal soak, comfort, regression, accessibility, privacy, recovery and signed build checks. |
+| 01 · [Foundation](https://github.com/petersillojoseph-jpg/spatial/issues/1) | Device and host access | Reproducible native ARM64 build, passthrough, hands, a legible panel and authenticated bridge handshake. |
+| 02 · [Desktop streaming](https://github.com/petersillojoseph-jpg/spatial/issues/2) | 01 | Authorised video and audio, scaling, independent sources or explicit degraded modes, latency and revocation. |
+| 03 · [Window manager](https://github.com/petersillojoseph-jpg/spatial/issues/3), [inertia](https://github.com/petersillojoseph-jpg/spatial/issues/11), [Unfold and Fold](https://github.com/petersillojoseph-jpg/spatial/issues/6) | 01–02 | Curved hit tests, presets, stable release, movement-driven reveal and exact restoration. |
+| 04 · [Virtual desk](https://github.com/petersillojoseph-jpg/spatial/issues/4) | 03 | Keyboard and trackpad calibration, left and right hand trials, quantified errors, no stuck modifiers. |
+| 05 · [Productivity](https://github.com/petersillojoseph-jpg/spatial/issues/5), [wrist](https://github.com/petersillojoseph-jpg/spatial/issues/12), [palette](https://github.com/petersillojoseph-jpg/spatial/issues/13), [history](https://github.com/petersillojoseph-jpg/spatial/issues/14) | 03–04 | Contextual dock, typed actions, redacted alerts, deliberate wrist activation and versioned undo. |
+| 06 · [Models and Blender](https://github.com/petersillojoseph-jpg/spatial/issues/15), [lens](https://github.com/petersillojoseph-jpg/spatial/issues/16), [clipboard](https://github.com/petersillojoseph-jpg/spatial/issues/17), [drawing](https://github.com/petersillojoseph-jpg/spatial/issues/18) | 03, 05 | Authorised extraction, stable geometry, stereo magnification, erasure and retention trials. |
+| 07 · [Jarvis](https://github.com/petersillojoseph-jpg/spatial/issues/9), [tool permissions](https://github.com/petersillojoseph-jpg/spatial/issues/19) | 01, 03, 05 | Prove user-authorised CLI feasibility separately, local wake privacy, HUD placement and fail-closed commands. |
+| 08 · [Gestures and bindings](https://github.com/petersillojoseph-jpg/spatial/issues/20), [practice](https://github.com/petersillojoseph-jpg/spatial/issues/21) | 03–05 | Measured gesture accuracy, alternative controls and safe lessons without desktop side effects. |
+| 09 · [Worlds](https://github.com/petersillojoseph-jpg/spatial/issues/7), [spatial audio](https://github.com/petersillojoseph-jpg/spatial/issues/22), [weather and lighting](https://github.com/petersillojoseph-jpg/spatial/issues/23) | 02–03 | Profiled environments, smart lighting, Zen and audio fallback. |
+| 10 · [Room memory](https://github.com/petersillojoseph-jpg/spatial/issues/8), [capture](https://github.com/petersillojoseph-jpg/spatial/issues/24) | 04, 05, 09 | Correct-room restoration, safe relinking, redaction tests and controlled export. |
+| 11 · [Optimisation and release](https://github.com/petersillojoseph-jpg/spatial/issues/10) | All enabled features | Security audit, comfort, sustained performance, recovery, packaging and signed builds. |
 
-Record the exact revision, versions, hardware, reproduction steps and sanitised results on each issue. Keep features behind capability checks when prerequisites fail. Revisit targets after the first hardware baseline.
+Start the portal, codec and geometry feasibility trials alongside device setup. Start privacy review and lesson design before any live integration. Gesture tuning, virtual content and audio routing can then proceed independently against fixtures. Release gates depend on measured results. Keep dates open until hardware evidence supports estimates.

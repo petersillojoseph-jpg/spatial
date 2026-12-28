@@ -13,7 +13,7 @@ tracked joints → intents → focus ─────────────→ 
 desk anchors → layout → hit tests               portal selection → PipeWire
 surface textures ← Android decode ←── WebRTC ── video encoder + desktop audio
 session state ←───────────────────────────────→ authenticated signalling
-optional voice ↔ authenticated broker ↔ OpenAI Realtime
+future optional voice · user-started Codex CLI session on Bazzite
 ```
 
 ### Client boundary
@@ -37,3 +37,22 @@ Probe [NVENC](https://developer.nvidia.com/video-codec-sdk) at runtime, negotiat
 5. Keep optional [voice](JARVIS.md) in a separate session. It receives no desktop pixels, notifications or authority by default.
 
 See [host details](../bazzite-bridge/README.md), [device deployment](../quest/README.md) and [security](SECURITY.md).
+
+## Expansion boundaries
+
+| Runtime | Responsibilities |
+| --- | --- |
+| Quest core and input | Session lifecycle, tracked hands, confidence, gesture resolver, key bindings, focus, permission prompts, practice isolation. |
+| Quest layout | Spatial windows, inertial springs, desk calibration, dock, Quick Actions, notifications, wrist controls, palette, assistant HUD and temporary responses. |
+| Quest creation | Model import, inspection, magnification, clipboard cards, procedural drawing, privacy-aware virtual cameras. |
+| Quest environment and persistence | Streaming/decoder textures, environmental layers, smart light, spatial audio, local anchors, room matching and versioned history. |
+| Rust companion | Portal capture and authorised input, displays, encoding, PipeWire graph, networking, apps, notifications, shortcuts, clipboard MIME offers, scoped file and model handles. Own pairing and enforce permissions again at the host boundary. |
+| Shared contract | Versioned schema, action and gesture catalogues, coordinate frames, snapshot migrations, capabilities, acknowledgement, cancellation and audit records. |
+
+The executable reference lives in [actions.js](../prototype/threejs/src/actions.js), [studio.js](../prototype/threejs/src/studio.js), [inspection.js](../prototype/threejs/src/inspection.js), [acoustics.js](../prototype/threejs/src/acoustics.js) and [the scene extension](../prototype/threejs/environments/worlds.js). The controller shares the live model with existing controls. Palette, shortcuts, simulated gestures and assistant examples route into shared intents. Existing Quick Actions call the same underlying model mutations. Practice intercepts input locally. Render state flows outward each animation tick. The film has a separate clock and avoids persisting scripted actions.
+
+The browser registry is a reference implementation. Production needs generated typed bindings, immutable action IDs, source identity across reordering, request-specific approvals, a versioned change stream and host-side revalidation. Separate gesture capture from execution. A request moves through resolution, validation, authority check, execution and acknowledgement. Only committed actions enter undo history.
+
+## Research boundaries
+
+Use a user-operated Codex CLI session for the future [voice experiment](JARVIS.md). Keep the browser and bridge free of automatic voice activation. Use only exported data for extraction. The [Clipboard portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Clipboard.html) is session-scoped, and [PipeWire loopback](https://docs.pipewire.org/page_module_loopback.html) requires explicit graph design. Reject unavailable capabilities instead of silently broadening access.

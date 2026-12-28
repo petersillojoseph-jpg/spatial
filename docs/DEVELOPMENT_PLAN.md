@@ -30,8 +30,29 @@ Build a seated workspace that keeps Linux applications running on the computer w
 
 **13. Unfold.** The browser implements a two-palm recogniser against simulated samples, manual scrubbing and reversible spring movement. Bind [the same measurements](GESTURES.md) to native joints, keep stream textures updating and add quiet spatial cues. Check slow, fast, interrupted and reversed trials. Confirm final transforms against the saved layout and confirm that collapse leaves host applications alive.
 
-**14. Jarvis.** [The interactive study](JARVIS.md) implements ten states, procedural rings and a waveform, analysis of a local voice sample and display-aware placement. Wake and conversation are simulated. Production requires opt-in local detection, visible mic state, manual entry, interrupt, mute and end, authenticated Realtime audio, controlled cost and stereo-safe placement. Demonstrate zero idle cloud audio and revocation before enabling real users.
+**14. Jarvis.** [The interactive study](JARVIS.md) implements ten states, procedural rings and a waveform, analysis of a silent local signal and display-aware placement. Wake and conversation are simulated. Production requires opt-in local detection, visible mic state, manual entry, interrupt, mute and end, an authorised Codex CLI voice session, controlled cost and stereo-safe placement. Demonstrate zero idle cloud audio and revocation before enabling real users.
 
 ## Delivery sequence
 
 First establish a standalone headset build and an independently testable portal source. Join them through one authenticated, view-only stream. Add input only after validating focus and revocation. Prove distinct source support before scaling display count. Then add desk interaction, tools, gestures, environments and room restoration. Voice remains optional and separable. Measure heat, clarity, latency and comfort throughout. [Testing](TESTING.md) defines the evidence to record.
+
+## Expanded scope
+
+| Feature | Browser evidence | Remaining acceptance gate |
+| --- | --- | --- |
+| 15. [Model viewer](MODEL_VIEWER.md) | Real GLB, embedded glTF, OBJ and STL parsing. Move, orbit, scale, explode, tint and select parts. | Round-trip a selected Blender export with units and surface alignment. |
+| 16. [Magnification](SPATIAL_TOOLS.md) | Circular sampling, contrast, locking and scale. | Retain curved source UV under motion in both eyes. |
+| 17. [Clipboard](CLIPBOARD.md) | Local text, sample cards, search, groups and retention. | Prove explicit, authorised MIME transfers on Wayland. |
+| 18. [Air drawing](AIR_DRAWING.md) | Depth points, display UVs, diagram shapes, undo and local export. | Measure positional jitter and long-stroke cost. |
+| 19. [Assistant actions](SPATIAL_TOOLS.md) | 49 schemas with local example dispatch, undo and stop. | Revalidate on the host. CLI voice and wake detection remain documentation only. |
+| 20. [Gesture library](GESTURES.md) | 18 simulated mappings, hand profiles and movement-driven reveal. | Collect native accuracy, confusion and cancellation measurements. |
+| 21. [Environments](ENVIRONMENTS.md) | Two new 3D environments, simulated weather, daylight, Zen and light controls. | Budget motion and stereo effects on Quest. |
+| 22. Spatial audio | Position-aware test signals and a local ambient bed. | Verify separate host tracks or select one stereo fallback. |
+| 23. [Wrist](WRIST_CONTROLS.md) | Two wrists, placement, watch state and shortcuts. | Validate intentional wrist turns and power readings. |
+| 24. [Inertia](WINDOW_PHYSICS.md) | Spring weights, bounded momentum, snap and reduced motion. | Calibrate release velocity on tracked hands. |
+| 25. [History](WORKSPACE_HISTORY.md) | Named snapshots and automatic local checkpoints. | Migrate old schemas and relink trusted files on device. |
+| 26. [Palette](COMMAND_PALETTE.md) | Fuzzy search, ranking and local commands. | Capability-aware host listings and permission previews. |
+| 27. [Learning](LEARNING.md) | Nine categories with isolated exercises and local results. | Verify ergonomic demonstration and individual joint feedback. |
+| 28. [Capture](SCREENSHOTS.md) | PNG preview, custom views, source exclusions and transparent model captures. | Review headset capture policy and user-approved Linux save locations. |
+
+The [working rules](../AGENTS.md) define the excluded and undecided features. Avoid scope changes that require OS replacement or additional tracking hardware.

@@ -2,10 +2,10 @@
 
 A mixed-reality workspace for Meta Quest 3 and a wireless Bazzite GNOME desktop. Spatial is the internal project name. The workspace stays unbranded.
 
-**Run today** · [Interactive Three.js prototype](prototype/threejs/README.md) · [4 min 20 s film, 1440p60](https://github.com/petersillojoseph-jpg/spatial/releases/tag/walkthrough-v1) · [32 stills](screenshots/)
+**Run today** · [Interactive Three.js prototype](prototype/threejs/README.md) · [6 min 50 s film, 1440p60](https://github.com/petersillojoseph-jpg/spatial/releases/tag/walkthrough-v2) · [55 full-resolution stills](screenshots/)
 **Build next** · [Development plan](docs/DEVELOPMENT_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap and issues](docs/ROADMAP.md)
 
-The desktop browser renders the room, hands, surfaces and motion locally. It simulates the remote apps, room recognition, tracking and voice session. The standalone Unity client and Rust bridge are planned. There is no APK, microphone capture, real desktop connection or API charge.
+The desktop browser renders the room, hands, surfaces and motion locally. It simulates the remote apps, room recognition, tracking and assistant states. The standalone Unity client and Rust bridge are planned. There is no APK, microphone capture, real desktop connection or API charge.
 
 ## Run locally
 
@@ -22,11 +22,24 @@ npm start
 Open [127.0.0.1:4173](http://127.0.0.1:4173/). The default server serves source. Use `SERVE_DIST=1 npm start` instead to preview the static build. For a quick preview with just Python, use `python3 scripts/serve.py` from the repository root. [Platform setup, tests and rendering](docs/TESTING.md)
 
 - **Explore** starts in a three-display workspace. Drag a screen, Shift-drag to resize, Alt/Option-drag to rotate and scroll to change depth. Press K for the desk or Q for Quick Actions.
-- **Jarvis** plays a local AI-generated voice sample. Drag the orb to free space, pin it or interrupt playback. The state menu lets you inspect every transition.
+- **Commands** opens with Ctrl/⌘ K. Search for a tool, then use the arrows and Enter. **Tools** exposes model import, the lens, drawing, clipboard, history, wrist controls, audio, environments, practice and capture. [Interaction guide](docs/SPATIAL_TOOLS.md) · [Key bindings](docs/KEYBINDS.md)
+- **Jarvis** runs a silent visual study. Drag the orb, pin it or change states. **Assistant actions** demonstrates local validated commands. Codex CLI voice and wake-word detection are [future research only](docs/JARVIS.md).
 - **Collapse** folds away the current arrangement. **Unfold** restores it. Select **Sweep** to [drive it by hand motion](docs/GESTURES.md) using the simulated palms.
-- **Play** runs the original walkthrough. Its [chapters](prototype/threejs/README.md#film-guide) cover the first twelve feature groups. The voice and reveal studies are interactive extensions.
+- **Play** runs the expanded walkthrough. Jump directly to a chapter in the player. [Expanded film guide](renders/README.md) · [Original 4 min 20 s release](https://github.com/petersillojoseph-jpg/spatial/releases/tag/walkthrough-v1)
 
 ## Gallery
+
+### New studies
+
+| Optical assembly | Component inspection |
+| --- | --- |
+| ![A prime lens in the room](screenshots/expansion/viewer.png) | ![Exploded construction](screenshots/expansion/explode.png) |
+| **Below the surface** | **Orbit** |
+| ![School of fish and filtered light](screenshots/expansion/underwater.png) | ![Earth from an observation ring](screenshots/expansion/orbit.png) |
+| **Gesture practice** | **Wrist controls** |
+| ![Ghost hands and practice feedback](screenshots/expansion/lesson.png) | ![Wrist surface](screenshots/expansion/wrist.png) |
+
+[All 23 new stills](screenshots/expansion/) · [Implementation status](docs/FEASIBILITY.md) · [11 milestones](https://github.com/petersillojoseph-jpg/spatial/milestones)
 
 ### Approved Jarvis direction
 

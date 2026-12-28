@@ -36,6 +36,8 @@ The first view is an editable Development workspace. **Play** starts the film fr
 
 ## Film guide
 
+The table below is the [original release](../../renders/README.md) timing. The expanded player inserts the new studies at 03:52 and resumes Room memory at 06:16.
+
 | Time | Sequence |
 | --- | --- |
 | 00:00 | Find Bazzite and establish the wireless session |
@@ -82,4 +84,4 @@ The encoder checks the frame count every five seconds. A full export uses 15,600
 
 ## Interactive extensions
 
-Outside Desk Mode, press J or select Jarvis to try the [voice study](../../docs/JARVIS.md). This plays an AI-generated sample locally. The microphone is always off. Select Collapse or Unfold to animate the current arrangement. Use Sweep to try the [two-hand simulator](../../docs/GESTURES.md). These controls are separate from the original timeline.
+Outside Desk Mode, press J or select Jarvis to try the [voice study](../../docs/JARVIS.md). The current visualiser uses an inaudible diagnostic signal. The microphone is always off. Select Collapse or Unfold to animate the current arrangement. Use Sweep to try the [two-hand simulator](../../docs/GESTURES.md). These controls are separate from the original timeline.

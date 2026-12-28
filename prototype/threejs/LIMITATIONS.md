@@ -19,3 +19,7 @@ The room, furniture, controls, desktop drawings, motion and sound generators are
 - [Generic WebXR hand meshes](https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets/profiles/generic-hand) from the immersive-web input profile assets package are included with [their license](assets/hands-LICENSE).
 - The icon subset comes from [Lucide](https://lucide.dev/) 0.468.0. See [license](assets/icons-LICENSE).
 - The environment maps and oak diffuse texture come from [Poly Haven](https://polyhaven.com/license). The maps were resized for local rendering. Sources include [Treetop Balcony](https://polyhaven.com/a/treetop_balcony), [Lago di Isola](https://polyhaven.com/a/lago_disola), [Shanghai Bund](https://polyhaven.com/a/shanghai_bund), [Ninomaru Teien](https://polyhaven.com/a/ninomaru_teien) and [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01).
+
+## Expansion
+
+See the current [feature matrix](../../docs/FEASIBILITY.md#expansion-evidence). Added OBJLoader and STLLoader from the same bundled Three.js distribution. The orbital hemisphere uses [NASA Blue Marble](https://commons.wikimedia.org/wiki/File:BlueMarble-2001-2002.jpg). The underwater scene, model and overlay geometry are procedural. The old speech sample is archived outside the served tree. No voice session, microphone input or wake detector runs in the current build.

@@ -28,7 +28,7 @@ python3 tests/docs.py
 npm test
 ```
 
-Skip browser installation when `BROWSER` already names a compatible local executable. The suite checks palm samples and cancellation, timeline state, scrolling through the walkthrough's interactions, display manipulation, input, layouts, gesture settings, room recall, assistant states, live sample amplitude, pinning, placement and both sweep directions. The assistant test rejects non-local page requests. Set `CAPTURE` to a scratch directory to save three study frames. `node tests/sweep.mjs` can run without a server. The timeline and browser tests need the server.
+Skip browser installation when `BROWSER` already names a compatible local executable. The suite checks palm samples and cancellation, timeline state, scrolling through the walkthrough's interactions, display manipulation, input, layouts, gesture settings, room recall, assistant states, silent analyser amplitude, pinning, placement and both sweep directions. The assistant test rejects non-local page requests. Set `CAPTURE` to a scratch directory to save three study frames. `node tests/sweep.mjs` can run without a server. The timeline and browser tests need the server.
 
 Manually inspect a dark and bright scene, controls at smaller widths, desk reach, minimisation, archive exclusion and an orb moved near a focused screen. Test with microphone permissions denied. The preview must still work.
 
@@ -65,3 +65,32 @@ Check the smoke test reports 60 frames and zero out-of-order timestamps. The ful
 | Sustained load | At least 30 minutes at the proposed quality level. Report frame drops, heat, battery, readability and comfort. |
 
 Record failures as well as successes. Strip identifying details and never upload captures of real desktops or personal spaces without consent.
+
+## Expanded release
+
+Use the same running server, browser and rendering dependencies as the original. These commands select the 410-second sequence.
+
+```sh
+mkdir -p build
+EXPANDED=1 node scripts/render.cjs build/expanded.h264
+EXPANDED=1 node scripts/mix.mjs build/expanded.pcm
+scripts/mux.sh build/expanded.h264 build/expanded.pcm build/expanded.mp4
+EXPANDED=1 python3 scripts/verify.py build/expanded.mp4
+node scripts/studies.cjs build/study-stills
+```
+
+Expect 24,600 frames and no order errors. The still generator defaults to the tracked expansion directory if no destination is given. Always select a scratch path for reviews. The interactive player uses the expanded score by default. The original export endpoint and original audio clock are preserved.
+
+Run `npm test` against the built server for all suites. `node tests/actions.mjs` can run independently. `REVIEW=build/review node tests/studio.cjs` captures the tool panels while exercising imports, placement, display count, drawing, shortcut isolation, emergency stop, history and transparent capture. Results and limitations are in [verification](VERIFICATION.md).
+
+## Proposed acceptance criteria for native trials
+
+These are provisional design gates, not benchmark results.
+
+- Record at least 30 deliberate trials per gesture per supported hand and 30 minutes of ordinary use. Target 90% successful deliberate activation and zero accidental destructive actions. Report false positives per hour, including snap, wrist and loop confusion.
+- Decode a 1080p60 source for 30 minutes before a second track. Target under 1% late frames at the chosen rate, p95 input-to-visible below 100 ms on a recorded local network and no stuck keys after loss.
+- Compare CPU/GPU p95 times with the actual refresh budget. Record thermal state, throttling and battery percentage over a 30-minute mixed workload and a matched idle baseline. Reject thermal warnings or sustained rate collapse. Set a battery budget only after measurement.
+- Repeat room entry ten times, targeting ≤20 mm desk error and zero silent restores in another room. Test desk movement. Compare 100-character typing trials across users and aim for fewer than 5% uncorrected input errors.
+- Compare left/right, near/far and mono routing. Require no duplicate route, feedback or audio after revocation. Run every screenshot mode with camera access denied, then inspect output for excluded pixels. Block an affected mode on any leak.
+
+Still pending are a real Bazzite bridge protocol test, native disconnect/reconnect, sustained headset tests, signed packaging and the optional authorised CLI experiment.

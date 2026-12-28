@@ -14,3 +14,9 @@ The physical room is the background. A focused document, a hand and a small cont
 ## Review
 
 Compare [current captures](../README.md#gallery) at normal and narrow widths. On Quest check near and far reading, low vision scaling, left-handed reach, accidental contact, reduced motion, dark and bright rooms, and UI near the edge of either eye. Reject clipped type, duplicative labels, flickering edges, runaway glare or controls that require a precise mid-air hold without an alternative.
+
+## Tool hierarchy
+
+Keep the workspace dominant. Open one inspector from Tools. On counterposed wrists, move the inspector to the other side. Search is transient and keyboard-first. Material editing stays in the model panel while manipulation occurs in the scene. Reserve mint for current selection or confirmation, use restrained opacity for secondary state, and give the lens a hairline rim. Let the model reference plane communicate scale. Keep labels away from drawing tips, wrist joints, keyboard and active screen edges.
+
+The control strip is a desktop development aid and hides for presentation. Actual XR controls should remain contextual. Check the [expanded gallery](../screenshots/expansion/) and [review notes](VERIFICATION.md) before changing scene framing.

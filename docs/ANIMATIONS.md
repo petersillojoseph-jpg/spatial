@@ -17,3 +17,9 @@ The current cue is a short synthesised opening sound. For Quest, locate a low-le
 Tiling and preset changes reuse surfaces where possible. A grabbed item should prioritise the hand, then settle on release. Dock magnification stays local. Use a single short contact sound per committed key. Keep immersion changes slow and world-locked. Preserve the live desktop through environment changes. See [Jarvis](JARVIS.md) for the voice envelope.
 
 Test repeated interruption, reversal, seek, uneven frame times and dropped tracking. Compare display poses before and after a round trip, verify source continuity and measure input-to-visible-response on hardware.
+
+## Expanded score
+
+The [second score](../prototype/threejs/animations/expansion.js) retains the original clock for the opening sequence, adds an Unfold motion during connection and inserts the new studies at 232 s. It resumes the original desk sequence at 374 s and folds the workspace at 402 s. New shots combine camera movement, hand rigs, short eased transitions and deliberate cuts. Seeking reconstructs a demonstration state independently of live input.
+
+Models expand from a small preview and separate along a local axis. A reference grid remains under the model. Lens growth and dismissal take roughly 0.2 s. Cards travel from the source, while strokes track sampled points immediately. Wrist scale follows a quick reveal. HUD motion yields to occupied surfaces. The camera never follows physical gravity. Window weights and overshoot are specified in [physics](WINDOW_PHYSICS.md). The current reduced-motion setting applies to display springs and momentum. Full-system reduced motion remains a device requirement.

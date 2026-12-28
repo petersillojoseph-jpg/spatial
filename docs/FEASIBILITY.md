@@ -16,3 +16,24 @@ The browser needs a WebGL 2 GPU and an up-to-date browser. Media export addition
 Initial experiment only: one 1920 × 1080 source at 60 frames/s, with a separate headset compositor budget based on the actual refresh rate. At 72 Hz that budget is about 13.9 ms per frame. Neither target is a measured result. Collect a baseline before setting a maximum screen count or promising latency.
 
 The [prototype limitations](../prototype/threejs/LIMITATIONS.md) describe current simulation shortcuts. No real device, network, speech service or Linux desktop performance is inferred from the film.
+
+## Expansion evidence
+
+| Feature | Status | Remaining uncertainty |
+| --- | --- | --- |
+| Inertia and display management | Implemented in browser | Physical mass tuning, simultaneous decode, independent Wayland screens and reliable input still need device tests. |
+| Imported geometry and exploded view | Browser-tested on sample assets | Requires app-specific transfer for Blender selection. Units, embedded resources and component topology determine fidelity. |
+| Lens | Browser sampling tested | Stereo and moving source locks remain experimental. |
+| Clipboard | Local text and card simulation | Linux integration requires explicit MIME grants. Arbitrary history access is unverified. |
+| Air drawing | Browser-tested input, world points and stroke undo | Native filtering, 3D occlusion and long-run cost require measurements. |
+| HUD and tools | Silent browser simulation plus schema tests | No provider, detector or authority. CLI voice is an independent manual feasibility study. Remote session control is unverified. |
+| Gesture library | Configurable simulator | Optical finger snaps, small loops, cupping and rapid motions are experimental. No acoustic detector. |
+| Wrist controls | Browser pose simulation | Joint registration, confidence and watch battery use require hardware. |
+| History and room memory | Versioned browser storage | Relocalisation and moved desks require native anchors. No recovery of unsaved host app content. |
+| Palette, key bindings and practice | Browser-tested subset | GNOME and app-specific shortcuts require adapters. Practice gives coarse motion feedback. |
+| Weather, Zen, five worlds and lighting | Desktop rendering | Simplified day and precipitation effects. Stereo cost, thermals and comfort unknown. |
+| Spatial audio | Local directional signal | PipeWire stream separation and association need a real desktop. |
+| Screenshots | Browser PNG preview and alpha test | Native passthrough permissions and Linux save locations require separate verification. |
+| Desk keyboard | Simulated | Touch error, physical desk alignment, joint occlusion and fatigue remain high risks. |
+
+Official SDK capabilities are starting points. See [Quest guidance](../quest/README.md), [the host plan](../bazzite-bridge/README.md) and [device tests](TESTING.md) for acceptance work.
