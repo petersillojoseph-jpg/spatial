@@ -10,11 +10,50 @@
 
 Dependency installation, static build, loopback preview and automated Chromium-family browser tests ran on Apple silicon. Checked the timeline and existing controls, all ten assistant states, analyser response in the original study, dragging, pinning, dismissal, compact and unavailable placement, both simulated sweep directions and recovery of saved display poses. The new render paths produced a 60-frame smoke test and a complete stereo mix. The preserved MP4 passed full audio/video decode and the still headers passed validation.
 
+## Bazzite host experiment
+
+Tested on Bazzite 45 GNOME Wayland, Rust 1.99.1 and GStreamer 1.28.10. The [host bridge](../bazzite-bridge/README.md) queried the real ScreenCast v5 portal. It advertised monitor, window and embedded cursor support. Separate release runs used the same 10-second moving test pattern at 1920 × 1080, 60 fps. A local software decoder checked the two encoded streams.
+
+| H.264 encoder | Source frames | Encoded | Decoded | First output observed |
+| --- | ---: | ---: | ---: | ---: |
+| NVIDIA NVENC | 600 | 600 | 600 | 111 ms |
+| Intel VA-API | 600 | 600 | 600 | 43 ms |
+
+The final column measures pipeline startup sampled at 20 ms intervals. The simple test pattern cannot establish desktop bandwidth, interactive latency, headset performance or visual quality. A separate run with the NVENC plugin omitted from the test plugin directory automatically selected VA-API and decoded 120 of 120 frames.
+
+The isolated integration test passed a live 1280 × 720, 30 fps BGRx pattern through a private PipeWire server. An emulated portal transferred a real descriptor over a private D-Bus connection. The bridge scaled it to 1080p and encoded 62 of 62 input frames in one timed run. Tested picker cancellation, session revocation, screen lock, preparation for sleep and Ctrl+C. These events were simulated. No private desktop pixels were accessed. The static browser build and simulator tests also passed on this host.
+
+### WebRTC viewer
+
+On the same laptop, Chromium received 1920 × 1080 H.264 using NVENC over loopback and Intel VA-API through the laptop’s private IPv4 address with HTTPS signalling. The release tests checked at least 180 presented frames per run, motion in sampled pixels, zero audio tracks, rejection of a wrong code and foreign origin, listener closure after pairing and host exit on viewer disconnect. The browser test pins the ephemeral certificate key for the HTTPS run.
+
+Separate tests streamed a synthetic PipeWire source through the isolated portal to Chromium. Viewer disconnect and simulated screen lock closed the portal grant and cleared playback. These checks did not measure over-the-air throughput, packet loss, end-to-end latency, Quest decoding, certificate handling on Horizon OS or real desktop capture.
+
+### Phase 3 receiver checks on the laptop
+
+The current **Screen Viewer** launcher uses the mirror command. With a private portal and a stub for the browser launch, the test verified the loopback URL and paired Chromium with the simulated desktop. Disconnect and simulated lock both released the grant.
+
+The local preview opened the installed Chromium Flatpak in an isolated headless test profile and played the synthetic stream at 1920 × 1080. Two samples showed 59 fps. The launcher entry passed desktop file validation and was visible to the desktop application registry. The graphical launcher itself was not clicked.
+
+The automated browser checks covered reduced motion, a 390-pixel-wide keypad, corrections, wrong codes, keyboard submission, fullscreen entry and exit, automatic control hiding and reveal, fit and fill, stats and disconnect. The portal fixture also confirmed playback and cleanup on simulated lock. The Rust checks, static build, documentation checks and full simulator suite passed. This evidence covers a laptop receiver only. It does not establish hardware decoding, comfort, network performance or browser certificate support on Quest.
+
+### Phase 4 desktop in the room
+
+The isolated portal fixture streamed synthetic video into the launcher’s 3D path. The browser test sampled moving pixels on the WebGL canvas, switched to flat video and back on the same connection, exercised monitor dragging, recentering and the simulator toolbar, and verified the room disappeared after disconnect and simulated lock. Installed Chromium with GPU rendering enabled displayed the curved monitor and supported Shift-drag resizing. With WebGL disabled, the receiver fell back to flat playback. The direct private-address HTTPS viewer also passed with VA-API.
+
+These tests used synthetic content. Received video FPS does not measure the 3D renderer’s frame rate. Real desktop readability and headset behaviour still require user-device checks.
+
+### Phase 5 local Codex voice
+
+Tested the debug and release bridge on the laptop with Codex CLI 0.178.0-alpha.5, headless Chromium and an isolated synthetic PipeWire source. Generated speech went through the local mirror’s real voice connection. The browser measured nonzero audio from Codex and the 3D HUD reached Speaking. The release test also checked waveform energy, microphone track mute and unmute, the playback toggle and hangup while video stayed live. The ordinary test covers cancellation, microphone denial and a late permission grant after leaving 3D. The standalone simulator suite, Rust tests and Clippy passed.
+
+These checks used no physical microphone or speakers, no private desktop images and no headset. They check received audio, not reply accuracy. Device selection, acoustic echo, barge-in and comfort still need a human trial.
+
 ## Missing and unverified
 
 No separate earlier development-plan or technical-specification files were located beyond the available briefs and prototype documentation. The current [plan](DEVELOPMENT_PLAN.md) and [architecture](ARCHITECTURE.md) consolidate those requirements. Private conversation material is excluded. No supplied reference image is missing.
 
-No existing Unity project, APK, Rust companion, native protocol implementation, wake-word model, API service or device performance report was located. The corresponding directories contain engineering plans. No real desktop control, headset tracking, room scan, microphone capture or cloud voice session has been tested. Bazzite execution, portal availability, simultaneous hardware codecs and Quest comfort remain unverified. No new film covering Jarvis or Unfold is represented as part of the original export.
+The Unity project, APK, native network protocol, wake-word model and headset performance report remain outstanding. No real desktop control, headset tracking, room scan or physical microphone capture has been tested. A real GNOME picker grant, window resizing, concurrent encodes and Quest comfort remain unverified. No new film covering Jarvis or Unfold is represented as part of the original export.
 
 ## Expanded walkthrough and browser reference
 

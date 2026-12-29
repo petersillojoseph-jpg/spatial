@@ -21,9 +21,14 @@ import { player, sounds } from '../animations/score.js'
 import { poses } from '../animations/hands.js'
 import { apps } from './desktop.js'
 import { enable, fx } from './audio.js'
+const mirror = window.parent !== window && location.search === '?mirror'
 const canvas = document.querySelector('#view'),
   main = document.querySelector('main')
-const r = await createView(canvas),
+const r = await createView(canvas).catch((error) => {
+    if (!mirror) throw error
+    window.parent.dispatchEvent(new Event('workspace-failed'))
+    return null
+  }),
   timeline = player()
 document.querySelector('#load').remove()
 function frame(t) {
@@ -39,7 +44,7 @@ if (location.search.includes('export')) {
   }
   window.frame = frame
   frame(0)
-} else interactive()
+} else if (r) interactive()
 function interactive() {
   const filmSounds = [...sounds.map(([t, k]) => [t >= 232 ? t + 142 : t, k]), ...cues]
 
@@ -70,10 +75,14 @@ function interactive() {
     '<button id="play">Play</button><button id="reset">Reset</button><select id="chapter" aria-label="Feature demonstration">' +
     sequence.map(([t, l]) => '<option value="' + t + '">' + clock(t) + '   ' + l + '</option>').join('') +
     '</select><input id="seek" type="range" min="0" max="410" step=".01666667" value="0" aria-label="Time"><span id="time">00:00 / 06:50</span><button id="live">Explore</button><button id="clean">Hide controls</button>'
-  aside.hidden = bar.hidden = false
+  aside.hidden = bar.hidden = mirror
   const help = document.createElement('dialog')
   help.innerHTML =
     '<h2>Explore the workspace</h2><p>Click a monitor to select it. Drag to move, Shift-drag to resize, Alt-drag to rotate, or scroll over it to adjust distance. Right-drag anywhere to look around. Double-click empty space to centre the camera.</p><p>Desk opens the keyboard and trackpad. Drag an edge to move either surface, or hold Shift while dragging. Use the sliders above the keyboard to resize them. Drag the Quick Actions title to move the pad. Use the pencil to edit its keys.</p><p>Press D for the dock, K for the desk, Q for Quick Actions, N to receive a notification, or 1–4 for workspaces. G opens gesture settings. F1–F5 simulate the five gestures for the chosen hand. J opens the assistant demo as a visual study. Use Commands to search tools or press Ctrl/Command K. The microphone stays off. Drag the orb and select Pin to keep your preferred position. Drag the Unfold slider to rehearse a two-hand reveal. Space pauses playback. Escape closes panels and restores hidden controls.</p><p>Play follows the film. Explore takes control at the current frame. Press H to hide or show the controls.</p><button>Close</button>'
+  if (mirror) {
+    help.querySelector('p:last-of-type').textContent =
+      'The first monitor shows your shared source. Other monitors and app controls are simulated. Use H to toggle tools and the crosshair to recenter.'
+  }
   document.body.append(help)
   help.querySelector('button').onclick = () => help.close()
   find('help').onclick = () => help.showModal()
@@ -123,8 +132,9 @@ function interactive() {
   }
   const lab = studio({ r, canvas, aside, main, get: () => s, doIt, explore, voice, film: () => film, sync })
   function resize() {
-    let w = Math.min(main.clientWidth, (main.clientHeight * 16) / 9),
-      h = (w * 9) / 16
+    if (!main.clientHeight || !main.clientWidth) return
+    let w = mirror ? main.clientWidth : Math.min(main.clientWidth, (main.clientHeight * 16) / 9),
+      h = mirror ? main.clientHeight : (w * 9) / 16
     let factor = Math.min(window.devicePixelRatio || 1, 2160 / w)
     canvas.style.width = w + 'px'
     canvas.style.height = h + 'px'
@@ -175,6 +185,7 @@ function interactive() {
     sync()
   }
   function play() {
+    if (mirror) return
     enable()
     if (tick >= duration) tick = 0
     playing = !playing
@@ -212,7 +223,8 @@ function interactive() {
   function clean() {
     closeLab()
     lab.close()
-    bar.hidden = aside.hidden = !bar.hidden
+    aside.hidden = !aside.hidden
+    bar.hidden = mirror || aside.hidden
   }
   find('clean').onclick = clean
   const toast = (text) => {
@@ -297,7 +309,8 @@ function interactive() {
       s.cam = wide
     }
     if (id === 'recall') s.cam = [0.23, 0, 67, 0, 0, 0.196]
-    if (capture) {
+    if (capture && mirror) s.notice = 'Capture disabled while mirroring'
+    if (capture && !mirror) {
       r.render(s, view, runtime)
       let a = document.createElement('a')
       a.href = canvas.toDataURL()
@@ -335,7 +348,7 @@ function interactive() {
     if (k === 'Escape') {
       voice.close()
       closeLab()
-      if (bar.hidden) clean()
+      if (!mirror && bar.hidden) clean()
       explore()
       s.sel = s.dock = s.edit = s.deskTools = false
       s.tool = ''
@@ -591,8 +604,52 @@ function interactive() {
       voice.update(dt, bar.hidden)
     }
   }
+  if (mirror) {
+    // The same simulator powers the viewer. Pause it when the user switches
+    // to flat video, without changing their layout, curvature or reveal state.
+    function center() {
+      lab.close()
+      voice.close()
+      reveal.cancel()
+      s.leave = s.sel = s.dock = s.entry = s.deskTools = false
+      s.online = true
+      s.link = 3
+      s.tool = ''
+      s.active = 0
+      Object.assign(s.displays[0], {
+        x: 0, y: 1.26, z: -1.32, w: 1.54, h: (1.54 * 9) / 16, ry: 0, bend: 0.065, min: false,
+      })
+      s.cam = [0.067, 0, 51, 0, 0, 0.12]
+      s.reveal = 1
+      sync()
+    }
+    document.body.classList.add('mirroring')
+    single(s)
+    center()
+    window.workspace = {
+      bindVoice(source) {
+        voice.bindLive(source)
+        help.querySelector('p:nth-of-type(3)').textContent =
+          'Press J or select Jarvis to open voice controls. Drag the orb to move it. Microphone use starts only after you choose Start voice. Press G for gesture settings or D for the dock.'
+      },
+      start(video) {
+        r.setVideo(video)
+        resize()
+        last = performance.now()
+        r.R.setAnimationLoop(loop)
+      },
+      stop() {
+        r.R.setAnimationLoop(null)
+        r.setVideo(null)
+        r.R.setRenderTarget(null)
+        r.R.clear()
+      },
+      center,
+      controls: clean,
+    }
+    window.parent.dispatchEvent(new Event('workspace-ready'))
+  } else r.R.setAnimationLoop(loop)
   sync()
-  r.R.setAnimationLoop(loop)
   if (location.search.includes('test'))
     window.probe = () => ({
       s,

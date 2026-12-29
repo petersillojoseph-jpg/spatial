@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" data-source="SOURCE_KIND" data-view="VIEW_MODE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screen viewer</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script defer src="lake.js"></script>
+  <script defer src="viewer.js"></script>
+  <!--VOICE-->
+</head>
+<body>
+<canvas id="lake" width="1920" height="1080" aria-hidden="true"></canvas>
+<main id="lobby">
+  <header>
+    <span><svg viewBox="0 0 24 24"><path d="M2 8V5q0-2 2-2h16q2 0 2 2v12q0 2-2 2h-6M2 11a10 10 0 0 1 10 10M2 15a6 6 0 0 1 6 6"/><circle cx="3" cy="20" r="1"/></svg>Screen viewer</span>
+    <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2c-1 1-2 1-2 2.7M12 17h.01"/></svg>How to pair</button>
+  </header>
+  <section class="glass" aria-labelledby="title">
+    <svg id="devices" viewBox="0 0 188 58" aria-hidden="true">
+      <defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="#bfffe2" stop-opacity=".29"/><stop offset="1" stop-color="#bfffe2" stop-opacity=".02"/></linearGradient></defs>
+      <g fill="url(#tint)" stroke-width="2">
+        <rect x="9" y="8" width="56" height="37" rx="4"/>
+        <path d="M2 45h70l-3 4q-1 2-6 2H11q-5 0-6-2z"/>
+        <path d="M120 31q3-19 15-21 19-4 37 1 9 3 11 19M120 31q1-11 12-12 22-4 40 0 10 1 11 12l1 7q0 12-11 12h-5q-5 0-10-6-6-6-12 0-5 6-10 6h-6q-12 0-11-12z"/>
+      </g>
+      <path stroke-width="3" d="M131 30v6m21-7v5m20-4v6"/>
+      <g fill="currentColor" stroke="none"><circle cx="83" cy="30" r="2.3"/><circle cx="94" cy="30" r="2.3"/><circle cx="105" cy="30" r="2.3"/></g>
+    </svg>
+    <h1 id="title" tabindex="-1">Pair your laptop</h1>
+    <p id="instruction">Enter the 8-digit code from your laptop’s terminal.</p>
+    <form autocomplete="off">
+      <label id="digits">
+        <input id="code" aria-label="8-digit pairing code" aria-describedby="instruction error" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required>
+        <span aria-hidden="true"></span>
+      </label>
+      <output id="error" role="alert"></output>
+      <div id="pad" hidden aria-label="Number pad"></div>
+      <button id="connect" class="primary">Connect<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      <button id="keypad" type="button" aria-expanded="false" aria-controls="pad">
+        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M9 15h6"/></svg>
+        <span>Show keypad</span>
+      </button>
+    </form>
+    <button id="resume" class="primary" hidden>Play video</button>
+    <button id="cancel" hidden>Disconnect</button>
+    <button id="restart" class="primary" hidden>Check for new session</button>
+  </section>
+  <div id="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>Encrypted video <i></i> View only</div>
+</main>
+
+<main id="player" hidden aria-label="Live video">
+  <div id="stage">
+    <video muted playsinline autoplay disablepictureinpicture hidden></video>
+  </div>
+  <footer>
+    <span id="live"><i></i><span>Live</span></span>
+    <span id="quality"></span>
+    <button id="jarvis" hidden aria-label="Jarvis voice" title="Jarvis voice (J)">
+      <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="9" opacity=".55"/><path d="M4 8a12 12 0 0 1 20 0M4 20a12 12 0 0 0 20 0M1 14h5c3 0 3-6 5-6s3 12 6 12c2 0 2-6 5-6h5"/></svg>
+      Jarvis
+    </button>
+    <div id="call" hidden>
+      <span id="voiceState" role="status"></span>
+      <button id="mic" disabled>Mute</button>
+      <button id="speaker" aria-label="Silence playback" title="Silence playback" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/><path id="slash" d="M2 2l20 20"/></svg>
+      </button>
+      <button id="hangup">End voice</button>
+    </div>
+    <button id="room" aria-pressed="false" title="Toggle 3D workspace" hidden>
+      <svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12m-9-5 9 5 9-5"/></svg>3D
+    </button>
+    <button id="tools" aria-label="Workspace controls" title="Workspace controls (H)" hidden>
+      <svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>
+    </button>
+    <button id="center" aria-label="Recenter desktop" title="Recenter desktop" hidden>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>
+    </button>
+    <button id="details" aria-label="Stream statistics" title="Stream statistics" aria-controls="stats" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path stroke-width="2.5" d="M4 20v-3m5 3v-8m5 8V8m5 12V4"/></svg>
+    </button>
+    <button id="fit" aria-label="Fill screen" title="Fill screen" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m8 10-2 2 2 2m8-4 2 2-2 2M6 12h12"/></svg>
+    </button>
+    <button id="expand" aria-label="Enter fullscreen" title="Enter fullscreen">
+      <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg>
+    </button>
+    <button id="disconnect"><svg viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg><span>Disconnect</span></button>
+  </footer>
+  <section id="stats" class="glass" hidden aria-labelledby="statsTitle">
+    <h2 id="statsTitle">Stream statistics</h2>
+    <dl>
+      <dt>Source</dt><dd id="source"></dd>
+      <dt>Video</dt><dd id="resolution">—</dd>
+      <dt>Receive rate</dt><dd id="bitrate">—</dd>
+      <dt>Packet loss</dt><dd id="loss">—</dd>
+      <dt>Round trip</dt><dd id="rtt">—</dd>
+      <dt>Jitter</dt><dd id="jitter">—</dd>
+      <dt>Decode per frame</dt><dd id="decode">—</dd>
+      <dt>Dropped frames</dt><dd id="drops">—</dd>
+      <dt>Pair to first frame</dt><dd id="first">—</dd>
+    </dl>
+  </section>
+  <div id="notice" role="status" hidden></div>
+</main>
+
+<dialog id="voiceConsent" class="glass" aria-labelledby="voiceTitle">
+  <h2 id="voiceTitle">Talk to Jarvis</h2>
+  <p>Start a live AI voice conversation through your signed-in Codex account.</p>
+  <p>Microphone audio goes to Codex. Your screen stays local. Ending voice keeps the mirror open.</p>
+  <button id="beginVoice" class="primary">Start voice</button>
+  <button id="cancelVoice">Cancel</button>
+</dialog>
+<dialog id="pairHelp" class="glass" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">How to pair</h2>
+  <ol>
+    <li>Open <strong>Screen Viewer</strong> from the laptop’s app launcher to mirror a monitor or window on a 3D display. For the moving test pattern, run <code>screen-bridge preview</code>.</li>
+    <li>To view on another device, run <code>screen-bridge stream --bind</code> followed by the laptop’s private address. Check the HTTPS certificate fingerprint against the terminal before pairing.</li>
+    <li>Open the printed address. Type the code within two minutes or use the keypad. For a live share, choose one source on the laptop.</li>
+  </ol>
+  <p>Disconnect here or press Ctrl+C on the laptop. Each new session needs a fresh code.</p>
+  <button id="closeHelp" class="primary">Got it</button>
+</dialog>
+</body>
+</html>

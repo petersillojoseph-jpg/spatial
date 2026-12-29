@@ -2,6 +2,10 @@
 
 There is no Unity project or APK yet. [Foundation](https://github.com/petersillojoseph-jpg/spatial/issues/1) is the first device milestone. Use Quest 3 on the normal Horizon OS runtime.
 
+## Browser receiver trial
+
+The [Phase 3 receiver](../bazzite-bridge/README.md) runs on the laptop today. A headset is optional for development. When available, use its browser to try the private LAN test pattern after verifying the host certificate. Follow the [receiver checks](../docs/TESTING.md). Fullscreen browser playback and native OpenXR deployment have separate acceptance tests.
+
 ## Build and deploy
 
 1. On a supported development machine install a compatible Unity editor and Android Build Support with its SDK, NDK and JDK. Verify the supported editor/package matrix for [Meta OpenXR](https://docs.unity3d.com/Packages/com.unity.xr.meta-openxr@2.1/manual/index.html) and [Interaction SDK](https://developers.meta.com/vr/documentation/unity/unity-isdk-getting-started/) before choosing versions. Commit ProjectVersion.txt, Packages/manifest.json and packages-lock.json with the first working scene. Exclude Library, user settings, signing files and build output.

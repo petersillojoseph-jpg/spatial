@@ -182,6 +182,19 @@ export async function createView(canvas) {
   )
   const res = new T.Vector2(),
     pool = {}
+  // Keep media outside the serialisable workspace. Display one always owns
+  // the active feed, even when a layout rebuilds its pose or changes focus.
+  let feed = null
+  function setVideo(video) {
+    feed?.dispose()
+    feed = video ? new T.VideoTexture(video) : null
+    const primary = pool.m0
+    if (primary) {
+      primary.u.ui.value = feed || primary.tex
+      primary.u.videoAspect.value = 0
+      primary.key = ''
+    }
+  }
   function resize(w, h) {
     R.setSize(w, h, false)
     layer.width = w
@@ -211,6 +224,7 @@ export async function createView(canvas) {
       alpha: { value: 1 },
       glass: { value: screen ? 0 : 1 },
       selected: { value: 0 },
+      videoAspect: { value: 0 },
     }
     let mesh = new T.Mesh(
       new T.PlaneGeometry(1, 1, screen ? 64 : 1, 1),
@@ -267,16 +281,20 @@ export async function createView(canvas) {
     }
   }
   function render(s, view, t, perform, frame = {}) {
-    camera.fov = view.cam2
+    const sway = feed ? 0 : 1
+    // Preserve the default desktop framing in a narrow viewer.
+    camera.fov = feed && camera.aspect < 1.35
+      ? T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(view.cam2 / 2)) * 1.35 / camera.aspect))
+      : view.cam2
     camera.position.set(
-      view.cam3 + Math.sin(t * 0.79) * 0.003,
-      1.295 + view.cam4 + 0.0027 * Math.sin(t * 1.2),
-      view.cam5 + 0.002 * Math.sin(t * 0.58),
+      view.cam3 + Math.sin(t * 0.79) * 0.003 * sway,
+      1.295 + view.cam4 + sway * 0.0027 * Math.sin(t * 1.2),
+      view.cam5 + sway * 0.002 * Math.sin(t * 0.58),
     )
     camera.rotation.set(
-      -view.cam0 + 0.0018 * Math.sin(t * 0.97),
-      view.cam1 + 0.0024 * Math.sin(t * 0.54),
-      0.001 * Math.cos(t * 0.75),
+      -view.cam0 + sway * 0.0018 * Math.sin(t * 0.97),
+      view.cam1 + sway * 0.0024 * Math.sin(t * 0.54),
+      sway * 0.001 * Math.cos(t * 0.75),
       'YXZ',
     )
     camera.updateProjectionMatrix()
@@ -307,7 +325,11 @@ export async function createView(canvas) {
       u.alpha.value = clamp(d.opacity)
       u.selected.value = +(s.sel && id === 'm' + s.active)
       let isActive = id === 'm' + s.active
-      if (screen) {
+      if (id === 'm0' && feed) {
+        u.ui.value = feed
+        u.videoAspect.value = feed.image.videoWidth / feed.image.videoHeight || 16 / 9
+        u.dim.value.set(800 * d.w / d.h, 800)
+      } else if (screen) {
         let ratio = Math.round(clamp(d.w / d.h, 0.56, 3.65) * 40) / 40
         let key = [
           d.app,
@@ -437,5 +459,5 @@ export async function createView(canvas) {
     g.putImageData(pixels, 0, 0)
     return c.toDataURL()
   }
-  return { resize, render, pick, camera, point, locate, pool, R, inspection, isolate }
+  return { setVideo, resize, render, pick, camera, point, locate, pool, R, inspection, isolate }
 }

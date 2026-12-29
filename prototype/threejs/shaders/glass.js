@@ -9,7 +9,7 @@ void main(){
 export const fragment = `
 uniform sampler2D ui,behind;
 uniform vec2 screen,dim;
-uniform float radius,alpha,glass,selected;
+uniform float radius,alpha,glass,selected,videoAspect;
 varying vec2 vUv;
 void main(){
  vec2 q=abs((vUv-.5)*dim)-dim*.5+radius;
@@ -17,7 +17,13 @@ void main(){
  float aa=max(.55,fwidth(d));
  float edge=1.-smoothstep(-aa,aa,d);
  if(edge<.001) discard;
- vec4 layer=texture2D(ui,vUv);
+ vec2 sampleUV=vUv;
+ if(videoAspect>0.){
+  // Fit the entire frame when a portrait or wide preset changes the surface.
+  float ratio=dim.x/(dim.y*videoAspect);
+  sampleUV=(vUv-.5)*max(vec2(1.),vec2(ratio,1./ratio))+.5;
+ }
+ vec4 layer=texture2D(ui,sampleUV);
  vec3 color=layer.rgb;
  if(glass>.5){
   vec2 uv=gl_FragCoord.xy/screen;
@@ -27,6 +33,9 @@ void main(){
   color=mix(tint,under,.135);
   color+=vec3(.026)*pow(max(0.,vUv.y-vUv.x*.71),3.);
   color=mix(color,layer.rgb,layer.a);
+ } else if(videoAspect>0.){
+  // Video uploads use browser RGB. Convert before the final output transform.
+  color=any(greaterThan(abs(sampleUV-.5),vec2(.5)))?vec3(.002):sRGBTransferEOTF(layer).rgb;
  } else {
   color+=vec3(.022,.024,.026)*pow(1.-vUv.x,5.)*(.4+vUv.y*.6);
  }

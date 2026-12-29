@@ -78,7 +78,7 @@ export function placement(w, h, boxes, preferred, current) {
   }
   return null
 }
-export function paint(canvas, mode, t, energy, bands, pinned) {
+export function paint(canvas, mode, t, energy, bands, pinned, status, width) {
   const g = canvas.getContext('2d'),
     fade = mode === 0 ? 0.53 : mode === 9 ? 0.66 : 1
   g.setTransform(2, 0, 0, 2, 0, 0)
@@ -100,7 +100,7 @@ export function paint(canvas, mode, t, energy, bands, pinned) {
     g.stroke()
     g.shadowBlur = 0
   }
-  const power = [0.04, 0.65, 0.24, 0.43, 0.34, 0.16 + energy * 0.94, 0.15, 0, 0, 0.055][mode]
+  const power = status && mode === 3 ? 0.12 + energy * 0.94 : [0.04, 0.65, 0.24, 0.43, 0.34, 0.16 + energy * 0.94, 0.15, 0, 0, 0.055][mode]
   const speed = [0.1, 0.8, 0.99, 0.24, 1.22, 0.49, -0.44, 0, 0.035, -0.22][mode]
   let radius = 92 + energy * 7 + Math.sin(t * 2) * power * 2
   const shade = g.createRadialGradient(0, 0, 20, 0, 0, 163)
@@ -171,7 +171,25 @@ export function paint(canvas, mode, t, energy, bands, pinned) {
     stroke(wave, j === 8 ? 2.2 : 0.87, j === 8 ? 16 : 0)
   }
   g.restore()
-  const label = mode === 3 ? 'Listening · simulated' : modes[mode]
+  // Keep live status legible when only a narrow strip beside the display is free.
+  if (status && width < 320) {
+    if (width < 88) return
+    const scale = 480 / width
+    g.font = '600 ' + 12 * scale + 'px system-ui'
+    const half = Math.min(232, g.measureText(status).width / 2 + 10 * scale)
+    g.beginPath()
+    g.roundRect(240 - half, 298, half * 2, 94, 47)
+    g.fillStyle = '#061329f0'
+    g.fill()
+    stroke(light(0.95), scale, 6)
+    g.fillStyle = '#ecf7ff'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(status, 240, 346, half * 2 - 14 * scale)
+    g.textBaseline = 'alphabetic'
+    return
+  }
+  const label = status || (mode === 3 ? 'Listening · simulated' : modes[mode])
   g.beginPath()
   g.roundRect(136, 329, 208, 54, 27)
   g.fillStyle = '#061329dc'
@@ -225,6 +243,21 @@ export function assistant(main, view, controls, explore) {
     anchor = [0.845, 0.279],
     wanted = anchor,
     phase = 0
+  // The paired receiver supplies only visual state and an activation callback.
+  // The standalone simulator keeps its original, silent state selector.
+  let live = null
+  function bindLive(source) {
+    close()
+    live = source
+    canvas.title = 'Jarvis voice · Click to open controls or drag to move'
+    canvas.setAttribute('aria-label', canvas.title)
+    toggle.onclick = source.toggle
+    let down
+    canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] })
+    canvas.addEventListener('click', e => {
+      if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) source.toggle()
+    })
+  }
   function stop() {
     if (track) {
       track.onended = null
@@ -319,7 +352,7 @@ export function assistant(main, view, controls, explore) {
   }
   canvas.onpointercancel = canvas.onpointerup = () => (dragging = false)
   function update(dt, hide) {
-    if (bar.hidden) return
+    if (bar.hidden && !live) return
     bar.style.display = hide ? 'none' : ''
     let t = performance.now() / 1000
     if (automatic && t - start > [0, 0.64, 0.87, 2.3, 1.05, Infinity, 1, 1, 1, 0.84][mode]) {
@@ -331,7 +364,12 @@ export function assistant(main, view, controls, explore) {
     }
     let a = 0,
       levels = [0, 0, 0]
-    if (mode === 5 && scope) {
+    if (live) {
+      mode = live.mode
+      canvas.dataset.state = modes[mode]
+      a = live.energy
+      levels = live.bands
+    } else if (mode === 5 && scope) {
       scope.getFloatTimeDomainData(samples)
       scope.getByteFrequencyData(fft)
       for (let v of samples) a += v * v
@@ -377,7 +415,7 @@ export function assistant(main, view, controls, explore) {
     canvas.style.opacity =
       mode === 9 ? clamp(1 - (t - start) / 0.84) : mode === 1 ? clamp((t - start) * 6) : 1
     canvas.dataset.energy = energy.toFixed(4)
-    paint(canvas, mode, phase, energy, bands, pinned)
+    paint(canvas, mode, phase, energy, bands, pinned, live?.label, size)
   }
-  return { update, close, toggle }
+  return { update, close, toggle, bindLive, get connected() { return Boolean(live) }, emergencyStop: () => live ? live.end() : close() }
 }

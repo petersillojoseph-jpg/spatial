@@ -4,6 +4,16 @@
 
 The Python server binds to loopback. Its source and build roots exclude repository configuration. Application assets, silent analyser and interaction logic are local. Browser storage contains the desk snapshot and gesture preferences on that origin. Clearing site data removes them. Capture creates a local image. Use sample content when presenting. No microphone or remote input permission is needed.
 
+## Screen bridge experiment
+
+The [foreground bridge](../bazzite-bridge/README.md) serves a local receiver for mirror and preview. Only the stream command accepts an explicit LAN address. Use it on a trusted LAN. Its private IPv4 mode relies on manually comparing the self-signed certificate fingerprint with the host terminal before pairing. The one-time code travels through that authenticated TLS connection. Loopback signalling is plaintext and assumes a trusted local machine. There is no remembered device identity. A peer can exhaust the five attempts and require a new session.
+
+Check the terminal’s viewer IP before approving a GNOME source. A viewer can copy what it receives. Keep unrelated windows and notifications out of the shared source. The desktop stream sends no audio and accepts no input commands.
+
+Only the loopback mirror offers **Start voice**. This separate grant sends microphone audio to Codex under the signed-in account. The viewer does not attach desktop video or system audio. The CLI manages authentication. The bridge requests an ephemeral read-only thread, rejects tool requests and does not save transcripts, voice samples or signalling payloads. Provider processing and CLI diagnostics remain subject to their own policies. Mute sends silence. End voice releases the microphone. No wake detector or automatic reconnection runs.
+
+The embedded 3D workspace uses the same one-source grant. Its media texture is kept outside saved workspace data. The simulator’s screenshot tool, screenshot quick action and film timeline are disabled during mirroring. Browser and operating system capture remain possible.
+
 ## Planned controls
 
 - **Peer trust.** Treat discovery as untrusted. Require user approval on both devices, authenticate signalling with established libraries, verify the peer fingerprint and expire pairing challenges. Use WebRTC secure media and data channels in accordance with [RFC 8827](https://www.rfc-editor.org/rfc/rfc8827.html). Limit reachability to the intended LAN. Do not expose public listeners or assume network membership is identity.

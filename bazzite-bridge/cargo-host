@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# The Rust bindings use pre-generated declarations. On Bazzite, link directly
+# to the installed runtime RPMs when their development packages are absent.
+set -euo pipefail
+cd "$(dirname "$0")"
+if ! pkg-config --exists gstreamer-1.0 gio-2.0; then
+  pc="$PWD/target/host-pkgconfig"
+  mkdir -p "$pc"
+  for spec in glib-2.0:glib2 gobject-2.0:glib2 gio-2.0:glib2 gstreamer-1.0:gstreamer1; do
+    lib=${spec%:*}
+    version=$(rpm -q --qf '%{VERSION}' "${spec#*:}.$(uname -m)")
+    test -r "/usr/lib64/lib$lib.so.0" || { echo "Missing $lib runtime" >&2; exit 1; }
+    ln -sfn "/usr/lib64/lib$lib.so.0" "$pc/lib$lib.so"
+    printf 'Name: %s\nDescription: Host runtime\nVersion: %s\nLibs: -L${pcfiledir} -l%s\n' "$lib" "$version" "$lib" > "$pc/$lib.pc"
+  done
+  export PKG_CONFIG_PATH="$pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+fi
+exec cargo "$@"

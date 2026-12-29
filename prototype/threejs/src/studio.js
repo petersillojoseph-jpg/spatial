@@ -294,7 +294,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
       ['dock', 'Application dock'],
       ['desk', 'Desk mode'],
       ['qa', 'Quick Actions'],
-      ['jarvis', 'Jarvis visual HUD'],
+      ['jarvis', voice.connected ? 'Jarvis voice' : 'Jarvis visual HUD'],
       ['unfold', 'Unfold'],
       ['fold', 'Fold'],
       ['tool:history', 'Notifications'],
@@ -944,7 +944,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
       report.textContent = progress[i].correct + ' successful / ' + progress[i].attempts + ' attempts'
   }
   function tools() {
-    el('p', sheet, 'Local examples only · microphone off')
+    el('p', sheet, voice.connected ? 'Local examples only · separate from voice' : 'Local examples only · microphone off')
     for (let [label, id, args] of [
       ['Add a display', 'display.create', {}],
       ['Curve this screen', 'display.curve', { amount: 0.75 }],
@@ -965,7 +965,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     btn(emergency ? 'Resume' : 'Emergency stop', () => {
       emergency = !emergency
       if (emergency) {
-        voice.close()
+        voice.emergencyStop()
         practice = null
         clearTimeout(dead)
         sound.air(0)
@@ -987,6 +987,10 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     link.click()
   }
   function capture() {
+    if (window.workspace) {
+      el('p', sheet, 'Screenshots are disabled while mirroring a desktop.')
+      return
+    }
     let kind = 'Workspace',
       delay = 0,
       hide = new Set(),

@@ -4,6 +4,30 @@
 
 The [Three.js source](../prototype/threejs/) runs locally. Pointer and key events change the workspace model. A separate score replays scripted events for the film. Both feed damped world transforms, surface textures, hand rigs, scene passes and GLSL compositing. The assistant draws a procedural 2D overlay using the scene camera's projections. Browser storage holds user settings and a desk snapshot. No native service participates.
 
+## Laptop capture and WebRTC
+
+The [Rust bridge](../bazzite-bridge/README.md) is a foreground user process independent of the browser. A single ScreenCast session supplies the PipeWire file descriptor and source. A two-frame raw queue drops stale buffers under load. The bridge converts to NV12 and produces parsed H.264 access units with periodic keyframes. Local capture discards encoded video. The explicit stream command forwards complete access units into a bounded two-frame channel. On overflow the sender discards dependent frames until a keyframe. It also handles keyframe requests from the viewer.
+
+A one-use WebSocket exchange carries an offer and answer between the host and one browser. Loopback uses HTTP. An explicit private IPv4 bind uses HTTPS with a per-run certificate. The listener closes after pairing. The Rust str0m sender uses ICE Lite with one UDP host candidate on the same port number, validates the negotiated DTLS fingerprint and restricts media to the signalling peer IP. The browser requests one receive-only H.264 track. WebSocket liveness checks, transport loss, timeout and portal revocation end the session. See [security](SECURITY.md) for trust requirements.
+
+### Browser receiver
+
+The same foreground binary embeds the receiver page, CSS and scripts. It serves them from the pairing origin before closing the listener. A decorative lake scene draws once. A native video element renders the remote track directly. Desktop controls change local presentation or end the session. WebRTC statistics are sampled locally once per second. Fullscreen is optional. The view communicates no pointer, keyboard or headset data to the bridge.
+
+The Screen Viewer launcher uses the mirror command, which requests a GNOME source after pairing. The separate preview command always sends a synthetic pattern. Both use an ephemeral loopback port and open the viewer URL without credentials in the browser. Pairing still requires the terminal code. The direct stream command stays in flat mode.
+
+### Local voice
+
+Only the paired loopback mirror loads the voice module. The top-level page requests the microphone after activation. It exchanges an audio and data-channel offer and answer through the paired WebSocket. The Rust bridge starts a per-call Codex app-server on stdio and uses a temporary read-only thread with the experimental realtime v3 transport. There is no general RPC route. Chromium sends and receives voice over a second WebRTC connection. The simulator receives status, energy and frequency levels to draw the orb.
+
+End voice closes the audio tracks and peer separately from the desktop. Leaving 3D or ending the viewer stops the call. The bridge cancels its worker and drops the CLI process if the paired connection ends. See [Jarvis](JARVIS.md).
+
+### Desktop in the 3D simulator
+
+The bridge embeds an allowlist of Three.js runtime files. Only the two local launcher modes serve this subtree. A same-origin frame loads the interactive simulator before pairing closes the listener. The receiver passes its existing video element to the renderer. A Three.js VideoTexture replaces the first display’s sample texture. The display shader fits the complete frame and converts its colours before applying the normal output transform. The live camera stays steady. Geometry, spring motion, hit tests and simulated panels continue to use the same code as the standalone simulator.
+
+Switching to flat view stops the room render loop and releases the video texture. Returning to 3D reuses the live media track and existing workspace layout. Disconnect removes the frame and releases the video element. WebGL failure falls back to direct playback. The standalone film, static demo and native client remain independent of capture.
+
 ## Planned runtime
 
 ```text
@@ -55,4 +79,4 @@ The browser registry is a reference implementation. Production needs generated t
 
 ## Research boundaries
 
-Use a user-operated Codex CLI session for the future [voice experiment](JARVIS.md). Keep the browser and bridge free of automatic voice activation. Use only exported data for extraction. The [Clipboard portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Clipboard.html) is session-scoped, and [PipeWire loopback](https://docs.pipewire.org/page_module_loopback.html) requires explicit graph design. Reject unavailable capabilities instead of silently broadening access.
+Use the optional user-operated [Codex CLI voice session](JARVIS.md) in the local mirror. Keep the browser and bridge free of automatic voice activation. Use only exported data for extraction. The [Clipboard portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Clipboard.html) is session-scoped, and [PipeWire loopback](https://docs.pipewire.org/page_module_loopback.html) requires explicit graph design. Reject unavailable capabilities instead of silently broadening access.

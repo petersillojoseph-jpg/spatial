@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Viewer
+Keywords=Mirror;Desktop;Screen Viewer Preview;
+Comment=Mirror a window or monitor in your browser
+Exec=screen-bridge mirror
+Icon=video-display
+Terminal=true
+Categories=AudioVideo;Video;

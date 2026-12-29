@@ -348,3 +348,16 @@ aside {
 #studio[data-tool='learn'] {
   width: min(320px, 33%);
 }
+
+/* Keep simulator tools away from the receiver's bottom transport controls. */
+.mirroring aside {
+  order: -1;
+  justify-content: safe center;
+  background: #101d23;
+  scrollbar-color: #708a85 #101d23;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 8px;
+}
+.mirroring aside > * { flex-shrink: 0 }

@@ -30,7 +30,7 @@ Build a seated workspace that keeps Linux applications running on the computer w
 
 **13. Unfold.** The browser implements a two-palm recogniser against simulated samples, manual scrubbing and reversible spring movement. Bind [the same measurements](GESTURES.md) to native joints, keep stream textures updating and add quiet spatial cues. Check slow, fast, interrupted and reversed trials. Confirm final transforms against the saved layout and confirm that collapse leaves host applications alive.
 
-**14. Jarvis.** [The interactive study](JARVIS.md) implements ten states, procedural rings and a waveform, analysis of a silent local signal and display-aware placement. Wake and conversation are simulated. Production requires opt-in local detection, visible mic state, manual entry, interrupt, mute and end, an authorised Codex CLI voice session, controlled cost and stereo-safe placement. Demonstrate zero idle cloud audio and revocation before enabling real users.
+**14. Jarvis.** [The interactive study](JARVIS.md) implements ten states, procedural rings and a waveform, analysis of a silent local signal and display-aware placement. The standalone demo simulates conversation. The local desktop mirror supports manual Codex voice with mute and end controls. Production requires opt-in local detection, visible mic state, manual entry, interrupt, mute and end, an authorised Codex CLI voice session, controlled cost and stereo-safe placement. Demonstrate zero idle cloud audio and revocation before enabling real users.
 
 ## Delivery sequence
 
@@ -44,7 +44,7 @@ First establish a standalone headset build and an independently testable portal 
 | 16. [Magnification](SPATIAL_TOOLS.md) | Circular sampling, contrast, locking and scale. | Retain curved source UV under motion in both eyes. |
 | 17. [Clipboard](CLIPBOARD.md) | Local text, sample cards, search, groups and retention. | Prove explicit, authorised MIME transfers on Wayland. |
 | 18. [Air drawing](AIR_DRAWING.md) | Depth points, display UVs, diagram shapes, undo and local export. | Measure positional jitter and long-stroke cost. |
-| 19. [Assistant actions](SPATIAL_TOOLS.md) | 49 schemas with local example dispatch, undo and stop. | Revalidate on the host. CLI voice and wake detection remain documentation only. |
+| 19. [Assistant actions](SPATIAL_TOOLS.md) | 49 schemas with local example dispatch, undo and stop. | Revalidate on the host. Keep desktop commands separate from the voice trial. Wake detection remains planned. |
 | 20. [Gesture library](GESTURES.md) | 18 simulated mappings, hand profiles and movement-driven reveal. | Collect native accuracy, confusion and cancellation measurements. |
 | 21. [Environments](ENVIRONMENTS.md) | Two new 3D environments, simulated weather, daylight, Zen and light controls. | Budget motion and stereo effects on Quest. |
 | 22. Spatial audio | Position-aware test signals and a local ambient bed. | Verify separate host tracks or select one stereo fallback. |

@@ -2,7 +2,13 @@
 
 [Approved visual reference](../mockups/jarvis/approved-hud.png) · [Live listening study](../mockups/jarvis/prototype-listening.png) · [Speaking study](../mockups/jarvis/prototype-speaking.png) · [Source](../prototype/threejs/src/assistant.js)
 
-## Interactive study
+## Live voice in Screen Viewer
+
+Open [Screen Viewer](../bazzite-bridge/README.md), pair and share a window or monitor. Click the orb, choose **Jarvis** or press **J** in 3D, then choose **Start voice** and allow microphone use. After **Listening** appears, ask a question. The wave responds to input and playback. **Mute** silences your input and the speaker button silences the reply. **End voice** releases the mic while leaving the desktop visible.
+
+The paired local mirror uses Chromium WebRTC with the signed-in Codex CLI. Voice is off by default. It sends microphone audio to the service under your account. The screen stream stays separate. There is no wake word, screen awareness, previous chat integration or desktop command dispatch in this trial. A fresh call starts a new temporary thread. Flat view, sharing ending and disconnect all close voice.
+
+## Standalone interactive study
 
 Choose **Jarvis** or press **J** outside text entry. **Replay HUD** replays a timed wake sequence. Select a state to inspect it directly. Drag the orb, pin or unpin, interrupt, mute or end. The microphone stays off. Sensitivity changes the simulated listening envelope. The Speaking state analyses an inaudible local test signal. The historic voice sample is archived outside the build. No voice, login, API key or network access is required.
 
@@ -37,16 +43,14 @@ Default to off. Offer manual activation without enabling wake detection. After i
 
 After deliberate activation, indicate live transmission distinctly and disclose the AI voice. Honour hardware mute, microphone denial, headset removal and app suspension. Interrupt stops audio immediately, cancels the active response and reconciles unheard content with conversation state. End closes transport, clears transient buffers and returns to the selected local wake policy. Network failure must stop sending and surface an explicit retry. Do not automatically resume a microphone after a disconnect.
 
-## Voice decision · documentation only
+## Voice implementation and checks
 
-Use a **Codex CLI voice session** on Bazzite for future research. Do not add a direct OpenAI API integration, consumer UI automation, microphone capture, CLI process or wake detector to this browser demo. The HUD is independent. The filmed assistant uses a scripted envelope. The live state menu uses Web Audio test pulses routed through zero gain.
-
-### First authorised host experiment
+Only the host mirror uses the CLI app-server. It requires experimental realtime v3 and WebRTC transport support. The standalone browser demo has no microphone capture or CLI dependency. The filmed assistant uses a scripted envelope. The state menu uses Web Audio test pulses routed through zero gain.
 
 1. Check the installed CLI version, account eligibility, audio device selection and interactive commands. [Codex CLI 0.156.0 release notes](https://github.com/openai/codex/releases/tag/rust-v0.156.0) identify voice conversations, F8 and `/voice settings`. The [interactive command definitions](https://github.com/openai/codex/blob/main/codex-rs/tui/src/slash_command.rs) are the reference for `/voice`. Validate the actual installed version before relying on these controls.
-2. Use the user's normal [Codex sign-in](https://developers.openai.com/codex/auth/) with their ChatGPT account. The user starts or stops voice in an interactive session. Never copy tokens, bypass prompts or assume a command-line launch flag exists. The repository has no service credentials or voice dependency.
+2. Use the user's normal [Codex sign-in](https://developers.openai.com/codex/auth/) with their ChatGPT account. The user starts or stops voice in an interactive session. Never copy tokens, bypass prompts or assume a command-line launch flag exists. The user signs in through the CLI. No service credentials are bundled.
 3. Check [Codex plan limits and usage](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) before testing. No separate API billing path is planned. Do not promise unlimited usage, a specific model, availability of a particular voice or a shared consumer ChatGPT conversation. Verify session resume and retention against the signed-in client.
-4. Measure activation to first audible response, interruption delay, echo, disconnect and device changes with a consenting tester. The CLI's own audio devices, supported conversation controls and tool approvals govern the session. A supported headless handoff, remote audio redirection, live events for the HUD and shared tool invocation have **not** been established. If unavailable, keep CLI operation manual. Do not inject terminal input, scrape output or silently substitute another service.
+4. Measure activation to first audible response, interruption delay, echo, disconnect and device changes with a consenting tester. Chromium controls the local audio devices. The headless CLI handshake and playback levels have been checked with synthetic speech. Headset routing remains unverified. Do not inject terminal input, scrape output or silently substitute another service.
 5. Keep the assistant separate from desktop authority. A future supported adapter must invoke the same [typed commands](SPATIAL_TOOLS.md) with user-granted scopes. Do not run an agent with unrestricted shell or broad filesystem permissions. No demo controls can launch Codex.
 
 ### Wake-word shortlist

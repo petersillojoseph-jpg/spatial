@@ -1,5 +1,21 @@
 # Setup, tests and capture
 
+## Bazzite screen bridge
+
+Use the [host test procedure](../bazzite-bridge/README.md) for Rust checks, synthetic encoder tests, isolated portal tests, single-viewer WebRTC checks and the consent-based GNOME check. The browser suite does not open the desktop picker.
+
+### Local 3D mirror checks
+
+Run the bridge’s isolated portal test with `--stream`. It exercises the launcher command with a synthetic PipeWire feed, checks motion in the WebGL canvas, toggles flat and 3D views, and checks release after disconnect and lock. A WebGL 2 browser is required for this test. For manual acceptance, open **Screen Viewer**, pair and choose a non-sensitive moving window. Verify orientation and small text, move and resize the display, switch presets, collapse and reopen, then revoke sharing. Test a whole monitor with the viewer on another display to avoid visual feedback.
+
+### Jarvis checks
+
+The regular isolated stream test checks activation, cancellation, microphone denial and release of a late permission grant on exit from 3D. See the [optional voice test](../bazzite-bridge/README.md) for a real Codex audio round trip with generated speech. This requires consent to use the signed-in account. For manual acceptance check physical microphone and speaker selection, echo, mute, ending during a reply, screen lock and fresh activation. Keep sensitive speech and desktop content out of tests.
+
+### Receiver checks
+
+Run `screen-bridge preview` and check the eight-digit keypad, help dialog, moving test pattern, fullscreen exit, fit versus fill and statistics. Verify that disconnect removes the last frame. Repeat with a new code. On a future headset, first confirm that the browser can display and verify the laptop’s temporary certificate fingerprint. If it cannot, stop before entering the code. Test a pattern over the LAN before asking for a desktop source. Record input comfort, readable text, actual decoder, dropped frames, wireless loss and revocation separately from laptop results.
+
 ## Local development
 
 Use Git, Node.js 22 or newer with npm, Python 3 and a WebGL 2 desktop browser. The test host used Node 24. Runtime ES modules, Three.js, shaders and assets are bundled locally. Playwright is pinned by [package-lock.json](../package-lock.json). No account or headset is needed to run the browser reference.
@@ -93,4 +109,4 @@ These are provisional design gates, not benchmark results.
 - Repeat room entry ten times, targeting ≤20 mm desk error and zero silent restores in another room. Test desk movement. Compare 100-character typing trials across users and aim for fewer than 5% uncorrected input errors.
 - Compare left/right, near/far and mono routing. Require no duplicate route, feedback or audio after revocation. Run every screenshot mode with camera access denied, then inspect output for excluded pixels. Block an affected mode on any leak.
 
-Still pending are a real Bazzite bridge protocol test, native disconnect/reconnect, sustained headset tests, signed packaging and the optional authorised CLI experiment.
+Still pending are off-device Wi-Fi testing, native disconnect/reconnect, sustained headset tests, signed packaging and the optional authorised CLI experiment.
