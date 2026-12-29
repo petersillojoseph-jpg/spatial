@@ -1,3 +1,11 @@
+# Jarvis in the 3D workspace
+
+[Highlights · 46.5 seconds](Jarvis-Highlights.mp4) · [Full showcase · 2 minutes 2 seconds](Jarvis-Showcase.mp4)
+
+Both videos use 1080p H.264 at 30 fps, stereo AAC and optional English captions. Download the MP4 if the browser preview is unavailable. The full version includes chapters.
+
+The caller and desktop are simulated. Jarvis’s replies were recorded through the local mirror’s Codex voice integration. The caller describes the animation and edits the code. Jarvis receives audio only. Extra displays, hand interactions and immersive scenes demonstrate simulator tools. No headset footage or personal desktop content appears.
+
 # Walkthrough v2
 
 [Expanded release](https://github.com/petersillojoseph-jpg/spatial/releases/tag/walkthrough-v2) · [Download MP4](https://github.com/petersillojoseph-jpg/spatial/releases/download/walkthrough-v2/workspace.mp4) · [New stills](../screenshots/expansion/) · [Rebuild](../docs/TESTING.md#expanded-release)

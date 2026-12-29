@@ -2,10 +2,14 @@
 
 A mixed-reality workspace for Meta Quest 3 and a wireless Bazzite GNOME desktop. Spatial is the internal project name. The workspace stays unbranded.
 
+**Jarvis showcase** · [Watch the highlights (47 seconds)](renders/Jarvis-Highlights.mp4) · [Full walkthrough (2 minutes 2 seconds)](renders/Jarvis-Showcase.mp4)
+
+The videos use a simulated desktop and caller with recorded Codex voice replies. Both include English captions. The [standalone Jarvis app](desktop/README.md) runs in its own Electron window. For Jarvis beside a mirrored desktop, use [Screen Viewer](bazzite-bridge/README.md).
+
 **Run today** · [Interactive Three.js prototype](prototype/threejs/README.md) · [6 min 50 s film, 1440p60](https://github.com/petersillojoseph-jpg/spatial/releases/tag/walkthrough-v2) · [55 full-resolution stills](screenshots/)
 **Build next** · [Development plan](docs/DEVELOPMENT_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap and issues](docs/ROADMAP.md)
 
-The desktop browser renders the room, hands, surfaces and motion locally. It simulates the remote apps, room recognition, tracking and assistant states. The standalone Unity client and Rust bridge are planned. There is no APK, microphone capture, real desktop connection or API charge.
+The desktop browser renders the room, hands, surfaces and motion locally. It simulates the remote apps, room recognition, tracking and assistant states. The separate [Rust host bridge](bazzite-bridge/README.md) can capture one selected screen or window, hardware-encode H.264 and stream it over WebRTC to a paired browser. Open **Screen Viewer** or run `screen-bridge mirror` to select a monitor or window. Use `screen-bridge preview` for synthetic video. The local viewer opens the 3D simulator with the paired video on its first monitor. Select **Jarvis** and **Start voice** for an optional [Codex conversation](docs/JARVIS.md) in the local mirror. The standalone static demo still uses sample content. The Unity client and physical Quest tests are planned.
 
 ## Run locally
 
@@ -23,7 +27,7 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173/). The default server serves source.
 
 - **Explore** starts in a three-display workspace. Drag a screen, Shift-drag to resize, Alt/Option-drag to rotate and scroll to change depth. Press K for the desk or Q for Quick Actions.
 - **Commands** opens with Ctrl/⌘ K. Search for a tool, then use the arrows and Enter. **Tools** exposes model import, the lens, drawing, clipboard, history, wrist controls, audio, environments, practice and capture. [Interaction guide](docs/SPATIAL_TOOLS.md) · [Key bindings](docs/KEYBINDS.md)
-- **Jarvis** runs a silent visual study. Drag the orb, pin it or change states. **Assistant actions** demonstrates local validated commands. Codex CLI voice and wake-word detection are [future research only](docs/JARVIS.md).
+- **Jarvis** runs a silent visual study. Drag the orb, pin it or change states. **Assistant actions** demonstrates local validated commands. The static demo has no microphone integration or wake word.
 - **Collapse** folds away the current arrangement. **Unfold** restores it. Select **Sweep** to [drive it by hand motion](docs/GESTURES.md) using the simulated palms.
 - **Play** runs the expanded walkthrough. Jump directly to a chapter in the player. [Expanded film guide](renders/README.md) · [Original 4 min 20 s release](https://github.com/petersillojoseph-jpg/spatial/releases/tag/walkthrough-v1)
 
