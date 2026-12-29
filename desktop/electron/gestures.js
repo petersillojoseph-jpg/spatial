@@ -4,7 +4,7 @@ const { spawn, execFile } = require('node:child_process')
 const { createInterface } = require('node:readline')
 
 // The file represents the user's choice. Desktop lock and sleep only pause capture.
-function gestures({ app, powerMonitor, action, emit, pause }) {
+function gestures({ app, powerMonitor, action, resume, pause }) {
   const file = path.join(app.getPath('userData'), 'camera-gestures.enabled')
   const pauses = new Set()
   function setPaused(reason, value) {
@@ -13,7 +13,7 @@ function gestures({ app, powerMonitor, action, emit, pause }) {
     else pauses.delete(reason)
     if (wasPaused === pauses.size > 0) return
     if (pauses.size) pause()
-    else emit('resume')
+    else resume()
   }
   action('gestures', (enabled) => {
     if (enabled === true) fs.writeFileSync(file, '', { mode: 0o600 })

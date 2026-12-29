@@ -614,7 +614,7 @@ export default function Desktop() {
                       action={() => api.importPhoto().catch(c.fail)}
                     />
                     <Button
-                      title="Screenshot (Ctrl Shift S)"
+                      title="Capture full desktop locally (Ctrl Shift S)"
                       icon={Camera}
                       action={() => api.capture().catch(c.fail)}
                     />

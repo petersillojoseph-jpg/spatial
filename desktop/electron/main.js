@@ -143,10 +143,15 @@ function boot() {
   action('minimize', () => win.minimize())
   action('close', () => win.close())
   function pause() {
+    host.paused = true
     emit('suspend')
     host.stop().catch(() => {})
   }
-  require('./gestures')({ app, powerMonitor, action, emit, pause })
+  function resume() {
+    host.paused = false
+    emit('resume')
+  }
+  require('./gestures')({ app, powerMonitor, action, resume, pause })
   win.once('ready-to-show', () => win.show())
   win.loadURL(origin + 'index.html')
 }

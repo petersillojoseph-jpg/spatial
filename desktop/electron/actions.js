@@ -5,7 +5,7 @@ const { fileURLToPath } = require('node:url')
 const path = require('node:path')
 const fs = require('node:fs/promises')
 
-function actions({ host, win, action, dialog, nativeImage }) {
+function actions({ host, win, action, dialog, nativeImage, runPortal = run }) {
   let reviewing = false
   host.approve = async (message, detail) => {
     if (reviewing) throw Error('Another request is awaiting review.')
@@ -61,8 +61,9 @@ function actions({ host, win, action, dialog, nativeImage }) {
       return { exit: e.code || 'error', output: String(e.stderr || e.message).slice(0, 12000) }
     }
   }
-  async function picture(file) {
+  async function picture(file, generation = host.generation, turnId) {
     const stat = await fs.stat(file)
+    if (host.generation !== generation || (turnId && turnId !== host.current)) throw Error('Capture cancelled.')
     if (!stat.isFile() || stat.size > 24000000) throw Error('Choose an image under 24 MB.')
     let pic = nativeImage.createFromPath(file)
     if (pic.isEmpty()) throw Error('Could not open this picture.')
@@ -72,23 +73,28 @@ function actions({ host, win, action, dialog, nativeImage }) {
     host.addImage(randomUUID(), url)
     return url
   }
-  host.capture = async (share) => {
-    if (share)
-      await host.approve(
-        'Share a screenshot with Codex?',
-        'The next screenshot you choose will be sent to Codex and placed in the HUD.',
-      )
+  let capturing = false
+  host.capture = async (turnId) => {
+    if (host.paused) throw Error('Unlock the desktop to take a screenshot.')
+    if (capturing) throw Error('A screenshot is already in progress.')
+    capturing = true
     const generation = host.generation
-    const { stdout } = await run('/usr/bin/python3', ['-I', path.join(__dirname, 'screenshot.py')], {
-      timeout: 120000,
-    }).catch(() => {
-      throw Error('Desktop screenshot portal unavailable. Import a saved screenshot instead.')
-    })
-    if (!stdout.trim() || host.generation !== generation) throw Error('Capture cancelled.')
-    return picture(fileURLToPath(stdout.trim()))
+    try {
+      const { stdout } = await runPortal('/usr/bin/python3', ['-I', path.join(__dirname, 'screenshot.py')], {
+        timeout: 120000,
+      }).catch((error) => {
+        if (error.code === 2) throw Error('Screenshot denied or cancelled. Check desktop privacy settings.')
+        throw Error('Desktop screenshot portal unavailable. Import a saved screenshot instead.')
+      })
+      if (!stdout.trim() || host.generation !== generation) throw Error('Capture cancelled.')
+      return await picture(fileURLToPath(stdout.trim()), generation, turnId)
+    } finally {
+      capturing = false
+    }
   }
+  // The toolbar and shortcut keep the image local. Only the Codex tool returns it.
   action('capture', async () => {
-    await host.capture(false)
+    await host.capture()
   })
   action('importPhoto', async () => {
     const { filePaths } = await dialog.showOpenDialog(win, {

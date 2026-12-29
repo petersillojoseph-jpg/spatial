@@ -254,3 +254,86 @@ test('chat send does not enqueue on an unrelated resume error or an ambiguous tu
     false,
   )
 })
+
+test('a local snapshot stays in the HUD and a requested screenshot is shared once per Codex turn', async () => {
+  const { pathToFileURL } = require('node:url')
+  const { host, c, events } = await setup()
+  await host.ensure(options)
+  const file = require.resolve('../public/jarvis.png')
+  const ui = {}
+  let requests = 0
+  require('../electron/actions')({
+    host,
+    action: (name, handler) => { ui[name] = handler },
+    dialog: { showMessageBox: () => assert.fail('No screenshot confirmation') },
+    runPortal: async (program, args) => {
+      assert.equal(program, '/usr/bin/python3')
+      assert.equal(args[0], '-I')
+      assert.match(args[1], /screenshot\.py$/)
+      requests++
+      return { stdout: pathToFileURL(file).href + '\n' }
+    },
+    nativeImage: {
+      createFromPath(path) {
+        assert.equal(path, file)
+        return {
+          isEmpty: () => false,
+          getSize: () => ({ width: 800, height: 600 }),
+          toDataURL: () => 'data:image/png;base64,fixture',
+        }
+      },
+    },
+  })
+  assert.equal(await ui.capture(), undefined)
+  assert.equal(c.sent, undefined)
+  assert.equal(host.images.size, 1)
+  const params = { threadId: host.thread, tool: 'jarvis_screenshot' }
+  for (const turnId of ['one', 'two']) {
+    host.event('turn/started', { turn: { id: turnId } })
+    if (turnId === 'two') params.supportedResultFormat = 'structuredContent'
+    await host.space.handle({ id: turnId, params: { ...params, turnId } })
+    assert.equal(c.sent.result.success, true)
+    const url = 'data:image/png;base64,fixture'
+    if (turnId === 'one') {
+      assert.deepEqual(c.sent.result.contentItems, [{ type: 'inputImage', imageUrl: url }])
+    } else {
+      assert.deepEqual(c.calls.at(-1), {
+        name: 'turn/steer',
+        params: { threadId: host.thread, expectedTurnId: turnId, input: [{ type: 'image', url }] },
+      })
+      assert.equal(c.sent.result.contentItems[0].type, 'inputText')
+      assert.equal(JSON.stringify(c.sent).includes(url), false)
+    }
+    await assert.rejects(host.space.invoke({ ...params, turnId }), /fresh request/)
+  }
+  await assert.rejects(host.space.invoke({ ...params, turnId: 'one' }), /fresh request/)
+  await assert.rejects(host.space.invoke({ ...params, threadId: 'other', turnId: 'two' }), /Unavailable/)
+  assert.equal(requests, 3)
+  assert.equal(events.filter(e => e.type === 'image').length, 3)
+})
+
+test('locked, denied, overlapping and cancelled screenshots never deliver an image', async () => {
+  const { host } = await setup()
+  const pending = Promise.withResolvers()
+  let count = 0
+  require('../electron/actions')({
+    host,
+    action: () => {},
+    runPortal: async () => {
+      if (++count === 1) throw Object.assign(Error('Denied'), { code: 2 })
+      return pending.promise
+    },
+  })
+  host.paused = true
+  await assert.rejects(host.capture(), /Unlock/)
+  assert.equal(count, 0)
+  host.paused = false
+  await assert.rejects(host.capture(), /denied/)
+  const capture = host.capture()
+  await assert.rejects(host.capture(), /already in progress/)
+  await host.stop()
+  pending.resolve({ stdout: 'file:///synthetic.png' })
+  await assert.rejects(capture, /cancelled/)
+  assert.equal(count, 2)
+  assert.equal(host.images.size, 0)
+})

@@ -11,7 +11,7 @@ Open **JARVIS** in the app launcher and wait for **Codex ready**. Select **Start
 | Speaker | Silence playback while keeping the call open |
 | Conversation | View the current transcript or type a request |
 | Images | Generate, import, edit, copy or save an image |
-| Ctrl+Shift+S | Choose a screenshot with the system picker |
+| Ctrl+Shift+S | Capture the full desktop locally |
 | History | Search recent or archived Codex chats, see available memory, send a message to an existing chat |
 | Agents | Assign, monitor and stop parallel tasks |
 | Compact view | Switch between a small and full window |
@@ -20,7 +20,11 @@ Open **JARVIS** in the app launcher and wait for **Codex ready**. Select **Start
 
 **Scene.** Drag the window by its top bar. Drag the orb within the app, or double-click it to recenter. A generated room backdrop shifts with the pointer. A projected sphere, inclined orbits and sound-driven ribbons animate independently. The desktop remains private behind the app. Enable Reduce motion for a stationary view.
 
-**Images.** Drag a photo slowly to suspend it or flick it to bounce. Scroll over a picture to adjust depth. Double-click for a full preview. Use the strip to recall a picture or select it and use the arrow keys. Edit sends the selected image and your instructions to Codex. Images imported with the photo button and screenshots taken with the shortcut appear locally. A screenshot requested through Codex requires permission to share it. The system picker may also save a copy on disk.
+**Images.** Drag a photo slowly to suspend it or flick it to bounce. Scroll over a picture to adjust depth. Double-click for a full preview. Use the strip to recall a picture or select it and use the arrow keys. Edit sends the selected image and your instructions to Codex. Imported photos appear locally.
+
+**Screenshots.** Press Ctrl+Shift+S or click the camera in Images to capture the entire visible desktop locally. Asking Jarvis by voice or text to take a screenshot or look at your screen also sends that image to Codex. Jarvis takes one snapshot without a region picker or a second confirmation. All visible monitors and notifications may be included. GNOME may save a copy in Pictures.
+
+On the first request, allow JARVIS to take screenshots if GNOME asks. The portal remembers your decision for the installed launcher. You can revoke access in desktop privacy settings. Other desktops may prompt differently.
 
 **Camera.** Enable the hand icon or Settings → Motion → Camera gestures. Hold a visible open palm for about half a second anywhere in the frame to start voice. Hold a fist to end the call. To grab a picture, aim the dot and pinch your thumb and index finger together. Move and separate them to release. After a grab, relax your hand or move it out of frame before using a palm to start voice. Pinching only controls photos. Tracking runs locally. JARVIS remembers your choice across launches. When enabled, the camera starts with the app and pauses during screen lock or sleep. Unlocking restores gestures without reopening a voice call. The camera stays on after a fist so another palm can reconnect. Turn it off with the hand icon.
 
@@ -42,9 +46,10 @@ This standalone app builds on Nazir Louis’s [ADA V2](https://github.com/nazirl
 - `npm start` builds the renderer and starts Electron.
 - `npm run install:linux` builds a standalone per-user launcher with a bundled Electron runtime. Requires desktop-file-utils. Quit an older window before relaunching.
 - `npm test` runs offline session tests.
+- `/usr/bin/python3 tests/screenshot_portal.py` verifies full-screen screenshot requests on a private D-Bus with a simulated portal. Requires dbus-python, PyGObject and dbus-daemon.
 - `npm run build && npm run test:desktop` checks the actual UI, CLI sign-in and controls in an isolated profile.
 - `npm run test:voice` exercises a real online voice session and a text turn using synthetic audio from espeak-ng and ffmpeg, plus a fake camera. It uses account quota. It prints the temporary directory containing screenshots. The tests never need the user's mic or camera.
 
-Packaging uses `~/.local/share/jarvis-desktop/current` and `~/.local/share/applications/jarvis-desktop.desktop` unless XDG_DATA_HOME overrides this location. The Linux launcher uses XWayland for window pinning. It requires the host Codex CLI. Screenshot selection uses the desktop portal and system Python 3 with PyGObject. Set `TEST_SCENE=1` for the extra offscreen import, drag and pin tests.
+Packaging uses `~/.local/share/jarvis-desktop/current` and `~/.local/share/applications/jarvis-desktop.desktop` unless XDG_DATA_HOME overrides this location. The Linux launcher uses XWayland for window pinning. It requires the host Codex CLI. Full-screen capture uses the desktop portal and system Python 3 with PyGObject. Set `TEST_SCENE=1` for the extra offscreen import, drag and pin tests.
 
 The hand tracking model in `public/hand_landmarker.task` comes from the upstream ADA V2 checkout. Hand tracking uses [MediaPipe](https://developers.google.com/mediapipe).
