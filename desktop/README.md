@@ -1,0 +1,50 @@
+# JARVIS desktop
+
+Open **JARVIS** in the app launcher and wait for **Codex ready**. Select **Start voice** or click the illuminated JARVIS label. Speak after **Listening** appears. Voice uses your existing Codex ChatGPT sign-in and an online WebRTC session. Calls send live microphone audio to the service. Closing the app ends the session.
+
+| Control | Action |
+| --- | --- |
+| Ctrl+Enter | Start or end voice |
+| Ctrl+M | Mute or unmute your microphone |
+| Ctrl+H | Show just the HUD or restore controls |
+| Escape | Dismiss an overlay or end voice |
+| Speaker | Silence playback while keeping the call open |
+| Conversation | View the current transcript or type a request |
+| Images | Generate, import, edit, copy or save an image |
+| Ctrl+Shift+S | Choose a screenshot with the system picker |
+| History | Search recent or archived Codex chats, see available memory, send a message to an existing chat |
+| Agents | Assign, monitor and stop parallel tasks |
+| Compact view | Switch between a small and full window |
+| Pin | Turn always-on-top on or off |
+| Settings | Choose task model, effort, audio devices, motion and a project folder |
+
+**Scene.** Drag the window by its top bar. Drag the orb within the app, or double-click it to recenter. A generated room backdrop shifts with the pointer. A projected sphere, inclined orbits and sound-driven ribbons animate independently. The desktop remains private behind the app. Enable Reduce motion for a stationary view.
+
+**Images.** Drag a photo slowly to suspend it or flick it to bounce. Scroll over a picture to adjust depth. Double-click for a full preview. Use the strip to recall a picture or select it and use the arrow keys. Edit sends the selected image and your instructions to Codex. Images imported with the photo button and screenshots taken with the shortcut appear locally. A screenshot requested through Codex requires permission to share it. The system picker may also save a copy on disk.
+
+**Camera.** Enable the hand icon or Settings → Motion → Camera gestures. Hold a visible open palm for about half a second anywhere in the frame to start voice. Hold a fist to end the call. To grab a picture, aim the dot and pinch your thumb and index finger together. Move and separate them to release. After a grab, relax your hand or move it out of frame before using a palm to start voice. Pinching only controls photos. Tracking runs locally. JARVIS remembers your choice across launches. When enabled, the camera starts with the app and pauses during screen lock or sleep. Unlocking restores gestures without reopening a voice call. The camera stays on after a fist so another palm can reconnect. Turn it off with the hand icon.
+
+**Tasks.** GPT-6.1 Terra is the initial task model. Choose a model offered by your account and an effort level using the sliders. These choices persist locally. Voice uses Codex realtime separately. Changing model, effort or working folder starts fresh task context. Earlier messages remain visible until cleared. Ending voice closes the microphone. Stop task interrupts work.
+
+**Codex history and agents.** JARVIS uses your signed-in Codex app server to search local history and read the memory summary available to that thread. No global memory setting is changed. Chat search can still find earlier messages when no summary exists. Sending from History or explicitly asking JARVIS to message a chat sends directly without a second approval. JARVIS resumes available chats in read-only mode. If another Codex session holds the writer lock, JARVIS adds the message to that chat’s native queue. The owning client controls processing and permissions. A queued message may need to be started from Codex. Archived chats are for browsing. Use Agents to launch up to three read-only tasks and send findings to JARVIS. Ask JARVIS to coordinate agents to have it collect their answers automatically. Agent jobs time out after ten minutes.
+
+**Desktop commands.** A command requested through Conversation or voice can use a separate, approval-gated host tool. For example, ask JARVIS to run `bluetoothctl show`. Check the program, arguments and folder. Approving once runs that executable outside the Codex sandbox with your user privileges. It may change your system and sends its output to Codex. Avoid secrets and cancel unfamiliar requests. The tool uses programs in `/usr/bin` with literal arguments, a restricted environment, a 20-second timeout and bounded output.
+
+**Privacy.** The main Codex thread and agent threads are ephemeral and read-only. Configured MCP servers and app connections are disabled for JARVIS work. Read-only file access can extend beyond the selected folder. Context, including relevant prior chat content and memory, can be sent to Codex. Use trusted folders. The main transcript and last six images are held in app memory. Codex may independently retain data, including messages sent into existing chats and generated images.
+
+**Troubleshooting.** Use the terminal command `codex login` with ChatGPT if signed out. If you unplug a microphone, choose System default in Settings and retry. Use headphones if echoes occur. Realtime is an experimental Codex feature dependent on your account, network and CLI. Set JARVIS_CODEX to override the executable path. JARVIS does not use a separate API key, local HTTP server or Gemini backend.
+
+## Development
+
+This standalone app builds on Nazir Louis’s [ADA V2](https://github.com/nazirlouis/ada_v2) desktop shell. See the [MIT license](LICENSE). The upstream Python services are unused. You can build this directory independently. The HUD is a native-resolution canvas with an original generated glass texture, a spectrum-driven wire ribbon and layered rings, based on the approved Jarvis reference.
+
+- `npm ci` restores JavaScript dependencies. Use Node 22 or later and the signed-in Codex CLI.
+- `npm start` builds the renderer and starts Electron.
+- `npm run install:linux` builds a standalone per-user launcher with a bundled Electron runtime. Requires desktop-file-utils. Quit an older window before relaunching.
+- `npm test` runs offline session tests.
+- `npm run build && npm run test:desktop` checks the actual UI, CLI sign-in and controls in an isolated profile.
+- `npm run test:voice` exercises a real online voice session and a text turn using synthetic audio from espeak-ng and ffmpeg, plus a fake camera. It uses account quota. It prints the temporary directory containing screenshots. The tests never need the user's mic or camera.
+
+Packaging uses `~/.local/share/jarvis-desktop/current` and `~/.local/share/applications/jarvis-desktop.desktop` unless XDG_DATA_HOME overrides this location. The Linux launcher uses XWayland for window pinning. It requires the host Codex CLI. Screenshot selection uses the desktop portal and system Python 3 with PyGObject. Set `TEST_SCENE=1` for the extra offscreen import, drag and pin tests.
+
+The hand tracking model in `public/hand_landmarker.task` comes from the upstream ADA V2 checkout. Hand tracking uses [MediaPipe](https://developers.google.com/mediapipe).

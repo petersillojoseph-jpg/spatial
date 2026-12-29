@@ -1,0 +1,28 @@
+{
+  "name": "jarvis-desktop",
+  "productName": "JARVIS",
+  "version": "0.1.0",
+  "description": "JARVIS desktop for Codex, based on ADA V2",
+  "main": "electron/main.js",
+  "license": "MIT",
+  "scripts": {
+    "build": "vite build",
+    "start": "npm run build && electron .",
+    "test": "node --test tests/*.test.cjs",
+    "install:linux": "bash scripts/install-linux.sh",
+    "test:desktop": "electron scripts/desktop-smoke.cjs",
+    "test:voice": "TEST_VOICE=1 TEST_CHAT=1 TEST_HANDS=1 electron scripts/desktop-smoke.cjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
+    "lucide-react": "^0.468.0",
+    "motion": "15.0.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.1.0",
+    "electron": "45.8.2",
+    "vite": "^7.3.8"
+  }
+}

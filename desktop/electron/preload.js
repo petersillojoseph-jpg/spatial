@@ -1,0 +1,35 @@
+const { contextBridge, ipcRenderer } = require('electron')
+const actions = [
+  'memory',
+  'search',
+  'read',
+  'delegate',
+  'cancelJob',
+  'pin',
+  'importPhoto',
+  'capture',
+  'connect',
+  'voice',
+  'end',
+  'send',
+  'stop',
+  'folder',
+  'save',
+  'copy',
+  'compact',
+  'minimize',
+  'close',
+  'reset',
+  'settings',
+  'gestures',
+]
+contextBridge.exposeInMainWorld('jarvis', {
+  ...Object.fromEntries(
+    actions.map((action) => [action, (...args) => ipcRenderer.invoke('jarvis:' + action, ...args)]),
+  ),
+  events(handler) {
+    const listener = (_event, type, payload) => handler(type, payload)
+    ipcRenderer.on('jarvis:event', listener)
+    return () => ipcRenderer.removeListener('jarvis:event', listener)
+  },
+})

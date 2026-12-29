@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bg"><stop stop-color="#11346e"/><stop offset="1" stop-color="#02091a"/></radialGradient>
+<radialGradient id="lens"><stop stop-color="#042151"/><stop offset=".84" stop-color="#092657"/><stop offset="1" stop-color="#246dcc"/></radialGradient>
+<filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+<g id="arcs" fill="none" stroke-linecap="round">
+<path d="M39 100 A93 93 0 0 1 121 35 M213 165 A93 93 0 0 1 174 209 M96 216 A93 93 0 0 1 67 198"/>
+<path d="M113 51 A79 79 0 0 1 164 58 M188 179 A79 79 0 0 1 167 197 M55 157 A79 79 0 0 1 49 129"/>
+</g>
+<path id="signal" d="M12 128 Q31 117 57 139 C87 168 103 96 128 100 S160 172 193 138 Q221 110 244 128" fill="none"/>
+</defs>
+<rect width="252" height="252" x="2" y="2" rx="62" fill="url(#bg)" stroke="#335883" stroke-width="2"/>
+<g stroke-width="2" fill="none" stroke="#254d9a"><circle cx="128" cy="128" r="93"/><circle cx="128" cy="128" r="79"/>
+<circle cx="128" cy="128" r="62" fill="url(#lens)" stroke="#90caff"/></g>
+<use href="#arcs" stroke="#268afa" stroke-width="11" filter="url(#glow)"/>
+<use href="#arcs" stroke="#c7e9ff" stroke-width="4"/>
+<use href="#signal" stroke="#139dff" stroke-width="20" filter="url(#glow)"/>
+<use href="#signal" stroke="#6fb8ff" stroke-width="4" transform="translate(3,48) scale(.98,.65)"/>
+<use href="#signal" stroke="#6fb8ff" stroke-width="4" transform="translate(0,-19) scale(1,1.12)"/>
+<use href="#signal" stroke="white" stroke-width="5"/>
+</svg>

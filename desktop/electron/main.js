@@ -1,0 +1,165 @@
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  protocol,
+  net,
+  session,
+  powerMonitor,
+  clipboard,
+  nativeImage,
+} = require('electron')
+const path = require('node:path')
+const fs = require('node:fs')
+const { pathToFileURL } = require('node:url')
+const Session = require('./session')
+const dist = path.resolve(__dirname, '../dist')
+const origin = 'jarvis://app/'
+app.setName('JARVIS')
+app.setDesktopName('jarvis-desktop.desktop')
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'jarvis',
+    privileges: { secure: true, standard: true, supportFetchAPI: true, corsEnabled: true },
+  },
+])
+let win,
+  host,
+  compact = false,
+  normalBounds
+function emit(type, value) {
+  if (win && !win.isDestroyed() && !win.webContents.isDestroyed())
+    win.webContents.send('jarvis:event', type, value)
+}
+function action(key, handler) {
+  ipcMain.handle('jarvis:' + key, async (e, ...args) => {
+    if (
+      e.sender !== win.webContents ||
+      e.senderFrame !== win.webContents.mainFrame ||
+      !e.senderFrame.url.startsWith(origin)
+    )
+      throw Error('Unknown client')
+    return handler(...args)
+  })
+}
+function boot() {
+  const root = path.join(app.getPath('userData'), 'Voice')
+  fs.mkdirSync(root, { recursive: true, mode: 0o700 })
+  host = new Session(root, emit)
+  protocol.handle('jarvis', (req) => {
+    const u = new URL(req.url)
+    const file = path.resolve(dist, '.' + decodeURIComponent(u.pathname))
+    if (u.host !== 'app' || !file.startsWith(dist + path.sep)) return new Response(null, { status: 403 })
+    return net.fetch(pathToFileURL(file).href)
+  })
+  const local = (wc) => wc && wc === win?.webContents && wc.getURL().startsWith(origin)
+  session.defaultSession.setPermissionCheckHandler((wc, permission) => !!local(wc) && permission === 'media')
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => {
+    cb(
+      !!local(wc) &&
+        permission === 'media' &&
+        details.mediaTypes?.every((t) => t === 'audio' || t === 'video') === true,
+    )
+  })
+  win = new BrowserWindow({
+    width: 1120,
+    alwaysOnTop: true,
+    height: 780,
+    minWidth: 350,
+    minHeight: 380,
+    frame: false,
+    show: false,
+    backgroundColor: '#030916',
+    icon: path.join(dist, 'jarvis.png'),
+    webPreferences: {
+      offscreen: process.env.JARVIS_OFFSCREEN === '1',
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      backgroundThrottling: false,
+    },
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  win.webContents.on('render-process-gone', () => {
+    host.shutdown()
+    app.quit()
+  })
+  require('./actions')({ host, win, action, dialog, nativeImage })
+  action('connect', () => host.connect())
+  action('voice', (...args) => host.start(...args))
+  action('end', () => host.stop())
+  action('stop', () => host.interrupt())
+  action('send', (...args) => host.send(...args))
+  action('reset', async () => {
+    if (host.call || host.current || host.sending) throw Error('End the active call or task first.')
+    host.images.clear()
+    return host.connect()
+  })
+  action('settings', async () => {
+    const r = await host.client?.rpc('account/voiceSettings/read', {})
+    return r?.voices.find((v) => v.voice === r.selected)?.name || r?.selected || 'Codex default'
+  })
+  action('folder', async (clear = false) => {
+    if (host.call || host.current || host.sending || host.opening)
+      throw Error('Finish the current session first.')
+    const picked = clear
+      ? [root]
+      : (
+          await dialog.showOpenDialog(win, {
+            properties: ['openDirectory'],
+            title: 'Choose a folder for read-only Codex work',
+          })
+        ).filePaths
+    if (!picked.length) return null
+    host.cwd = picked[0]
+    return host.cwd === root ? '' : host.cwd
+  })
+  function picture(id) {
+    const data = host.images.get(id)
+    if (!data) throw Error('Image unavailable')
+    const pic = nativeImage.createFromDataURL(data)
+    if (pic.isEmpty()) throw Error('Cannot open image')
+    return pic
+  }
+  action('copy', (id) => clipboard.writeImage(picture(id)))
+  action('save', async (id) => {
+    const pic = picture(id)
+    const { filePath } = await dialog.showSaveDialog(win, {
+      defaultPath: 'Jarvis.png',
+      filters: [{ name: 'PNG image', extensions: ['png'] }],
+    })
+    if (filePath) await fs.promises.writeFile(filePath, pic.toPNG())
+    return !!filePath
+  })
+  action('compact', () => {
+    if (!compact) normalBounds = win.getBounds()
+    compact = !compact
+    win.setBounds(compact ? { width: 392, height: 456 } : normalBounds)
+    return compact
+  })
+  action('minimize', () => win.minimize())
+  action('close', () => win.close())
+  function pause() {
+    emit('suspend')
+    host.stop().catch(() => {})
+  }
+  require('./gestures')({ app, powerMonitor, action, emit, pause })
+  win.once('ready-to-show', () => win.show())
+  win.loadURL(origin + 'index.html')
+}
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  app.on('second-instance', () => {
+    if (win) {
+      win.restore()
+      win.show()
+      win.focus()
+    }
+  })
+  app.whenReady().then(boot)
+  app.on('window-all-closed', () => app.quit())
+  app.on('before-quit', () => host?.shutdown())
+}
