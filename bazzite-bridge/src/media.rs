@@ -108,6 +108,7 @@ fn caps(element: &gst::Element) -> Result<gst::Caps> {
 pub struct Feed {
     pub frames: tokio::sync::mpsc::Sender<gst::Buffer>,
     pub keyframe: Arc<AtomicBool>,
+    pub controlled: bool,
 }
 
 fn attach(encoded: &gst::Element, feed: Feed) -> Result<()> {
@@ -160,6 +161,7 @@ pub async fn run(
         .0
         .by_name("encoded")
         .context("Missing encoder counter")?;
+    let controlled = feed.as_ref().is_some_and(|f| f.controlled);
     if let Some(feed) = feed {
         attach(&encoded, feed)?;
     }
@@ -216,6 +218,10 @@ pub async fn run(
         let current = caps(&input)?;
         if last_caps.as_ref() != Some(&current) {
             let raw = current.structure(0).context("Missing source format")?;
+            ensure!(
+                !controlled || revision == 0,
+                "Display changed. Reconnect to refresh pointer mapping."
+            );
             revision += 1;
             println!(
                 "Source 1 · revision {revision} · {}x{} {}",
@@ -234,11 +240,14 @@ pub async fn run(
             );
             (last_count, last_bytes, last_report) = (frames, bytes, now);
         }
-        if !synthetic && first.is_some_and(|t| t.elapsed().as_secs() >= u64::from(seconds)) {
+        if seconds != 0
+            && !synthetic
+            && first.is_some_and(|t| t.elapsed().as_secs() >= u64::from(seconds))
+        {
             break;
         }
         ensure!(
-            started.elapsed().as_secs() < u64::from(seconds) + 10,
+            seconds == 0 || started.elapsed().as_secs() < u64::from(seconds) + 10,
             "Media pipeline timed out"
         );
     }

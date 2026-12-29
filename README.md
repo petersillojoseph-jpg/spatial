@@ -6,6 +6,8 @@ A mixed-reality workspace for Meta Quest 3 and a wireless Bazzite GNOME desktop.
 
 The videos use a simulated desktop and caller with recorded Codex voice replies. Both include English captions. The [standalone Jarvis app](desktop/README.md) runs in its own Electron window. For Jarvis beside a mirrored desktop, use [Screen Viewer](bazzite-bridge/README.md).
 
+**Screen Viewer for Mac** · [Install and pair](bazzite-bridge/README.md#phase-6--control-your-pc-from-a-mac) to view and control one live PC monitor over a trusted LAN. Live sessions stay connected until stopped.
+
 **Run today** · [Interactive Three.js prototype](prototype/threejs/README.md) · [6 min 50 s film, 1440p60](https://github.com/petersillojoseph-jpg/spatial/releases/tag/walkthrough-v2) · [55 full-resolution stills](screenshots/)
 **Build next** · [Development plan](docs/DEVELOPMENT_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap and issues](docs/ROADMAP.md)
 

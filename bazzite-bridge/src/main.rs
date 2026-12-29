@@ -1,3 +1,4 @@
+mod control;
 mod media;
 mod pairing;
 mod stream;
@@ -16,18 +17,18 @@ use tokio::signal::unix::{SignalKind, signal};
 const HELP: &str = "screen-bridge probe
 screen-bridge test [--encoder auto|nvenc|vaapi] [--seconds 1..300]
 screen-bridge capture [--encoder auto|nvenc|vaapi] [--seconds 1..300]
-screen-bridge mirror [--seconds 1..300] [--encoder auto|nvenc|vaapi]
+screen-bridge mirror [--seconds N] [--encoder auto|nvenc|vaapi]
 screen-bridge preview [--seconds 1..300] [--encoder auto|nvenc|vaapi]
-screen-bridge stream [--pattern] [--bind PRIVATE_IPV4] [--port 8477] [--seconds 1..300] [--encoder auto|nvenc|vaapi]
+screen-bridge stream [--pattern | --control] [--bind PRIVATE_IPV4] [--port 8477] [--seconds N] [--encoder auto|nvenc|vaapi]
 
 probe reads portal capabilities. test encodes and decodes a synthetic pattern (default 5s).
 capture opens GNOME's single-source picker, encodes locally for 30s by default, then stops.
 mirror opens the local 3D workspace, then asks you to choose a monitor or window after pairing.
 preview opens the browser receiver with a synthetic loopback stream.
-stream pairs one browser for up to 300s. Default 127.0.0.1, LAN requires an explicit private address.
+stream pairs one browser. Live shares run until stopped unless --seconds is set. Default 127.0.0.1, LAN requires an explicit private address.
 Use --pattern to send synthetic video without opening the picker.
-Screen sharing is video only. Local mirror offers optional Jarvis voice via Codex.
-No recording or remote control. Press Ctrl+C to stop.";
+Use --control with --bind to request GNOME keyboard and pointer access to a monitor. Local mirror offers optional Jarvis voice via Codex.
+No recording. View only by default. Press Ctrl+C to stop.";
 
 #[derive(Debug, PartialEq, Eq)]
 enum Command {
@@ -47,6 +48,7 @@ struct Options {
     encoder: Option<Encoder>,
     bind: SocketAddrV4,
     pattern: bool,
+    control: bool,
 }
 
 fn parse(mut args: impl Iterator<Item = String>) -> Result<Options> {
@@ -62,10 +64,12 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Options> {
     };
     let mut seconds = match command {
         Command::Capture => 30,
-        Command::Stream | Command::Mirror | Command::Preview => 300,
+        Command::Preview => 300,
+        Command::Stream | Command::Mirror => 0, // No automatic stop for live video.
         _ => 5,
     };
     let mut bind = SocketAddrV4::new(std::net::Ipv4Addr::LOCALHOST, 8477);
+    let mut control = false;
     let mut pattern = command == Command::Preview;
     if matches!(command, Command::Mirror | Command::Preview) {
         bind.set_port(0);
@@ -87,6 +91,10 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Options> {
             pattern = true;
             continue;
         }
+        if command == Command::Stream && arg == "--control" {
+            control = true;
+            continue;
+        }
         let value = args.next().context("Missing option value")?;
         match arg.as_str() {
             "--bind" if command == Command::Stream => {
@@ -99,7 +107,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Options> {
             "--port" if command == Command::Stream => bind.set_port(value.parse()?),
             "--seconds" => {
                 seconds = value.parse()?;
-                ensure!((1..=300).contains(&seconds), "Choose 1–300 seconds");
+                ensure!(seconds > 0, "Choose a positive duration");
             }
             "--encoder" => {
                 encoder = match value.as_str() {
@@ -112,7 +120,23 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Options> {
             _ => bail!("Unknown option. {HELP}"),
         }
     }
+    if control {
+        ensure!(
+            !pattern && bind.ip().is_private(),
+            "Control needs a private LAN address and a real monitor"
+        );
+    }
+    if pattern || matches!(command, Command::Test | Command::Capture) {
+        ensure!(
+            seconds <= 300,
+            "Tests and previews support up to 300 seconds"
+        );
+    }
+    if pattern && seconds == 0 {
+        seconds = 300;
+    }
     Ok(Options {
+        control,
         command,
         bind,
         pattern,
@@ -172,6 +196,49 @@ async fn capture(
     network: impl Future<Output = Result<()>>,
 ) -> Result<()> {
     let (proxy, selection) = portal().await?;
+    let session = proxy.create_session(Default::default()).await?;
+    let start = async {
+        proxy
+            .select_sources(&session, selection)
+            .await?
+            .response()?;
+        println!("Choose one window or monitor in GNOME. Cancel to exit.");
+        let reply = proxy
+            .start(&session, None, Default::default())
+            .await?
+            .response()?;
+        let [stream] = reply.streams() else {
+            bail!("Expected exactly one selected source")
+        };
+        let remote = proxy
+            .open_pipe_wire_remote(&session, Default::default())
+            .await?;
+        let mode = if feed.is_some() {
+            "sharing with paired viewer"
+        } else {
+            "local encoding"
+        };
+        println!("Capture active · video only · {mode} · Ctrl+C to stop");
+        media::run(
+            Source::Portal {
+                fd: remote.as_fd(),
+                node: stream.pipe_wire_node_id(),
+                serial: stream.pipewire_serial(),
+            },
+            encoder,
+            seconds,
+            feed,
+        )
+        .await
+    };
+    guard(&session, start, network).await
+}
+
+async fn guard<T: ashpd::desktop::SessionPortal>(
+    session: &ashpd::desktop::Session<T>,
+    start: impl Future<Output = Result<()>>,
+    network: impl Future<Output = Result<()>>,
+) -> Result<()> {
     let bus = zbus::Connection::session().await?;
     let saver = zbus::Proxy::new(
         &bus,
@@ -194,44 +261,9 @@ async fn capture(
     )
     .await?;
     let mut sleep = login.receive_signal("PrepareForSleep").await?;
-    let session = proxy.create_session(Default::default()).await?;
     let result = async {
         let closed = session.receive_closed().await?;
         tokio::pin!(closed);
-        let start = async {
-            proxy
-                .select_sources(&session, selection)
-                .await?
-                .response()?;
-            println!("Choose one window or monitor in GNOME. Cancel to exit.");
-            let reply = proxy
-                .start(&session, None, Default::default())
-                .await?
-                .response()?;
-            let [stream] = reply.streams() else {
-                bail!("Expected exactly one selected source")
-            };
-            let remote = proxy
-                .open_pipe_wire_remote(&session, Default::default())
-                .await?;
-            let mode = if feed.is_some() {
-                "sharing with paired viewer"
-            } else {
-                "local encoding"
-            };
-            println!("Capture active · video only · {mode} for {seconds}s · Ctrl+C to stop");
-            media::run(
-                Source::Portal {
-                    fd: remote.as_fd(),
-                    node: stream.pipe_wire_node_id(),
-                    serial: stream.pipewire_serial(),
-                },
-                encoder,
-                seconds,
-                feed,
-            )
-            .await
-        };
         tokio::select! {
             biased;
             _=locks.next()=>println!("Screen lock changed. Capture stopped."),
@@ -341,6 +373,23 @@ mod tests {
     }
     #[test]
     fn sharing_is_explicit() {
+        assert_eq!(options("stream").unwrap().seconds, 0);
+        assert_eq!(options("mirror").unwrap().seconds, 0);
+        assert_eq!(options("stream --pattern").unwrap().seconds, 300);
+        assert_eq!(options("stream --seconds 3600").unwrap().seconds, 3600);
+        assert!(options("stream --seconds 3600 --pattern").is_err());
+        assert_eq!(options("mirror --seconds 12").unwrap().seconds, 12);
+        let remote = options("stream --control --bind 192.168.0.2").unwrap();
+        assert!(remote.control && remote.seconds == 0);
+        assert!(!options("stream --bind 192.168.0.2").unwrap().control);
+        for args in [
+            "stream --control",
+            "stream --control --bind 192.168.0.2 --pattern",
+            "mirror --control",
+            "preview --control",
+        ] {
+            assert!(options(args).is_err());
+        }
         let mirror = options("mirror").unwrap();
         assert!(!mirror.pattern && mirror.bind.ip().is_loopback());
         assert_eq!(mirror.bind.port(), 0);

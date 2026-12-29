@@ -19,6 +19,7 @@ from gi.repository import GLib
 DESKTOP = "/org/freedesktop/portal/desktop"
 PORTAL = "org.freedesktop.portal."
 CAST = PORTAL + "ScreenCast"
+REMOTE = PORTAL + "RemoteDesktop"
 SAVER = "org.gnome.ScreenSaver"
 PROPS = "org.freedesktop.DBus.Properties"
 BINARY = Path(__file__).resolve().parents[1] / "target/debug/screen-bridge"
@@ -61,11 +62,11 @@ class Login(dbus.service.Object):
 class Portal(dbus.service.Object):
     @dbus.service.method(PROPS, in_signature="ss", out_signature="v")
     def Get(self, interface, key):
-        return dbus.UInt32({"version": 5, "AvailableSourceTypes": 7, "AvailableCursorModes": 7}[key])
+        return dbus.UInt32({"version": 5, "AvailableDeviceTypes": 3, "AvailableSourceTypes": 7, "AvailableCursorModes": 7}[key])
 
     @dbus.service.method(PROPS, in_signature="s", out_signature="a{sv}")
     def GetAll(self, interface):
-        return {k: self.Get(interface, k) for k in ("version", "AvailableSourceTypes", "AvailableCursorModes")}
+        return {k: self.Get(interface, k) for k in ("version", "AvailableDeviceTypes", "AvailableSourceTypes", "AvailableCursorModes")}
 
     def respond(self, options, data, code=0):
         path = f"{DESKTOP}/request/{self.owner}/{options['handle_token']}"
@@ -83,7 +84,7 @@ class Portal(dbus.service.Object):
     @dbus.service.method(CAST, in_signature="oa{sv}", out_signature="o")
     def SelectSources(self, session, options):
         assert not options["multiple"] and not options["persist_mode"]
-        assert options["types"] == 3 and options["cursor_mode"] == 2
+        assert options["types"] == (1 if self.mode.startswith("control") else 3) and options["cursor_mode"] == 2
         return self.respond(options, {})
 
     @dbus.service.method(CAST, in_signature="osa{sv}", out_signature="o")
@@ -130,15 +131,15 @@ class Portal(dbus.service.Object):
         stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$XDG_RUNTIME_DIR/viewer-args"\n')
         stub.chmod(0o700)
         with process(["node", "tests/stream.cjs", mode], cwd=BINARY.parents[2],
-                     env={**os.environ, "GIO_USE_VFS": "local", "BRIDGE": str(BINARY), "TEST_BIND": "",
+                     env={**os.environ, "GIO_USE_VFS": "local", "BRIDGE": str(BINARY), "TEST_BIND": os.environ["TEST_BIND"] if mode.startswith("control") else "",
                           "PATH": str(directory) + os.pathsep + os.environ["PATH"],
                           "FIXTURE_BUS": os.environ["DBUS_SESSION_BUS_ADDRESS"]}) as child:
-            deadline = time.monotonic() + (82 if mode == "stream-voice" else 32)
+            deadline = time.monotonic() + int(os.environ.get("SOAK_SECONDS", 0)) + (82 if mode == "stream-voice" else 32)
             while child.poll() is None:
                 GLib.MainContext.default().iteration(False)
                 time.sleep(0.003)
                 assert time.monotonic() < deadline, "Stream did not stop"
-            assert child.returncode == 0 and self.opened and self.session.closed, mode
+            assert child.returncode == 0 and self.opened == (mode != "control-denied") and self.session.closed, mode
 
     def check(self, mode):
         self.mode, self.opened, self.session = mode, False, None
@@ -158,6 +159,65 @@ class Portal(dbus.service.Object):
             assert {"normal": "Capture finished", "cancel": "Selection cancelled",
                     "sleep": "Power state changed", "interrupt": "Stopped.",
                     "lock": "Screen lock changed", "revoke": "Portal session closed"}[mode] in output
+
+
+class ControlledPortal(Portal):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.events = []
+
+    @dbus.service.method(REMOTE, in_signature="a{sv}", out_signature="o", sender_keyword="sender")
+    def CreateSession(self, options, sender):
+        return super().CreateSession(options, sender)
+
+    @dbus.service.method(REMOTE, in_signature="oa{sv}", out_signature="o")
+    def SelectDevices(self, session, options):
+        assert options["types"] == 3 and not options["persist_mode"]
+        return self.respond(options, {})
+
+    @dbus.service.method(REMOTE, in_signature="osa{sv}", out_signature="o")
+    def Start(self, session, parent, options):
+        if self.mode == "control-denied":
+            return self.respond(options, {}, 1)
+        props = {"pipewire-serial": dbus.UInt64(self.serial), "source_type": dbus.UInt32(1),
+                 "size": dbus.Struct((960, 540), signature="ii")}
+        streams = dbus.Array([(self.node, props)], signature="(ua{sv})")
+        return self.respond(options, {"streams": streams, "devices": dbus.UInt32(3)})
+
+    @dbus.service.method(REMOTE, in_signature="oa{sv}udd", out_signature="")
+    def NotifyPointerMotionAbsolute(self, session, options, node, x, y):
+        assert node == self.node and 0 <= x < 960 and 0 <= y < 540
+        self.events.append(("move", round(x), round(y)))
+
+    @dbus.service.method(REMOTE, in_signature="oa{sv}iu", out_signature="")
+    def NotifyKeyboardKeycode(self, session, options, key, state):
+        self.events.append(("key", int(key), int(state)))
+        if self.mode == "control-lock" and key == 30 and state == 0:
+            GLib.timeout_add(300, self.screen.ActiveChanged, True)
+
+    @dbus.service.method(REMOTE, in_signature="oa{sv}iu", out_signature="")
+    def NotifyPointerButton(self, session, options, button, state):
+        self.events.append(("button", int(button), int(state)))
+
+    @dbus.service.method(REMOTE, in_signature="oa{sv}ui", out_signature="")
+    def NotifyPointerAxisDiscrete(self, session, options, axis, steps):
+        self.events.append(("wheel", int(axis), int(steps)))
+
+    def verify(self):
+        if self.mode == "control-denied":
+            assert not self.events and not self.opened
+            print("PASS denied control grant")
+            return
+        assert ("move", 480, 270) in self.events, self.events
+        actions = [e for e in self.events if e[0] != "move"]
+        assert actions == [
+            ("button", 272, 1), ("button", 272, 0),
+            ("button", 273, 1), ("button", 273, 0),
+            ("wheel", 0, 2), ("key", 33, 1), ("key", 33, 0),
+            ("key", 42, 1), ("key", 42, 0), ("key", 29, 1), ("key", 29, 0),
+            ("key", 30, 1), ("key", 30, 0),
+        ], actions
+        print("PASS control, scaled coordinates, drag, right click, scroll, keys and release")
 
 
 @contextlib.contextmanager
@@ -200,7 +260,7 @@ def main():
         bus = dbus.bus.BusConnection(address)
         for name in (PORTAL + "Desktop", SAVER, "org.freedesktop.login1"):
             assert bus.request_name(name) == 1
-        portal = Portal(bus, DESKTOP)
+        portal = (ControlledPortal if len(sys.argv) == 2 and sys.argv[1].startswith("control") else Portal)(bus, DESKTOP)
         portal.login = Login(bus, "/org/freedesktop/login1")
         portal.screen = Screen(bus, "/org/gnome/ScreenSaver")
         run("pipewire")
@@ -221,6 +281,8 @@ def main():
         portal.node, portal.serial = node["id"], node["info"]["props"]["object.serial"]
         if len(sys.argv) == 2:
             portal.stream(sys.argv[1])
+            if isinstance(portal, ControlledPortal):
+                portal.verify()
             return
         for mode in ("cancel", "normal", "lock", "revoke", "sleep", "interrupt"):
             portal.check(mode)

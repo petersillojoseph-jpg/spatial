@@ -22,8 +22,11 @@ async function pin(url, fingerprint) {
 async function test() {
   let args = ['stream', '--port', '0', '--seconds', '20', '--pattern'];
   const mode = process.argv[2];
+  const control = mode?.startsWith('control') || false;
+  const locked = mode === 'control-lock' || mode === 'stream-lock';
+  const spatial = mode && !control;
   if (mode) {
-    assert(['stream-lock','stream-disconnect','stream-voice'].includes(mode));
+    assert(['stream-lock','stream-disconnect','stream-voice','control','control-lock','control-denied'].includes(mode));
     assert(process.env.FIXTURE_BUS && process.env.FIXTURE_BUS===process.env.DBUS_SESSION_BUS_ADDRESS);
     assert.equal(process.env.FIXTURE_BUS,process.env.DBUS_SYSTEM_BUS_ADDRESS);
     // Use the launcher command only with the isolated source and browser stub.
@@ -31,7 +34,7 @@ async function test() {
     const entry = readFileSync('screen-viewer-preview.desktop','utf8');
     const command = /^Exec=screen-bridge (\w+)$/m.exec(entry)?.[1];
     assert.equal(command,'mirror');
-    args = [command,'--seconds',mode==='stream-voice'?'60':'20'];
+    args = control ? ['stream','--port','0','--control'] : [command,'--seconds',mode==='stream-voice'?'60':'20'];
   }
   if (process.env.TEST_BIND) args.push('--bind', process.env.TEST_BIND);
   if (process.env.TEST_ENCODER) args.push('--encoder', process.env.TEST_ENCODER);
@@ -56,7 +59,7 @@ async function test() {
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => assert.equal(new URL(request.url()).origin, new URL(url).origin));
     page.on('console', msg=>{ if(msg.type()==='error') console.error(msg.text()); });
-    if (mode) {
+    if (spatial) {
       const file = process.env.XDG_RUNTIME_DIR + '/viewer-args';
       for (let i=0; i<100 && !existsSync(file); i++) await delay(20);
       const argv = readFileSync(file,'utf8').trim().split('\n');
@@ -87,7 +90,7 @@ async function test() {
       };
     }, sample);
     await page.goto(url);
-    if (mode) {
+    if (spatial) {
       await page.waitForFunction(()=>!document.querySelector('#connect').disabled,null,{timeout:17000});
       assert(await page.locator('#stage iframe').count());
     }
@@ -130,6 +133,15 @@ async function test() {
       await page.click('#connect');
       await page.setViewportSize({width:1280,height:800});
     }
+    if (mode === 'control-denied') {
+      await page.waitForSelector('#restart');
+      assert(await page.locator('#control').isHidden());
+      assert(await page.evaluate(()=>video.srcObject===null));
+      const [status] = await exit;
+      assert.equal(status,0);
+      assert(log.includes('Selection cancelled'));
+      return;
+    }
     try {
       await page.waitForFunction(spatial=>{
         const v=document.querySelector('video');
@@ -137,7 +149,7 @@ async function test() {
         return !v.paused && !v.hidden && v.videoWidth===1920 && v.videoHeight===1080 &&
           (spatial ? v.currentTime >= 1 && document.querySelector('#room').ariaPressed === 'true'
                    : quality.totalVideoFrames-quality.droppedVideoFrames>=180);
-      },Boolean(mode),{timeout:17000});
+      },Boolean(spatial),{timeout:17000});
     } catch (e) {
       console.error(await page.locator('output').textContent());
       throw e;
@@ -163,7 +175,58 @@ async function test() {
       return false;
     }), 'Expected a moving test pattern');
     assert.equal(await page.evaluate(()=>window.captures),0);
-    assert.equal(await page.locator('#jarvis').isVisible(),Boolean(mode));
+    assert.equal(await page.locator('#jarvis').isVisible(),Boolean(spatial));
+    assert.equal(await page.locator('#control').isVisible(), control);
+    if (control) {
+      assert(url.startsWith('https:'));
+      assert.equal(await page.locator('#control').getAttribute('aria-pressed'), 'false');
+      const r = await page.locator('video').boundingBox();
+      const x = r.x + r.width/2, y = r.y + r.height/2;
+      await page.mouse.click(x,y); // view only
+      await page.click('#control');
+      if (process.env.VIEWER_SNAPSHOT) await page.screenshot({path:process.env.VIEWER_SNAPSHOT});
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+100,y+40,{steps:5});
+      await page.mouse.up();
+      await page.mouse.click(x,y,{button:'right'});
+      await page.mouse.wheel(0,120);
+      await delay(100);
+      await page.keyboard.press('f');
+      assert(!await page.evaluate(()=>document.fullscreenElement));
+      await page.keyboard.down('Shift');
+      await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+      await page.keyboard.up('Shift');
+      await page.keyboard.press('b'); // no key outside the video
+      assert.equal(await page.locator('#control').getAttribute('aria-pressed'), 'false');
+      await page.click('#control');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#control').getAttribute('aria-pressed'), 'false');
+      await page.click('#control');
+      await page.click('#control');
+      assert.equal(await page.locator('#control').getAttribute('aria-pressed'), 'false');
+      await page.click('#control');
+      await page.keyboard.down('Control');
+      // Simulate a stalled client that continues answering network pings.
+      await page.evaluate(()=> {
+        const send = ws.send.bind(ws);
+        ws.send = data => { if (data !== '["alive"]') send(data); };
+        window.restoreSend = () => { ws.send = send; };
+      });
+      await page.waitForFunction(()=>document.querySelector('#control').ariaPressed === 'false', null, {timeout:6000});
+      await page.evaluate(()=>window.restoreSend());
+      await page.keyboard.up('Control');
+      const soak = Number(process.env.SOAK_SECONDS || 0);
+      if (soak) {
+        const before = await page.evaluate(()=>video.currentTime);
+        await delay(soak * 1000);
+        assert(await page.evaluate(()=>video.currentTime) > before + soak - 5);
+        console.log('PASS continuous playback for',soak,'seconds');
+      }
+      await page.click('#control');
+      await page.keyboard.press('a');
+      await delay(100);
+    }
     if (mode==='stream-voice' || mode==='stream-disconnect') {
       const orb = page.frameLocator('#stage iframe').locator('#orb');
       assert(await orb.isVisible());
@@ -281,7 +344,7 @@ async function test() {
     // The signalling listener must be gone while this viewer is streaming.
     await assert.rejects(fetch(url, { signal: AbortSignal.timeout(1000) }),
       err => err.cause?.code === 'ECONNREFUSED');
-    if (mode==='stream-lock') {
+    if (locked) {
       await page.waitForFunction(()=>document.querySelector('video').srcObject===null,null,{timeout:6000});
       assert(log.includes('Screen lock changed'));
     } else {
@@ -294,7 +357,7 @@ async function test() {
     assert(await page.locator('#player').isHidden());
     assert.equal(await page.locator("#stage iframe").count(),0);
     assert.deepEqual(errors, []);
-    if (mode!=='stream-lock') assert(log.includes('Viewer disconnected'));
+    if (!locked) assert(log.includes('Viewer disconnected'));
     if (mode) assert(log.includes('1280x720'));
     console.log('PASS',new URL(url).protocol,'wrong PIN, single viewer, 1920x1080',video[0],video[1],'decoded',mode || 'disconnect');
   } catch (e) {

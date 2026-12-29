@@ -34,6 +34,7 @@ async fn negotiate(options: &Options) -> Result<(pairing::Peer, Rtc, UdpSocket)>
     let mut peer = pairing::accept(
         listener,
         options.pattern,
+        options.control,
         matches!(
             options.command,
             crate::Command::Mirror | crate::Command::Preview
@@ -72,7 +73,7 @@ async fn negotiate(options: &Options) -> Result<(pairing::Peer, Rtc, UdpSocket)>
     Ok((peer, rtc, socket))
 }
 
-async fn monitor(ws: &mut WebSocket, local_voice: bool) -> Result<()> {
+pub(crate) async fn monitor(ws: &mut WebSocket, local_voice: bool) -> Result<()> {
     let mut voice = crate::voice::Session::default();
     let (events, mut replies) = mpsc::channel::<serde_json::Value>(4);
     let mut ping = tokio::time::interval(Duration::from_secs(2));
@@ -107,14 +108,24 @@ pub async fn run(options: Options, encoder: Encoder) -> Result<()> {
     let request = Arc::new(AtomicBool::new(false));
     let feed = Feed {
         frames: tx,
+        controlled: options.control,
         keyframe: request.clone(),
     };
     let seconds = options.seconds;
+    let (controller, viewer) = if options.control {
+        (Some(&mut peer.ws), None)
+    } else {
+        (None, Some(&mut peer.ws))
+    };
     let network = async {
         tokio::select! {
-            result=monitor(&mut peer.ws,options.command==crate::Command::Mirror && peer.address.ip().is_loopback())=>result,
+            result=async {
+                if let Some(ws) = viewer {
+                    monitor(ws,options.command==crate::Command::Mirror && peer.address.ip().is_loopback()).await
+                } else {std::future::pending().await}
+            }=>result,
             result=pump(rtc,socket,peer.address.ip(),ready,frames,request)=>result,
-            _=tokio::time::sleep(Duration::from_secs(u64::from(seconds)+120))=>bail!("Session expired"),
+            _=tokio::time::sleep(Duration::from_secs(u64::from(seconds)+120)), if seconds > 0 =>bail!("Session expired"),
         }
     };
     tokio::pin!(network);
@@ -126,7 +137,9 @@ pub async fn run(options: Options, encoder: Encoder) -> Result<()> {
     println!("WebRTC connected · encrypted H.264 · Ctrl+C to stop");
     // Poll the transport inside the grant lifetime so both a network loss
     // and a local revocation go through the same portal cleanup.
-    if options.pattern {
+    if let Some(ws) = controller {
+        crate::control::share(ws, encoder, seconds, feed, network).await
+    } else if options.pattern {
         let source = Source::Pattern {
             frames: seconds * 60,
         };

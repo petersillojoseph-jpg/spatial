@@ -62,6 +62,7 @@ function message(title, description) {
   text('instruction', description);
 }
 function end(title, description) {
+  window.remoteInput?.stop();
   window.jarvisVoice?.end();
   clearInterval(statsTimer);
   clearTimeout(idleTimer);
@@ -139,6 +140,7 @@ async function offer() {
       end('Connection lost','Check the local network, then start a new session on the laptop.');
     } else if (connection.connectionState === 'connected' && player.hidden && $('#resume').hidden) {
       if (pattern) message('Starting preview','Waiting for the first test frame.');
+      else if (window.remoteInput) message('Approve on your PC', 'Verify the viewer address, then share one monitor and allow keyboard and pointer access in GNOME.');
       else message('Choose a screen','Select a monitor or window on your laptop. Share a single window to avoid a repeating mirror.');
     }
   };
@@ -172,7 +174,9 @@ form.onsubmit = event => {
   socket.onmessage = async ({data}) => {
     try {
       if (data.startsWith('{')) {
-        window.jarvisVoice?.receive(JSON.parse(data));
+        const event = JSON.parse(data);
+        window.remoteInput?.receive(event);
+        window.jarvisVoice?.receive(event);
         return;
       }
       if (data === 'denied') {

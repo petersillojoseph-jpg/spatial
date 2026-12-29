@@ -12,7 +12,9 @@ A one-use WebSocket exchange carries an offer and answer between the host and on
 
 ### Browser receiver
 
-The same foreground binary embeds the receiver page, CSS and scripts. It serves them from the pairing origin before closing the listener. A decorative lake scene draws once. A native video element renders the remote track directly. Desktop controls change local presentation or end the session. WebRTC statistics are sampled locally once per second. Fullscreen is optional. The view communicates no pointer, keyboard or headset data to the bridge.
+The same foreground binary embeds the receiver page, CSS and scripts. It serves them from the pairing origin before closing the listener. A decorative lake scene draws once. A native video element renders the remote track directly. Desktop controls change local presentation or end the session. WebRTC statistics are sampled locally once per second. Fullscreen is optional. View-only modes send no pointer or keyboard events.
+
+With `stream --control`, the paired TLS WebSocket also carries validated input to a GNOME RemoteDesktop session. A single monitor stream is selected through ScreenCast on that same session. The viewer maps fit, fill and encoder padding to normalized monitor coordinates. The bridge scales those coordinates to GNOME logical units. A change to the source format ends the session so stale coordinates cannot persist. The Mac launcher opens this flat receiver in a separate Chrome app window.
 
 The Screen Viewer launcher uses the mirror command, which requests a GNOME source after pairing. The separate preview command always sends a synthetic pattern. Both use an ephemeral loopback port and open the viewer URL without credentials in the browser. Pairing still requires the terminal code. The direct stream command stays in flat mode.
 

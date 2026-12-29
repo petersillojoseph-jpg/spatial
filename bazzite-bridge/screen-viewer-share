@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Foreground only. Pick the address of a physical Wi-Fi or Ethernet route,
+# never silently expose sharing on every adapter or on a VPN.
+set -eu
+ip=$(ip -4 route show default | awk '
+  {dev=""; src=""; for(i=1;i<=NF;i++){if($i=="dev")dev=$(i+1); if($i=="src")src=$(i+1)}
+   if(dev ~ /^(en|eth|wl)/ && src ~ /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/) {print src; exit}}')
+if [[ -z "$ip" ]]; then
+  echo 'Connect to a private Wi-Fi or Ethernet network, then try again.'
+else
+  printf '\nScreen Viewer  ·  Share with Mac\n\n  PC address    %s\n\n' "$ip"
+  echo 'On the Mac, open Screen Viewer and enter this address.'
+  echo 'Check the fingerprint and pairing code below. Approve only your own Mac.'
+  echo 'The Mac can control the entire PC, including apps outside the shared monitor.'
+  echo 'Keep this terminal open. Press Ctrl+C to stop.'
+  if "$HOME/.local/bin/screen-bridge" stream --control --bind "$ip"; then exit 0; fi
+fi
+read -r -p 'Press Enter to close. ' _

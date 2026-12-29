@@ -1,20 +1,43 @@
 # Screen capture and WebRTC streaming
 
-The bridge runs in the foreground on Bazzite GNOME Wayland. The local Phase 1 commands keep all frames on the laptop. Phase 2 adds an opt-in, view-only stream to one browser. Phase 3 provides the browser receiver and laptop preview. Screen sharing carries video only. There is no recording, remote input, background service or automatic restart.
+The bridge runs in the foreground on Bazzite GNOME Wayland. The local Phase 1 commands keep all frames on the laptop. Phase 2 adds an opt-in, view-only stream to one browser. Phase 3 provides the browser receiver and laptop preview. Remote control is available only through the explicit Phase 6 host mode. There is no desktop audio, recording, background service or automatic restart.
+
+## Phase 6 · Control your PC from a Mac
+
+**Install once on the Mac.** Install Google Chrome in Applications. Download [install-screen-viewer.sh](install-screen-viewer.sh) using GitHub’s Download raw file button. Run the following in Terminal.
+
+```sh
+bash "$HOME/Downloads/install-screen-viewer.sh"
+```
+
+The installer builds **Screen Viewer.app** in your personal Applications folder using macOS tools. It opens the viewer in a dedicated Chrome app window. The launcher uses a temporary browser profile for each run. It does not need admin access, Node.js or an account. If macOS asks, allow local network access for Screen Viewer and Chrome.
+
+**Connect on a trusted local network**
+
+1. On the PC, open **Screen Viewer — Share with Mac** and keep its terminal open. The original **Screen Viewer** still starts the local 3D workspace.
+2. On the Mac, open **Screen Viewer** and enter the numeric PC address shown in that terminal. Compare every pair in the certificate fingerprint. Select **Matches** only if they agree. If you see another certificate warning, stop.
+3. Enter the eight-digit code within two minutes. The code expires after use or five wrong attempts. On the PC, check the viewer IP, select one monitor and allow the keyboard and pointer in GNOME. Only grant this to a trusted Mac. The keyboard affects the PC’s focused app, even on another monitor.
+4. The Mac starts in viewing mode. Click **Control PC** to move the pointer, drag, right-click, scroll and type. Use Control for PC shortcuts. Command maps to Super when macOS delivers it. macOS and Chrome may reserve some shortcuts. **Esc** releases control. Changing focus also releases input. The video stays live.
+5. To **revoke access**, disconnect the viewer, stop sharing in GNOME or press Ctrl+C in the PC terminal. Closing the terminal, locking the PC, sleeping, losing the transport or changing the captured display format ends the control session. Reconnect with a fresh code and grant. Keep the PC awake and unlocked during use.
+
+Live desktop sessions have **no fixed duration**. The two-minute code expiry only applies before pairing. Only the test pattern and local capture diagnostics retain a short default. The LAN viewer is flat. Jarvis voice and the 3D room remain local to the PC.
+
+The equivalent host command is `screen-bridge stream --control --bind 192.168.1.20` with the PC’s own private IPv4 address. The launcher picks the default Wi-Fi or Ethernet route. The Mac launcher uses port 8477 for TCP and UDP. Use the same trusted LAN and check for wireless client isolation if connection fails. Do not forward this port to the internet. No system trust or firewall settings are changed.
+
 
 ## Phase 5 · Talk to Jarvis in the room
 
 Open **Screen Viewer**, pair and choose your source as described below. In 3D, click the orb, select **Jarvis** in the toolbar or press **J**. Select **Start voice** and allow microphone access in Chromium. Wait for **Listening**. Try asking Jarvis a short question. Drag the orb to move it. If a large display leaves too little room for the orb, use the toolbar.
 
 - **Mute** disables microphone input. The speaker button silences playback independently. **End voice** releases the mic and keeps the monitor live.
-- Switching to flat video or ending the share stops voice. Calls never restart automatically. The mirror's five-minute limit applies even during a call.
+- Switching to flat video or ending the share stops voice. Calls never restart automatically. The mirror continues until stopped. Voice can end independently.
 - Voice needs an internet connection, Chromium audio access and a voice-capable Codex CLI signed in with ChatGPT. Check `codex login status` if it fails. The bridge uses the desktop-bundled CLI when present and otherwise finds `codex` on PATH. Experimental CLI interfaces can change.
 - Microphone audio goes to Codex and can count toward plan limits. The conversation has no screen feed or desktop controls. The simulator preview, static build and LAN receiver have no live voice integration. See [voice and privacy](../docs/JARVIS.md).
 
 
 ## Phase 4 · View your desktop in the 3D workspace
 
-Open **Screen Viewer** from the laptop’s app launcher or run `screen-bridge mirror`. Enter the terminal’s eight-digit code in the browser, then choose a monitor or window in GNOME. To avoid a repeating mirror image, share a single window or move the viewer to another display. This mode uses a fresh loopback port and ends after five minutes by default.
+Open **Screen Viewer** from the laptop’s app launcher or run `screen-bridge mirror`. Enter the terminal’s eight-digit code in the browser, then choose a monitor or window in GNOME. To avoid a repeating mirror image, share a single window or move the viewer to another display. This mode uses a fresh loopback port and continues until stopped.
 
 The first 3D monitor shows your live source. Any extra monitors, keyboards, gestures and app controls are simulated. Input changes the local scene only. You can use the laptop directly to interact with the shared app.
 
@@ -57,7 +80,7 @@ screen-bridge stream --bind 192.168.1.20 --pattern
 2. Enter the code and check motion. The terminal shows the viewer IP. Stop if it is unexpected. Both TCP for signalling and UDP for media use port 8477 by default. Choose another with `--port`. If the page loads but video fails, check client isolation, local firewall rules and browser H.264 support. The bridge changes no firewall or router settings.
 3. To share real content, restart without `--pattern`, verify the new certificate and pair again. The laptop opens GNOME’s picker only after WebRTC connects. Choose one non-sensitive window or monitor. Cancel to exit. Use GNOME’s stop-sharing control, **Ctrl+C** or **Disconnect** to end the session. Lock, suspend and portal revocation also end capture.
 
-A stream defaults to 300 seconds. A new session always requires a fresh code and a new capture grant for real content. No public bind, discovery service, external ICE servers or relay is used. The LAN receiver uses a conventional browser page with direct video playback. It does not require an immersive runtime. Physical Wi-Fi and Quest tests are still pending.
+Live sharing continues until stopped. Synthetic video defaults to 300 seconds. A new session always requires a fresh code and a new capture grant for real content. No public bind, discovery service, external ICE servers or relay is used. The LAN receiver uses a conventional browser page with direct video playback. It does not require an immersive runtime. Physical Wi-Fi and Quest tests are still pending.
 
 ## Build and check locally
 
@@ -74,6 +97,9 @@ To install the desktop mirroring shortcut for the current Linux user after build
 
 ```sh
 install -Dm755 target/release/screen-bridge "$HOME/.local/bin/screen-bridge"
+install -Dm755 screen-viewer-share "$HOME/.local/bin/screen-viewer-share"
+desktop-file-install --dir="$HOME/.local/share/applications" --set-key=Exec \
+  --set-value="\"$HOME/.local/bin/screen-viewer-share\"" screen-viewer-share.desktop
 desktop-file-install --dir="$HOME/.local/share/applications" --set-key=Exec \
   --set-value="\"$HOME/.local/bin/screen-bridge\" mirror" screen-viewer-preview.desktop
 ```
@@ -82,7 +108,7 @@ If installed on your PATH, use `screen-bridge` directly. The probe reads capabil
 
 **Live test.** Run `screen-bridge capture` in a terminal and choose a non-sensitive test window. Move or scroll its content. Watch the source size, frame rate and bitrate in the terminal. The default test stops 30 seconds after the first encoded frame. Press Ctrl+C or use GNOME’s stop-sharing control to stop earlier. No grant is persisted. A screen lock, suspend signal or closed portal session terminates capture. Idle windows may deliver fewer frames. A missing first frame fails after six seconds.
 
-Use `--seconds 1` through `--seconds 300` for bounded runs. Test, capture and stream accept `--encoder auto`, `--encoder nvenc` or `--encoder vaapi`. Auto probes NVIDIA first, then Intel VA-API on this laptop. If neither works, the bridge exits before asking for a screen. A mid-session driver failure stops the run and requires a new selection.
+For a timed live share, add a positive duration such as `--seconds 3600`. Tests, capture diagnostics and synthetic previews accept 1 through 300 seconds. Test, capture and stream accept `--encoder auto`, `--encoder nvenc` or `--encoder vaapi`. Auto probes NVIDIA first, then Intel VA-API on this laptop. If neither works, the bridge exits before asking for a screen. A mid-session driver failure stops the run and requires a new selection.
 
 ## Pipeline and tests
 
@@ -122,3 +148,16 @@ Only with an authorised signed-in Codex account, run `/usr/bin/python3 tests/por
 ## Unknowns to resolve
 
 Record the GNOME portal backend, compositor and negotiated capabilities. Test whether multiple independent virtual sources can be created, including portrait rotation. Multiple selected windows, mirrored textures and a tiled desktop all have different behaviour. Label each honestly. Verify app launch, per-window focus, notifications and audio routing separately. Disable unsupported adapters. See [protocol](../shared/README.md) and [security](../docs/SECURITY.md).
+
+### Remote input checks
+
+After the debug build, set `BROWSER` to a Chromium executable and `TEST_BIND` to the test host’s default Wi-Fi or Ethernet private IPv4 address. The Linux launcher check uses port 8477 with the synthetic pattern. The control tests briefly bind an ephemeral port and use an isolated desktop, private D-Bus, synthetic PipeWire video and simulated input devices.
+
+```sh
+/usr/bin/python3 tests/launcher.py
+/usr/bin/python3 tests/portal.py control-denied
+/usr/bin/python3 tests/portal.py control-lock
+SOAK_SECONDS=315 /usr/bin/python3 tests/portal.py control
+```
+
+Omit `SOAK_SECONDS` for a quick run. The extended test checks video progression past five minutes and sends a final key. To check actual devices, pair with a Mac, use a blank editor, check all four edges of the shared screen, drag a selection, scroll, type, release focus while holding Shift, then stop from the PC.

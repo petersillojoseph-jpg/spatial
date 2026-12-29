@@ -4,6 +4,10 @@
 
 Use the [host test procedure](../bazzite-bridge/README.md) for Rust checks, synthetic encoder tests, isolated portal tests, single-viewer WebRTC checks and the consent-based GNOME check. The browser suite does not open the desktop picker.
 
+### Mac control checks
+
+Run the [remote input checks](../bazzite-bridge/README.md#remote-input-checks) on a trusted network. They cover permission denial, lock, view-only startup, focus, input delivery and release, plus an optional continuous playback test. Verify the Mac launcher and physical input separately on a Mac and GNOME desktop.
+
 ### Local 3D mirror checks
 
 Run the bridge’s isolated portal test with `--stream`. It exercises the launcher command with a synthetic PipeWire feed, checks motion in the WebGL canvas, toggles flat and 3D views, and checks release after disconnect and lock. A WebGL 2 browser is required for this test. For manual acceptance, open **Screen Viewer**, pair and choose a non-sensitive moving window. Verify orientation and small text, move and resize the display, switch presets, collapse and reopen, then revoke sharing. Test a whole monitor with the viewer on another display to avoid visual feedback.

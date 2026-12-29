@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Viewer — Share with Mac
+Keywords=Mirror;Desktop;Screen Viewer;Remote;Share;
+Comment=Pair one Mac to view and control this PC on a trusted local network
+Exec=screen-viewer-share
+Icon=video-display
+Terminal=true
+Categories=AudioVideo;Video;

@@ -52,6 +52,7 @@ impl Challenge {
 
 struct StateData {
     workspace: bool,
+    control: bool,
     pattern: bool,
     host: String,
     origin: String,
@@ -112,6 +113,14 @@ async fn page(State(state): State<Arc<StateData>>) -> impl IntoResponse {
             include_str!("viewer.html")
                 .replace("SOURCE_KIND", source)
                 .replace(
+                    "<!--CONTROL-->",
+                    if state.control {
+                        r#"<script defer src="control.js"></script>"#
+                    } else {
+                        ""
+                    },
+                )
+                .replace(
                     "<!--VOICE-->",
                     if state.workspace && !state.pattern {
                         r#"<script type="module" src="jarvis.js"></script>"#
@@ -169,7 +178,12 @@ fn open_viewer(url: String) {
     });
 }
 
-pub async fn accept(listener: TcpListener, pattern: bool, launch_viewer: bool) -> Result<Peer> {
+pub async fn accept(
+    listener: TcpListener,
+    pattern: bool,
+    control: bool,
+    launch_viewer: bool,
+) -> Result<Peer> {
     let addr = listener.local_addr()?;
     let local = addr.ip().is_loopback();
     let tls = if local {
@@ -193,6 +207,7 @@ pub async fn accept(listener: TcpListener, pattern: bool, launch_viewer: bool) -
     let workspace = local && launch_viewer;
     let state = StateData {
         workspace,
+        control,
         pattern,
         host,
         origin: origin.clone(),
@@ -204,6 +219,12 @@ pub async fn accept(listener: TcpListener, pattern: bool, launch_viewer: bool) -
         }),
     };
     let mut router = Router::new();
+    if control {
+        router = router.route(
+            "/control.js",
+            get(async || asset("text/javascript", include_str!("control.js"))),
+        );
+    }
     if workspace {
         router = router.route("/workspace/{*asset}", get(crate::workspace::serve));
     }
@@ -254,7 +275,15 @@ pub async fn accept(listener: TcpListener, pattern: bool, launch_viewer: bool) -
         done=serve=>{done?;bail!("Listener stopped")},
         result=timeout(Duration::from_secs(120),rx)=>result.context("Pairing expired")?.context("Too many incorrect codes")?,
     };
-    println!("Paired viewer {} · view only", peer.address.ip());
+    println!(
+        "Paired viewer {} · {}",
+        peer.address.ip(),
+        if control {
+            "requesting desktop control · check the viewer IP before granting access"
+        } else {
+            "view only"
+        }
+    );
     peer.ws.send(Message::Text("paired".into())).await?;
     Ok(peer)
 }
