@@ -17,6 +17,7 @@ enum Action {
     Move(f64, f64, bool),
     Confirm,
     Return(f64, f64),
+    Drag(f64, f64),
 }
 
 fn decode([op, b, c, d, e, f, g, h]: [u8; 8], width: i32, height: i32) -> Result<Action> {
@@ -27,14 +28,18 @@ fn decode([op, b, c, d, e, f, g, h]: [u8; 8], width: i32, height: i32) -> Result
             op == 1,
         )),
         2 if [b, c, d, e, f, g, h] == [0; 7] => Ok(Action::Confirm),
-        3 => {
+        3 | 4 => {
             let dx = i32::from_be_bytes([if b & 128 != 0 { 255 } else { 0 }, b, c, d]);
             let dy = i32::from_be_bytes([e, f, g, h]);
             ensure!(
                 dx.unsigned_abs() <= 16384 && dy.unsigned_abs() <= 16384,
                 "Invalid return distance"
             );
-            Ok(Action::Return(dx.into(), dy.into()))
+            Ok(if op == 3 {
+                Action::Return(dx.into(), dy.into())
+            } else {
+                Action::Drag(dx.into(), dy.into())
+            })
         }
         _ => bail!("Invalid desktop action"),
     }
@@ -137,6 +142,7 @@ pub async fn share(
             // shared display edge with their physical mouse.
             let mut enabled = reply.devices().contains(DeviceType::POINTER);
             if enabled {
+                println!("Transfer supported");
                 println!("Pinch supported");
                 println!("Virtual pointer ready");
             } else {
@@ -187,6 +193,55 @@ pub async fn share(
                                 println!("Pinch clicked");
                             }
                         }
+                        // A drag requires the same verified, single-use landing
+                        // as a pinch. No IPC operation leaves a button held.
+                        Action::Drag(dx, dy) => {
+                            if pending.is_some_and(|t| t.elapsed() < Duration::from_millis(500)) {
+                                desktop
+                                    .notify_pointer_button(
+                                        &session,
+                                        272,
+                                        KeyState::Pressed,
+                                        Default::default(),
+                                    )
+                                    .await?;
+                                // Pull away from the title bar before crossing the display boundary.
+                                let motion = async {
+                                    desktop
+                                        .notify_pointer_motion(
+                                            &session,
+                                            0.,
+                                            32.,
+                                            Default::default(),
+                                        )
+                                        .await?;
+                                    tokio::time::sleep(Duration::from_millis(32)).await;
+                                    for _ in 0..12 {
+                                        desktop
+                                            .notify_pointer_motion(
+                                                &session,
+                                                dx / 12.,
+                                                (dy - 32.) / 12.,
+                                                Default::default(),
+                                            )
+                                            .await?;
+                                        tokio::time::sleep(Duration::from_millis(10)).await;
+                                    }
+                                    Ok::<_, anyhow::Error>(())
+                                }
+                                .await;
+                                desktop
+                                    .notify_pointer_button(
+                                        &session,
+                                        272,
+                                        KeyState::Released,
+                                        Default::default(),
+                                    )
+                                    .await?;
+                                motion?;
+                                println!("Window dragged");
+                            }
+                        }
                         Action::Return(dx, dy) if entered => {
                             entered = false;
                             desktop
@@ -199,7 +254,9 @@ pub async fn share(
                 };
                 match tokio::time::timeout(Duration::from_secs(1), result).await {
                     Ok(Ok(())) => (),
-                    _ if frame[0] == 2 => bail!("Focus click failed. Closing the pointer grant."),
+                    _ if matches!(frame[0], 2 | 4) => {
+                        bail!("Pointer action failed. Closing the grant.")
+                    }
                     _ => {
                         enabled = false;
                         println!("Use desktop edge");
@@ -232,6 +289,10 @@ mod tests {
         assert!(decode([3, 0, 255, 255, 0, 0, 0, 4], 100, 100).is_err());
         assert!(decode([2, 0, 0, 1, 0, 0, 0, 0], 100, 100).is_err());
         assert!(decode([4; 8], 100, 100).is_err());
+        assert_eq!(
+            decode([4, 0, 1, 0, 0, 0, 0, 0], 100, 100).unwrap(),
+            Action::Drag(256., 0.)
+        );
     }
     #[test]
     fn bounded_handoff() {

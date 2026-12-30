@@ -167,9 +167,12 @@ function interactive() {
     // Only the local desktop parent can supply a video. Keep the live
     // element outside snapshots and restore the user's sample layout on stop.
     let saved
+    let count = 1
     r.room.setDesktop = (video) => {
       if (!!video === !!saved) return
       canvas.onpointercancel()
+      if (!video) for (let i = 1; i < count; i++) r.setVideo(null, i)
+      count = 1
       r.setVideo(video)
       r.room.mirroring = !!video
       if (video) {
@@ -204,9 +207,47 @@ function interactive() {
         sync()
       }
     }
-    r.room.shiftDesktop = (dx, dy) => {
+    // Keep the source order independent of scene selection and the saved demo.
+    r.room.setScreens = (videos, left = false) => {
+      if (!saved || !videos.length || videos.length > 4) return
+      canvas.onpointercancel()
+      for (let i = 0; i < Math.max(count, videos.length); i++) r.setVideo(videos[i] || null, i)
+      count = videos.length
+      centerDisplay()
+      if (left && count === 2) s.displays.reverse()
+    }
+    r.room.layoutScreens = () => {
+      const primary = s.displays[0]
+      const tall = canvas.clientWidth < canvas.clientHeight * 1.15
+      const columns = count === 1 || (tall && count === 2) ? 1 : 2
+      const rows = Math.ceil(count / columns)
+      s.displays = Array.from({ length: count }, (_, i) => {
+        if (count === 1) return primary
+        const w = rows > 1 ? (tall && columns > 1 ? 0.56 : 0.81) : 0.91
+        const col = (i % columns) - (columns - 1) / 2
+        const row = Math.floor(i / columns) - (rows - 1) / 2
+        return {
+          ...primary,
+          w,
+          h: (w * 9) / 16,
+          x: col * (w + 0.05),
+          y: 1.26 - row * ((w * 9) / 16 + 0.045),
+          ry: -col * 0.39,
+          bend: 0.027,
+        }
+      })
+      s.beforeMax = null
+    }
+    r.room.focusScreen = (index) => {
+      if (!saved || !s.displays[index]) return
+      s.active = index
+      s.sel = false
+      s.displays[index].min = false
+    }
+    r.room.shiftDesktop = (dx, dy, index = 0) => {
       if (!saved || drag || film || !canvas.clientHeight) return
-      const item = s.displays[0]
+      const item = s.displays[index]
+      if (!item) return
       const scale = (2 * Math.tan((s.cam[2] * Math.PI) / 360) * (s.cam[5] - item.z)) / canvas.clientHeight
       item.x = clamp(item.x + dx * scale, -1.65, 1.65)
       item.y = clamp(item.y - dy * scale, 0.79, 2.1)
@@ -330,6 +371,11 @@ function interactive() {
     toastAt = runtime + 1.64
   }
   function doIt(id, f = 0.5) {
+    if (embedded && r.room.mirroring) {
+      if (id === 'add') return r.room.onAddScreen?.()
+      if (id === 'close') return r.room.onCloseScreen?.(s.active)
+      if (/^(preset:|recall|leave|macro:)/.test(id)) return
+    }
     enable()
     explore()
     if (s.leave && id !== 'recall') {
@@ -773,6 +819,7 @@ function interactive() {
       min: false,
     })
     s.cam = [0.067, 0, 51, 0, 0, 0.12]
+    if (embedded && r.room.mirroring) r.room.layoutScreens()
     s.reveal = 1
     sync()
   }

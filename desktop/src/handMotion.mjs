@@ -67,8 +67,8 @@ export class HandMotion {
   }
 }
 
-// Consume confirmed pinch edges, never frame counts. Two taps must belong to
-// the same live display and mode. A hold or a drag cannot complete a pair.
+// The middle pose must be a confirmed open palm. Opening a hand
+// shifts its fingertip, so match the live surface, not a pixel radius.
 export class ScreenPinch {
   reset() {
     this.first = this.down = null
@@ -76,20 +76,23 @@ export class ScreenPinch {
 
   start(x, y, time, target) {
     const first = this.first
-    this.first = null
-    const paired =
-      first &&
-      first.target === target &&
-      time - first.up >= 50 &&
-      time - first.up <= 500 &&
-      Math.hypot(x - first.x, y - first.y) <= 75
+    this.reset()
+    const paired = first?.open && first.target === target && time > first.up && time - first.up <= 1800
     this.down = { x, y, time, target, paired, dragging: false }
+    return !!paired
+  }
+
+  pose(kind, time) {
+    if (!this.first) return false
+    if (time - this.first.up > 1800 || kind === 'Fist') this.reset()
+    else if (kind === 'Open palm') this.first.open = true
+    return !!this.first
   }
 
   move(x, y) {
     const p = this.down
-    if (!p) return
-    if (!p.dragging && Math.hypot(x - p.x, y - p.y) > 30) {
+    if (!p || p.paired) return
+    if (!p.dragging && Math.hypot(x - p.x, y - p.y) > 38) {
       p.dragging = true
       p.x = x
       p.y = y
@@ -105,9 +108,9 @@ export class ScreenPinch {
   release(time, target) {
     const p = this.down
     this.reset()
-    if (!p || p.dragging || p.target !== target || time - p.time < 55 || time - p.time > 400) return false
-    if (p.paired) return true
-    this.first = { ...p, up: time }
-    return false
+    if (!p || p.paired || p.dragging || p.target !== target || time - p.time < 55 || time - p.time > 950)
+      return false
+    this.first = { target, up: time, open: false }
+    return true
   }
 }

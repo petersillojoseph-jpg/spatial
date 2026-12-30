@@ -64,44 +64,37 @@ test('lost tracking clears position, gesture and dwell on reacquisition', async 
   assert.equal(m.seen - m.since, 0)
 })
 
-test('two short screen pinches toggle once and a second pair releases', async () => {
+test('pinch, confirmed palm and pinch on the same live screen triggers at the second pinch', async () => {
   const { ScreenPinch } = await import('../src/handMotion.mjs')
   const p = new ScreenPinch()
-  const tap = (time, x = 100, mode = 'desktop') => {
-    p.start(x, 80, time, mode)
-    assert.equal(p.move(x + 5, 85), undefined)
-    return p.release(time + 110, mode)
-  }
-  assert.equal(tap(0), false)
-  assert.equal(tap(240, 108), true)
-  assert.equal(tap(480), false)
-  assert.equal(tap(700), true)
-  assert.equal(tap(1000), false)
-  assert.equal(tap(1800), false)
-  assert.equal(tap(2000, 200), false)
-  assert.equal(tap(2200, 200, 'flat'), false)
-  p.reset()
-  assert.equal(tap(2400, 200, 'flat'), false)
+  p.start(120, 90, 0, 'screen-1')
+  assert.ok(p.release(300, 'screen-1'))
+  assert.ok(p.pose('Point', 380))
+  assert.ok(p.pose('Open palm', 760))
+  assert.ok(p.pose('Point', 850))
+  assert.ok(p.start(260, 110, 1450, 'screen-1'))
+  assert.equal(p.move(460, 310), undefined)
+  assert.equal(p.release(1650, 'screen-1'), false)
+  assert.equal(p.start(260, 110, 1850, 'screen-1'), false)
 })
 
-test('a drag, a hold, a mode change or loss of tracking breaks a pair', async () => {
+test('no focus click for ordinary double taps, other screens, timeout, fist or tracking loss', async () => {
   const { ScreenPinch } = await import('../src/handMotion.mjs')
-  const p = new ScreenPinch()
-  p.start(150, 100, 0, 'a')
-  assert.equal(p.release(105, 'a'), false)
-  p.start(150, 100, 230, 'a')
-  p.move(200, 100)
-  assert.deepEqual(p.move(210, 95), [10, -5])
-  assert.equal(p.release(370, 'a'), false)
-  p.start(150, 100, 500, 'a')
-  assert.equal(p.release(605, 'a'), false)
-  p.start(150, 100, 730, 'a')
-  assert.equal(p.release(1200, 'a'), false)
-  p.start(150, 100, 1320, 'a')
-  assert.equal(p.release(1430, 'a'), false)
-  p.start(150, 100, 1560, 'a')
-  assert.equal(p.release(1670, 'b'), false)
-  p.start(150, 100, 1800, 'a')
-  p.reset()
-  assert.equal(p.release(1910, 'a'), false)
+  for (const reason of ['tap', 'different', 'timeout', 'fist', 'lost', 'drag', 'long']) {
+    const p = new ScreenPinch()
+    p.start(120, 90, 0, 'one')
+    if (reason === 'drag') {
+      p.move(210, 90)
+      assert.deepEqual(p.move(220, 95), [10, 5])
+    }
+    p.release(reason === 'long' ? 1000 : 220, 'one')
+    p.pose(reason === 'tap' ? 'Point' : 'Open palm', 1120)
+    if (reason === 'lost') p.reset()
+    if (reason === 'fist') p.pose('Fist', 1200)
+    assert.equal(
+      p.start(120, 90, reason === 'timeout' ? 2300 : 1400, reason === 'different' ? 'two' : 'one'),
+      false,
+      reason,
+    )
+  }
 })

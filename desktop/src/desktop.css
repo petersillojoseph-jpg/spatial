@@ -1546,3 +1546,53 @@ nav:has(> [data-renderer='blood']) i {
   .roomBar {padding:2px;max-width:calc(100vw - 12px);flex-wrap:wrap}
   .roomBar button {padding:6px 5px}
 }
+
+.roomBar {
+  max-width: calc(100vw - 40px);
+  flex-wrap: wrap;
+}
+.roomHelp button {display: flex}
+.pinchCue {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(var(--dock) + 6px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: #071c30ed;
+  border: 1px solid #90ebff8c;
+  box-shadow: 0 0 18px #318cde45;
+  border-radius: 24px;
+  padding: 8px 18px;
+  color: #b7f4ff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pullCue { bottom: auto; }
+.pullTip { pointer-events: none; }
+
+.screenLabels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.screenLabels span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, calc(-100% - 5px));
+  padding: 3px 9px;
+  border: 1px solid #83caff77;
+  border-radius: 7px;
+  background: #061426e6;
+  font-size: 11px;
+  color: #d7ebff;
+  font-variant-numeric: tabular-nums;
+}
+.screenLabels [data-active="true"] {
+  background: #093841;
+  color: #adfff4;
+  border-color: #84fff4;
+  box-shadow: 0 0 12px #45ecdd52;
+}

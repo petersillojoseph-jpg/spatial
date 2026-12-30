@@ -25,7 +25,10 @@ function setup(extend = false) {
     },
     screen: {
       getAllDisplays: () =>
-        ui.added ? [{ id: 1 }, { id: 2, bounds: { x: 1920, y: 0, width: 1920, height: 1080 } }] : [{ id: 1 }],
+        ui.displays ??
+        (ui.added
+          ? [{ id: 1 }, { id: 2, bounds: { x: 1920, y: 0, width: 1920, height: 1080 } }]
+          : [{ id: 1 }]),
       getDisplayMatching: () => ({ id: 1 }),
       getCursorScreenPoint: () => ui.cursor,
       getDisplayNearestPoint: (p) => ({ id: p.x >= 1920 ? 2 : 1 }),
@@ -216,4 +219,34 @@ test('no pinch click on an unverified display or after stopping the share', asyn
     ui.mirrorStop(id)
     proc.emit('exit')
   }
+})
+
+test('up to four distinct grants, one pending picker, independent removal and root shutdown', async () => {
+  const { ui, children, sockets, shutdown } = setup(true)
+  const root = randomUUID()
+  ui.displays = [{ id: 1 }]
+  for (let i = 0; i < 4; i++) {
+    const id = i ? randomUUID() : root
+    const pending = ui.mirrorStart(id, offer, true, i ? root : null)
+    assert.throws(() => ui.mirrorStart(randomUUID(), offer, true, root))
+    const proc = children[i]
+    proc.stdout.write('Viewer http://127.0.0.1:8765/\nPairing code 01234567 · expires in 120s\n')
+    const ws = sockets[i]
+    ws.onopen()
+    ws.onmessage({ data: 'paired' })
+    ws.onmessage({ data: answer })
+    await pending
+    proc.stdout.write('Pinch supported\nVirtual pointer ready\n')
+    ui.displays.push({ id: i + 2, bounds: { x: 1920 * (i + 1), y: 0, width: 1920, height: 1080 } })
+    assert.equal(ui.mirrorLive(id), true)
+    assert.throws(() => ui.mirrorStart(randomUUID(), offer, false, root))
+  }
+  assert.throws(() => ui.mirrorStart(randomUUID(), offer, true, root))
+  assert.equal(await ui.mirrorTransfer(root, root, 0.5, 0.5), false)
+  assert.equal(await ui.mirrorTransfer(root, randomUUID(), 0.5, 0.5), false)
+  children[1].emit('exit')
+  assert.equal(children[0].signalCode, undefined)
+  assert.equal(children[2].signalCode, undefined)
+  shutdown()
+  for (const proc of children) assert.equal(proc.signalCode, 'SIGINT')
 })

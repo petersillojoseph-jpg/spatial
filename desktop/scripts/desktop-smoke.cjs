@@ -50,7 +50,7 @@ if (process.env.TEST_VOICE) {
   app.commandLine.appendSwitch('use-file-for-fake-audio-capture', speech + '%noloop')
 }
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-const timeout = setTimeout(() => app.exit(1), 90000)
+const timeout = setTimeout(() => app.exit(1), process.env.TEST_MIRROR ? 125000 : 90000)
 app.on('browser-window-created', (_, w) => {
   if (process.env.TEST_MIRROR === '--jarvis-extend') {
     // Serve deterministic camera landmarks only on the private portal fixture.
@@ -69,6 +69,7 @@ app.on('browser-window-created', (_, w) => {
             p[0].y=.85
             p[9].y=.6
             p[8].y=.5
+            if (window.palm) for(const i of [12,16,20]) p[i].y=.48
             p[4]={x:window.pinching ? .5 : .7,y:.5}
             for (const item of p) item.x -= window.handShift || 0
             return {landmarks:[p]}
@@ -343,9 +344,7 @@ app.on('browser-window-created', (_, w) => {
           const extend = process.env.TEST_MIRROR === '--jarvis-extend'
           // Offscreen windows never acquire OS focus. Mock it only inside the private fixture.
           const { screen } = require('electron')
-          let added = false,
-            cursor,
-            focused = true
+          let focused = true
           if (extend) {
             wc.isFocused = () => focused
             w.isVisible = () => true
@@ -354,11 +353,20 @@ app.on('browser-window-created', (_, w) => {
             }
             wc.focus = () => {}
             const monitor = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }
+            const file = path.join(process.env.XDG_RUNTIME_DIR, 'layout.json')
+            const layout = () =>
+              fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [0, 500, 400]
             screen.getAllDisplays = () =>
-              added ? [monitor, { id: 2, bounds: { ...monitor.bounds, x: 1920 } }] : [monitor]
+              Array.from({ length: layout()[0] + 1 }, (_, i) => ({
+                id: i + 1,
+                bounds: { ...monitor.bounds, x: i * 1920 },
+              }))
             screen.getDisplayMatching = () => monitor
-            screen.getDisplayNearestPoint = (pos) => ({ id: pos.x >= 1920 ? 2 : 1 })
-            screen.getCursorScreenPoint = () => cursor
+            screen.getDisplayNearestPoint = (pos) => ({ id: Math.floor(pos.x / 1920) + 1 })
+            screen.getCursorScreenPoint = () => {
+              const [, x, y] = layout()
+              return { x, y }
+            }
           }
           const enter = async (x = width >> 1, y = height >> 1) => {
             for (const type of ['mouseDown', 'mouseUp'])
@@ -392,8 +400,6 @@ app.on('browser-window-created', (_, w) => {
             await delay(200)
             await enter()
             await roomClick('Resume control')
-            added = true
-            cursor = { x: 1920 + Math.round(uv[0] * 1920), y: Math.round(uv[1] * 1080) }
             await click('Enable hand tracking')
             const waitForPinch = async (expr) => {
               for (let t = 0; t < 45; t++) {
@@ -407,33 +413,28 @@ app.on('browser-window-created', (_, w) => {
                   (await js("document.querySelector('.gesture,.warning,.shareNotice')?.innerText")),
               )
             }
-            const tap = async () => {
-              for (const value of [true, false]) {
-                await js('window.pinching=' + value)
-                await waitForPinch(
-                  "document.querySelector('.gesture')?.innerText.endsWith('" +
-                    (value ? 'Pinch' : 'Point') +
-                    "')",
-                )
-                await delay(65)
-              }
+            const pose = async (kind) => {
+              await js('window.pinching=' + (kind === 'Pinch') + ';window.palm=' + (kind === 'Open palm'))
+              await waitForPinch("document.querySelector('.gesture')?.innerText.endsWith('" + kind + "')")
+              await delay(100)
             }
-            await waitForPinch("document.querySelector('.gesture')?.innerText.endsWith('Point')")
-            await tap()
+            const sequence = async () => {
+              await pose('Pinch')
+              await pose('Open palm')
+              await pose('Pinch')
+              await pose('Point')
+            }
+            await pose('Point')
+            await pose('Pinch')
+            await pose('Point')
+            await pose('Pinch')
+            await pose('Point')
             assert.ok(await js("!document.querySelector('.releaseDesktop')"))
-            await tap()
+            await sequence()
             await waitForPinch("document.querySelector('.releaseDesktop')?.innerText.includes('In control')")
             focused = false
             await shot('pinchControl')
-            const focus = w.focus
-            w.focus = () => {
-              focus()
-              setTimeout(() => {
-                cursor = { x: 500, y: 400 }
-              }, 50)
-            }
-            await tap()
-            await tap()
+            await sequence()
             await waitForPinch("!document.querySelector('.releaseDesktop')")
             assert.ok(focused && (await js('testRoom.mirroring')))
             await js('window.pinching=true')
@@ -448,8 +449,48 @@ app.on('browser-window-created', (_, w) => {
             const moved = await js('testRoom.desktopPoint(innerWidth/2,innerHeight/2)')
             assert.ok(moved[0] < uv[0] - 0.02, 'Pinch drag did not reposition the live screen')
             assert.ok(await js("!document.querySelector('.releaseDesktop')"))
-            await click('Disable hand tracking')
             await roomClick('Recenter')
+            await js('window.handShift=0')
+            await delay(1000)
+            const pull = (type, x) =>
+              wc.sendInputEvent({
+                type,
+                button: 'left',
+                x,
+                y: height >> 1,
+                clickCount: 1,
+                modifiers: type === 'mouseMove' ? ['leftButtonDown'] : [],
+              })
+            pull('mouseDown', width >> 1)
+            pull('mouseMove', width - 36)
+            await delay(200)
+            pull('mouseUp', width - 36)
+            const second = 'testRoom.desktopHit(innerWidth*0.75,innerHeight/2)?.index===1'
+            for (let i = 0; i < 160 && !(await js(second)); i++) await delay(90)
+            assert.ok(await js(second), await js("document.querySelector('.shareNotice')?.innerText"))
+            await delay(1100)
+            await shot('multiScreen')
+            assert.equal(await js("document.querySelectorAll('.screenLabels span:not([hidden])').length"), 2)
+            for (const [offset, index] of [
+              [0.19, 2],
+              [-0.19, 1],
+            ]) {
+              await js('window.handShift=' + offset)
+              await delay(360)
+              await sequence()
+              await waitForPinch(
+                "document.querySelector('.releaseDesktop')?.innerText.includes('In control · " + index + "')",
+              )
+              if (index === 2) await shot('multiControl')
+              focused = false
+            }
+            await sequence()
+            await waitForPinch("!document.querySelector('.releaseDesktop')")
+            await click('Disable hand tracking')
+            await roomClick('Room controls')
+            await roomClick('Remove screen 2')
+            await roomClick('Room controls')
+            await delay(900)
           }
           await roomClick('Flat')
           await shot('desktopFlat')

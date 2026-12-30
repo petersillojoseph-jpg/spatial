@@ -11,6 +11,8 @@ const actions = [
   'mirrorStart',
   'mirrorStop',
   'mirrorPoint',
+  'mirrorLive',
+  'mirrorTransfer',
   'mirrorReturn',
   'connect',
   'voice',

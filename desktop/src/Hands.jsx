@@ -86,10 +86,19 @@ export default function Hands({ controller: c, grab }) {
           }
         }
         if (held && stable) grab.current?.move(x, y)
-        if (kind === 'Point' && dwell > 160) blocked = false
+        const waiting = grab.current?.pose?.(motion.confirmed ? kind : null, now)
+        if (kind === 'Point' && dwell > 160 && !waiting) blocked = false
         const c = current.current
         if (stable && !triggered && dwell > 420) {
-          if (kind === 'Open palm' && !blocked && !c.active && c.connected && !c.pending && !c.work) {
+          if (
+            kind === 'Open palm' &&
+            !waiting &&
+            !blocked &&
+            !c.active &&
+            c.connected &&
+            !c.pending &&
+            !c.work
+          ) {
             triggered = true
             c.start()
           }

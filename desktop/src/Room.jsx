@@ -8,6 +8,7 @@ import { useMirror } from './useMirror'
 // permissions and the one Codex voice session stay in the parent window.
 export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom }) {
   const frame = useRef()
+  const labels = useRef()
   const [folded, fold] = useState(false)
   const [guide, help] = useState(false)
   const [light, setLight] = useState(85)
@@ -17,18 +18,36 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
   const live = share.status === 'Live'
   const controls = !focus && !c.panel
   const [arrange, setArrange] = useState(false)
+  const [pullMode, setPullMode] = useState(false)
+  const [drop, setDrop] = useState(null)
+  const [cue, setCue] = useState('')
   const [hint, setHint] = useState(false)
   const interactive = live && share.extended
   function start(extended) {
     help(false)
     room.closeWorlds()
     setArrange(false)
+    setPullMode(false)
     setHint(extended)
     share.start(extended)
   }
   const current = useRef()
+  useEffect(() => {
+    if (!room) return
+    room.controlled = share.controlled
+    room.tagScreen = (index, p) => {
+      const label = labels.current?.children[index]
+      if (!label) return
+      label.hidden = !p
+      if (p) label.style.translate = p[0] * 100 + 'vw ' + p[1] * 100 + 'vh'
+    }
+    return () => {
+      room.tagScreen = null
+      room.controlled = -1
+    }
+  }, [room, share.controlled])
   function point({ clientX, clientY }) {
-    if (!share.flat) return room.desktopPoint(clientX, clientY)
+    if (!share.flat) return room.desktopHit(clientX, clientY)
     const target = share.video.current
     const { left, top, width, height } = target.getBoundingClientRect()
     const scale = Math.min(width / target.videoWidth, height / target.videoHeight)
@@ -36,45 +55,94 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
       0.5 + (clientX - left - width / 2) / (target.videoWidth * scale),
       0.5 + (clientY - top - height / 2) / (target.videoHeight * scale),
     ]
-    if (uv.every((v) => v >= 0 && v <= 1)) return uv
+    if (uv.every((v) => v >= 0 && v <= 1)) return { index: 0, uv }
   }
   const screenMode =
-    interactive && controls && !guide && !share.edgeOnly && (share.flat || !folded)
-      ? [share.sessionId, share.flat, arrange, share.control].join('/')
+    interactive && controls && !guide && !share.adding && !share.edgeOnly && (share.flat || !folded)
+      ? [...share.ids, share.flat, arrange, pullMode, share.control, share.controlled].join('/')
       : null
-  current.current = { c, leaveRoom, share, screenMode, point, arrange }
+  function dragApp(hit, x, y, finish = false) {
+    const dest = room.desktopHit(x, y)?.index
+    const clear =
+      document.elementFromPoint(x, y) === frame.current &&
+      frame.current.contentDocument.elementFromPoint(x, y)?.id === 'view' &&
+      !room.over(x, y)
+    const valid = clear && dest !== hit.index
+    if (finish) {
+      setDrop(null)
+      if (valid) share.pull(hit, x < innerWidth / 2, dest)
+    } else
+      setDrop({
+        x,
+        y,
+        text: !valid
+          ? 'Drag beyond this screen'
+          : dest != null
+            ? 'Move to screen ' + (dest + 1)
+            : 'Release for a new screen',
+      })
+  }
+  current.current = { c, leaveRoom, share, screenMode, point, arrange, pullMode, dragApp }
+  useEffect(() => {
+    if (!room) return
+    room.onAddScreen = () => {
+      if (interactive && !share.control) share.start(true)
+    }
+    room.onCloseScreen = (index) => {
+      if (index > 0) share.close(index)
+    }
+    return () => {
+      room.onAddScreen = room.onCloseScreen = null
+    }
+  }, [room, interactive, share])
+  useEffect(() => {
+    setDrop(null)
+    setCue('')
+  }, [screenMode])
   useEffect(() => {
     if (!screenMode || share.control || (!share.flat && arrange)) return
     const target = share.flat ? share.video.current : frame.current.contentDocument.querySelector('#view')
-    // Consume just the entry click. Never warp during a drag or while a
-    // physical button is down. Right drag and modifiers still arrange the room.
+    // A click enters the desktop. A drag across the screen edge requests a
+    // window move only after release. Modifiers still arrange the room.
     let down
     function press(e) {
       if (e.buttons !== 1 || e.button || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || !point(e)) return
       e.preventDefault()
       e.stopImmediatePropagation()
       target.setPointerCapture(e.pointerId)
-      down = e
+      down = { x: e.clientX, y: e.clientY, pointerId: e.pointerId, hit: point(e) }
+    }
+    function move(e) {
+      if (down?.pointerId !== e.pointerId || share.flat) return
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16) return
+      down.dragging = true
+      setHint(false)
+      current.current.dragApp(down.hit, e.clientX, e.clientY)
     }
     function release(e) {
       if (down?.pointerId !== e.pointerId) return
       const start = down
       down = null
       e.stopImmediatePropagation()
-      if (e.buttons || Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6) return
-      const uv = point(e)
-      if (!uv) return
-      current.current.share.enter(...uv)
+      if (e.buttons) return setDrop(null)
+      if (start.dragging) return current.current.dragApp(start.hit, e.clientX, e.clientY, true)
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return
+      const hit = point(e)
+      if (!hit || hit.index !== start.hit.index) return
+      current.current.share.enter(hit)
       setHint(false)
     }
     const cancel = () => {
+      setDrop(null)
       down = null
     }
     target.addEventListener('pointerdown', press, true)
+    target.addEventListener('pointermove', move, true)
     target.addEventListener('pointerup', release, true)
     target.addEventListener('lostpointercapture', cancel)
     return () => {
       target.removeEventListener('pointerdown', press, true)
+      target.removeEventListener('pointermove', move, true)
       target.removeEventListener('pointerup', release, true)
       target.removeEventListener('lostpointercapture', cancel)
     }
@@ -101,33 +169,57 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
       if (win.document.elementFromPoint(clientX, clientY)?.id !== 'view') return
       return point({ clientX, clientY })
     }
+    const targetKey = (hit) => current.current.screenMode + ':' + hit.index
+    function resetPinches() {
+      if (pinch.first || pinch.down) {
+        pinch.reset()
+        setCue('')
+        setDrop(null)
+      }
+    }
     const controller = {
       start(x, y, time) {
-        if (surface(x, y)) {
-          pinch.start(x, y, time, current.current.screenMode)
+        const hit = surface(x, y)
+        if (hit) {
+          const { share, arrange } = current.current
+          const paired = pinch.start(x, y, time, targetKey(hit))
+          pinch.down.hit = hit
+          setHint(false)
+          setCue('')
+          if (paired && (!arrange || share.flat)) share.toggleControl(hit)
           return true
         }
-        pinch.reset()
+        resetPinches()
         return document.elementFromPoint(x, y) === frame.current && room.hold(...position(x, y))
       },
       move(x, y) {
         if (!pinch.down) return room.move(...position(x, y))
-        const { share, screenMode } = current.current
+        const { share, pullMode, dragApp } = current.current
+        const { target, hit } = pinch.down
+        if (targetKey(hit) !== target) return resetPinches()
         const delta = pinch.move(x, y)
-        if (delta && screenMode === pinch.down.target && !share.flat && !share.control)
-          room.shiftDesktop(...delta)
+        if (!delta || share.flat || share.control) return
+        if (pullMode) dragApp(hit, x, y)
+        else room.shiftDesktop(...delta, hit.index)
       },
       end(cancel, time) {
         if (!pinch.down) return room.release(cancel)
-        const { share, screenMode, arrange } = current.current
-        const uv = !cancel && surface(pinch.down.x, pinch.down.y)
-        if (!uv || (!share.flat && arrange)) return pinch.reset()
-        if (pinch.release(time, screenMode)) {
-          setHint(false)
-          share.toggleControl(uv)
+        const { share, arrange, pullMode, dragApp } = current.current
+        const { dragging, x, y, hit, target } = pinch.down
+        if (cancel || targetKey(hit) !== target || (!share.flat && arrange)) return resetPinches()
+        if (dragging && pullMode && !share.control && !share.flat) {
+          dragApp(hit, x, y, true)
+          setPullMode(false)
         }
+        if (pinch.release(time, target)) setCue('Open palm')
       },
-      resetPinches: () => pinch.reset(),
+      pose(kind, time) {
+        if (!pinch.first) return false
+        const waiting = pinch.pose(kind, time)
+        setCue(!waiting ? '' : pinch.first.open ? 'Pinch again' : 'Open palm')
+        return waiting
+      },
+      resetPinches,
     }
     grab.current = controller
     room.options.energy = () => current.current.c.levels.current.energy
@@ -184,6 +276,28 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
   }, [])
   return (
     <>
+      {share.ids.length > 1 && !share.flat && !folded && controls && (
+        <div className="screenLabels" ref={labels}>
+          {share.ids.map((id, i) => (
+            <span key={id} hidden data-active={share.controlled === i}>
+              {share.controlled === i ? 'In control' : 'Screen'} {i + 1}
+            </span>
+          ))}
+        </div>
+      )}
+      {cue && screenMode && (
+        <div className="pinchCue" role="status">
+          {cue}
+        </div>
+      )}
+      {drop && (
+        <div
+          className="pinchCue pullCue"
+          style={{ left: Math.max(110, Math.min(innerWidth - 110, drop.x)), top: Math.max(60, drop.y - 48) }}
+        >
+          {drop.text}
+        </div>
+      )}
       <video
         ref={share.video}
         hidden={!share.flat}
@@ -228,18 +342,59 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
             <button
               className="releaseDesktop"
               onClick={() => share.toggleControl()}
-              title="Double-pinch the screen again to return to JARVIS"
+              title="Pinch, open your palm and pinch again to return"
             >
               <MousePointer2 size={15} />
-              {share.control === 'manual' ? 'Click an app · Release' : 'In control · Release'}
+              {share.control === 'manual'
+                ? 'Click an app · Release'
+                : 'In control · ' + (share.controlled + 1) + ' · Release'}
             </button>
           )}
-          {interactive && controls && !share.control && !share.flat && !share.edgeOnly && (
+          {interactive && controls && !share.control && !share.flat && !folded && (
+            <>
+              {share.adding ? (
+                <button className="shareStop" onClick={share.cancelAdd}>
+                  Cancel new screen
+                </button>
+              ) : (
+                <>
+                  {share.ids.length < 4 && (
+                    <button
+                      title="Add a virtual display"
+                      className="shareStart"
+                      onClick={() => {
+                        setHint(false)
+                        share.start(true)
+                      }}
+                    >
+                      + Screen
+                    </button>
+                  )}
+                  {c.hand && (
+                    <button
+                      className="entryMode"
+                      aria-pressed={pullMode}
+                      title="Pinch an app title bar and pull it off the screen"
+                      onClick={() => {
+                        setPullMode(!pullMode)
+                        setArrange(false)
+                        setHint(false)
+                      }}
+                    >
+                      Pull app
+                    </button>
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {interactive && controls && !share.adding && !share.control && !share.flat && !share.edgeOnly && (
             <button
               className="entryMode"
               aria-pressed={arrange}
               onClick={() => {
                 setArrange(!arrange)
+                setPullMode(false)
                 setHint(false)
               }}
               title={arrange ? 'Click the screen to enter the desktop' : 'Drag to reposition the monitor'}
@@ -247,7 +402,7 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
               {arrange ? 'Resume control' : 'Arrange'}
             </button>
           )}
-          {live && controls && (
+          {live && controls && !share.adding && !share.control && (
             <button
               onClick={() => {
                 help(false)
@@ -313,11 +468,19 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
                           ? 'Click the display to move your cursor there, then click an app to type. Move back across the shared edge to return. Choose Arrange to drag the monitor.'
                           : 'Control desktop adds a temporary GNOME display. View only mirrors one existing window or monitor. Stop sharing to switch modes.'}
                     </p>
+                    {interactive &&
+                      share.ids.length > 1 &&
+                      share.ids.slice(1).map((id, i) => (
+                        <button key={id} onClick={() => share.close(i + 1)}>
+                          Remove screen {i + 2}
+                        </button>
+                      ))}
                     {interactive && !share.edgeOnly && (
                       <p>
-                        With hand tracking on, pinch and drag to move the screen. Double-pinch a safe spot in
-                        an app to click it once and take control. Double-pinch the screen again to return to
-                        JARVIS.
+                        Pinch, show your open palm, then pinch the same screen to click once. Repeat to return
+                        or target another screen to switch. Drag an app by its title bar into empty space for
+                        a new screen. For hands, choose Pull app first. Otherwise a held pinch moves the
+                        screen itself.
                       </p>
                     )}
                     <p>
@@ -362,7 +525,17 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
                 )}
               </>
             ))}
-          {controls && share.problem && (
+          {controls && share.adding && (
+            <div className="shareNotice" role="status">
+              Choose Virtual Monitor in GNOME for the new screen.
+            </div>
+          )}
+          {controls && pullMode && !guide && !share.adding && !share.control && !share.flat && (
+            <div className="shareNotice pullTip" role="status">
+              Pinch the app’s title bar and drag it beyond the screen.
+            </div>
+          )}
+          {controls && !guide && share.problem && (
             <div className="shareNotice" role="status">
               {share.problem}
               <button aria-label="Dismiss sharing message" onClick={share.dismiss}>
@@ -377,14 +550,14 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
                 : 'Choose a window or another monitor in GNOME to avoid mirroring JARVIS itself.'}
             </div>
           )}
-          {interactive && controls && !guide && hint && (
+          {interactive && controls && !guide && !share.problem && !share.adding && hint && (
             <div className="shareNotice" role="status">
               <span>
                 {share.edgeOnly
                   ? 'Move your mouse across the shared display edge to enter.'
                   : c.hand
-                    ? 'Double-pinch an app to click once and take control. Double-pinch again to release. Pinch and drag to move the screen.'
-                    : 'Click the screen to enter, then click an app to type.'}{' '}
+                    ? 'Pinch, open your palm, then pinch the app to click once. Repeat to release. Drag a title bar out to float an app.'
+                    : 'Click to enter. Drag an app’s title bar off the screen to float it separately.'}{' '}
                 Move back across the shared edge to return. Use Alt + Tab to focus another app, then Super +
                 Shift + → or ← to move it here.
               </span>

@@ -1,61 +1,122 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { api } from './useCall'
 
-// No microphone, data channel, remote input or outgoing tracks. This peer is
-// independent of Codex voice and is released even when the picker is cancelled.
+// Keep only a small, in-memory sample of the title bar during a pull.
+// The picker can take seconds. Never replay a drag on visibly changed content.
+function titleSample(video, [x, y]) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 32
+  canvas.height = 8
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(video, x * video.videoWidth - 96, y * video.videoHeight - 14, 192, 28, 0, 0, 32, 8)
+  return ctx.getImageData(0, 0, 32, 8).data
+}
+
 export function useMirror(room, onLive) {
-  const active = useRef(null)
+  const active = useRef([])
   const video = useRef(null)
-  const [status, setStatus] = useState('')
+  const busy = useRef(false)
+  const [sessions, publishList] = useState([])
   const [problem, setProblem] = useState('')
-  const [extended, extend] = useState(false)
-  const [edgeOnly, setEdgeOnly] = useState(false)
-  const [control, setControl] = useState('')
+  const [control, setControl] = useState(null)
   const [flat, setFlat] = useState(false)
+  const publish = () => publishList([...active.current])
+  const players = () => active.current.filter((s) => s.live).map((s) => s.video)
+  const root = sessions[0]
+  const pending = sessions.find((s) => !s.live)
+  const status = !root
+    ? ''
+    : root.live
+      ? 'Live'
+      : !root.waiting
+        ? 'Connecting'
+        : root.interactive
+          ? 'Virtual monitor'
+          : 'Choose a source'
 
   function end(session, reason = '') {
-    if (!session || session !== active.current) return
-    active.current = null
-    clearTimeout(session.timeout)
-    api.mirrorStop(session.id).catch(() => {})
-    session.pc?.close()
-    session.track?.stop()
-    session.video.onplaying = null
-    session.video.srcObject = null
-    session.room.setDesktop(null)
-    setStatus('')
+    const list = active.current
+    if (!session || !list.includes(session)) return
+    const all = session === list[0]
+    const closing = all ? list.splice(0) : list.splice(list.indexOf(session), 1)
+    for (const item of closing) {
+      clearTimeout(item.timeout)
+      api.mirrorStop(item.id).catch(() => {})
+      item.pc?.close()
+      item.track?.stop()
+      item.video.onplaying = null
+      item.video.srcObject = null
+    }
+    setControl((previous) => (closing.includes(previous?.session) ? null : previous))
+    if (all) {
+      session.room.setDesktop(null)
+      setFlat(false)
+    } else if (session.live) session.room.setScreens(players())
+    publish()
     setProblem(reason)
-    setFlat(false)
-    extend(false)
-    setEdgeOnly(false)
-    setControl('')
   }
-  // Detach the texture while the iframe is still mounted on Exit 3D.
+
   useLayoutEffect(() => {
     const off = api.events((type, data) => {
-      const session = active.current
+      if (type === 'suspend') return end(active.current[0])
+      if (type !== 'mirror-ended' && type !== 'mirror-edge') return
+      const session = active.current.find((s) => s.id === data.id)
       if (!session) return
-      if (type === 'mirror-edge' && session.id === data.id) {
-        setEdgeOnly(true)
-        setControl('')
-      }
-      if (type === 'suspend') end(session)
-      if (type === 'mirror-ended' && data.id === session.id) end(session, data.reason)
+      if (type === 'mirror-ended') return end(session, data.reason)
+      session.edgeOnly = true
+      setControl((previous) => (previous?.session === session ? null : previous))
+      publish()
     })
     return () => {
       off()
-      end(active.current)
+      end(active.current[0])
     }
   }, [room])
 
-  async function start(interactive = false) {
-    if (!room || !video.current || active.current) return
-    const session = { id: crypto.randomUUID(), room, video: video.current }
-    active.current = session
-    extend(interactive)
+  async function moveWindow(transfer, destination) {
+    const { source, uv, sample } = transfer
+    const list = active.current
+    if (!list.includes(source) || !list.includes(destination) || busy.current) return
+    busy.current = true
+    try {
+      const fresh = titleSample(source.video, uv)
+      transfer.sample = null
+      const difference = fresh.reduce((sum, v, i) => sum + Math.abs(sample[i] - v), 0) / fresh.length
+      if (difference > 12 || source.video.readyState < 2 || document.hidden) {
+        setProblem('The source changed. Drag the title bar onto the new screen again.')
+        return
+      }
+      if (!(await api.mirrorTransfer(source.id, destination.id, ...uv)))
+        setProblem(
+          'The screen is ready. Drag the title bar onto it again or move the app across the display edge.',
+        )
+    } catch {
+      setProblem('Could not move that window. Try dragging its title bar again.')
+    } finally {
+      busy.current = false
+    }
+  }
+
+  async function start(interactive = false, transfer = null) {
+    if (
+      !room ||
+      !video.current ||
+      busy.current ||
+      control ||
+      active.current.length >= 4 ||
+      active.current.some((s) => !s.live)
+    )
+      return
+    const root = active.current[0]
+    if (root && (!interactive || !root.interactive)) return
+    const player = root ? document.createElement('video') : video.current
+    player.muted = true
+    player.playsInline = true
+    const session = { id: crypto.randomUUID(), room, video: player, interactive }
+    active.current.push(session)
+    publish()
     setProblem('')
-    setStatus('Connecting')
-    const current = () => active.current === session
+    const current = () => active.current.includes(session)
     const fail = () => end(session, 'No desktop video. Check the screen picker and try again.')
     try {
       const pc = new RTCPeerConnection({ iceServers: [] })
@@ -76,22 +137,31 @@ export function useMirror(room, onLive) {
         session.track = track
         track.onended = fail
         const player = session.video
-        player.onplaying = () => {
+        player.onplaying = async () => {
           if (!current()) return
           player.onplaying = null
           clearTimeout(session.timeout)
-          room.setDesktop(player)
-          onLive()
-          setStatus('Live')
+          if (interactive) await api.mirrorLive(session.id).catch(() => false)
+          if (!current()) return
+          session.live = true
+          publish()
+          if (root) {
+            room.setScreens(players(), transfer?.left)
+            if (transfer) await moveWindow(transfer, session)
+          } else {
+            room.setDesktop(player)
+            onLive()
+          }
         }
         player.srcObject = new MediaStream([track])
         player.play().catch(fail)
       }
       await pc.setLocalDescription(await pc.createOffer())
       if (!current()) return
-      const sdp = await api.mirrorStart(session.id, pc.localDescription.sdp, interactive)
+      const sdp = await api.mirrorStart(session.id, pc.localDescription.sdp, interactive, root?.id)
       if (!current()) return
-      setStatus(interactive ? 'Virtual monitor' : 'Choose a source')
+      session.waiting = true
+      publish()
       session.timeout = setTimeout(fail, 120000)
       await pc.setRemoteDescription({ type: 'answer', sdp })
     } catch (error) {
@@ -104,52 +174,67 @@ export function useMirror(room, onLive) {
         )
     }
   }
+
   return {
     video,
-    extended,
-    edgeOnly,
-    control,
-    sessionId: active.current?.id,
-    async toggleControl(uv) {
-      const session = active.current
-      if (!session || status !== 'Live' || !extended || edgeOnly || session.busy) return
-      session.busy = true
-      setProblem('')
-      try {
-        if (control) {
-          const returned = await api.mirrorReturn(session.id)
-          if (session !== active.current) return
-          setControl('')
-          if (!returned)
-            setProblem(
-              'Move the mouse back across the display edge if needed, then click JARVIS to focus it.',
-            )
-        } else if (uv) {
-          const result = await api.mirrorPoint(session.id, ...uv, true)
-          if (session !== active.current) return
-          if (result) setControl(result)
-          else setProblem('Focus JARVIS and double-pinch the live desktop again.')
-        }
-      } catch {
-        if (session === active.current) setProblem('Use the shared display edge to move between screens.')
-      } finally {
-        session.busy = false
-      }
-    },
-    enter(x, y) {
-      if (extended && status === 'Live' && active.current && !edgeOnly) {
-        const session = active.current
-        api.mirrorPoint(session.id, x, y).catch(() => {
-          if (session === active.current) setEdgeOnly(true)
-        })
-      }
-    },
     status,
     problem,
     flat,
     setFlat,
     start,
-    stop: () => end(active.current),
+    control: control?.result,
+    extended: root?.interactive,
+    edgeOnly: root?.edgeOnly,
+    sessionId: root?.id,
+    ids: sessions.filter((s) => s.live).map((s) => s.id),
+    controlled: sessions.indexOf(control?.session),
+    adding: !!root?.live && !!pending,
+    cancelAdd: () => end(pending),
+    stop: () => end(active.current[0]),
+    close: (index) => end(sessions[index]),
     dismiss: () => setProblem(''),
+    pull(hit, left, destination) {
+      const source = sessions[hit.index]
+      if (!source?.live || source.edgeOnly || control || pending || busy.current) return
+      const transfer = { source, uv: hit.uv, left, sample: titleSample(source.video, hit.uv) }
+      if (destination !== undefined) {
+        if (hit.index !== destination) moveWindow(transfer, sessions[destination])
+      } else if (sessions.length < 4) start(true, transfer)
+      else setProblem('Four screens are open. Drop on an existing screen or close one first.')
+    },
+    async toggleControl(hit) {
+      const target = hit && sessions[hit.index]
+      if (busy.current || pending || !root?.interactive) return
+      busy.current = true
+      setProblem('')
+      try {
+        if (control) {
+          const returned = await api.mirrorReturn(control.session.id)
+          setControl(null)
+          if (!returned) {
+            setProblem('Move back across the display edge if needed, then click JARVIS to focus it.')
+            return
+          }
+          if (target === control.session) return
+        }
+        if (!target || !active.current.includes(target)) return
+        if (target.edgeOnly) return setProblem('Move across the shared display edge to enter this screen.')
+        const result = await api.mirrorPoint(target.id, ...hit.uv, true)
+        if (!active.current.includes(target)) return
+        if (result) {
+          room.focusScreen(hit.index)
+          setControl({ session: target, result })
+        } else setProblem('Focus JARVIS, then pinch, open your palm and pinch again.')
+      } catch {
+        if (active.current.length) setProblem('Use the shared display edge to move between screens.')
+      } finally {
+        busy.current = false
+      }
+    },
+    enter({ index, uv }) {
+      const session = sessions[index]
+      if (session?.live && !session.edgeOnly && !control && !pending && !busy.current)
+        api.mirrorPoint(session.id, ...uv).catch(() => setProblem('Move across the shared edge to enter.'))
+    },
   }
 }

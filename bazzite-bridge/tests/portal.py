@@ -79,6 +79,8 @@ class Portal(dbus.service.Object):
         self.owner = sender[1:].replace(".", "_")
         path = f"{DESKTOP}/session/{self.owner}/{options['session_handle_token']}"
         self.session = Session(self.connection, path)
+        if self.mode == "--jarvis-extend":
+            self.monitors[path] = self.session
         return self.respond(options, {"session_handle": path})
 
     @dbus.service.method(CAST, in_signature="oa{sv}", out_signature="o")
@@ -99,6 +101,9 @@ class Portal(dbus.service.Object):
     def OpenPipeWireRemote(self, session, options):
         assert self.mode != "cancel"
         self.opened = True
+        if self.mode != "--jarvis-extend": self.linked = set()
+        if self.mode == "--jarvis-extend":
+            self.write_layout()
         GLib.timeout_add(40, self.link)
         with socket.socket(socket.AF_UNIX) as sock:
             sock.connect(os.environ["PIPEWIRE_RUNTIME_DIR"] + "/pipewire-0")
@@ -106,10 +111,14 @@ class Portal(dbus.service.Object):
 
     def link(self):
         # No host session manager. Wire only the synthetic source to this reader.
-        inputs = sp.check_output(["pw-link", "-i"], text=True).splitlines()
-        if not inputs:
+        inputs = sp.check_output(["pw-link", "-iI"], text=True).splitlines()
+        index = len(self.monitors) if self.mode == "--jarvis-extend" else 1
+        if len(inputs) < index:
             return True
-        sp.run(["pw-link", "fixture:capture_1", inputs[0]], check=True)
+        port = next(line.split()[0] for line in inputs if line.split()[0] not in self.linked)
+        self.linked.add(port)
+        source = "fixture" if index == 1 else "fixture2"
+        sp.run(["pw-link", source + ":capture_1", port], check=True)
         if self.mode == "stream-lock":
             GLib.timeout_add(3200, self.screen.ActiveChanged, True)
         if self.mode == "lock":
@@ -136,7 +145,7 @@ class Portal(dbus.service.Object):
             env = {**os.environ, "GIO_USE_VFS": "local", "TEST_ROOM": "1", "TEST_MIRROR": mode, "TEST_LOOPBACK": "1",
                    "FIXTURE_BUS": os.environ["DBUS_SESSION_BUS_ADDRESS"]}
             with process(cmd, cwd=desktop, env=env) as child:
-                deadline = time.monotonic() + 100
+                deadline = time.monotonic() + 140
                 while child.poll() is None:
                     GLib.MainContext.default().iteration(False)
                     time.sleep(0.003)
@@ -179,6 +188,15 @@ class ControlledPortal(Portal):
     def __init__(self, *args):
         super().__init__(*args)
         self.events = []
+        self.linked = set()
+        self.monitors = {}
+        self.cursor = [500, 400]
+
+    def write_layout(self):
+        file = Path(os.environ["XDG_RUNTIME_DIR"], "layout.json")
+        tmp = file.with_suffix(".tmp")
+        tmp.write_text(json.dumps([len(self.monitors), *self.cursor]))
+        tmp.replace(file)
 
     @dbus.service.method(REMOTE, in_signature="a{sv}", out_signature="o", sender_keyword="sender")
     def CreateSession(self, options, sender):
@@ -197,6 +215,9 @@ class ControlledPortal(Portal):
                  "size": dbus.Struct((960, 540), signature="ii")}
         extend = self.mode == "--jarvis-extend"
         if extend:
+            if len(self.monitors) == 2:
+                self.node, self.serial = self.second
+                props["pipewire-serial"] = dbus.UInt64(self.serial)
             props["source_type"] = dbus.UInt32(4)
             del props["size"]  # virtual output negotiated by PipeWire
         streams = dbus.Array([(self.node, props)], signature="(ua{sv})")
@@ -204,13 +225,23 @@ class ControlledPortal(Portal):
 
     @dbus.service.method(REMOTE, in_signature="oa{sv}dd", out_signature="")
     def NotifyPointerMotion(self, session, options, dx, dy):
-        assert self.mode == "--jarvis-extend" and -4000 < dx < -1000 and abs(dy) < 1200
-        self.events.append(("return", round(dx), round(dy)))
+        assert self.mode == "--jarvis-extend" and abs(dx) <= 6000 and abs(dy) < 1200
+        self.cursor[0] += dx
+        self.cursor[1] += dy
+        self.write_layout()
+        self.events.append(("return" if abs(dx) > 1000 else "drag", round(dx), round(dy)))
 
     @dbus.service.method(REMOTE, in_signature="oa{sv}udd", out_signature="")
     def NotifyPointerMotionAbsolute(self, session, options, node, x, y):
         w, h = (1920, 1080) if self.mode == "--jarvis-extend" else (960, 540)
-        assert node == self.node and 0 <= x < w and 0 <= y < h
+        if self.mode == "--jarvis-extend":
+            index = list(self.monitors).index(session) + 1
+            assert node == (self.first if index == 1 else self.second[0])
+            self.cursor = [index*w+x,y]
+            self.write_layout()
+        else:
+            assert node == self.node
+        assert 0 <= x < w and 0 <= y < h
         self.events.append(("move", round(x), round(y)))
 
     @dbus.service.method(REMOTE, in_signature="oa{sv}iu", out_signature="")
@@ -233,11 +264,14 @@ class ControlledPortal(Portal):
             print("PASS denied control grant")
             return
         if self.mode == "--jarvis-extend":
-            assert [e[0] for e in self.events] == ["move", "move", "button", "button", "return", "move"], self.events
-            assert self.events[2:4] == [("button", 272, 1), ("button", 272, 0)], self.events
-            assert 750 < self.events[0][1] < 1170 and 350 < self.events[0][2] < 730, self.events
+            assert len(self.monitors) == 2 and all(s.closed for s in self.monitors.values())
+            actions = [e[0] for e in self.events]
+            click = ["move", "button", "button", "return"]
+            drag = ["move", "button"] + ["drag"] * 13 + ["button", "return"]
+            assert actions == ["move"] + click + drag + click * 2 + ["move"], self.events
+            assert [e for e in self.events if e[0] == "button"] == [("button", 272, 1), ("button", 272, 0)] * 4
             assert self.events[-1] == ("move", 960, 540), self.events
-            print("PASS private virtual desktop, curved and flat entry, one pinch click, return and no keys")
+            print("PASS two independent displays, drag, focus switch, palm sequence, return and no keys")
             return
         assert ("move", 480, 270) in self.events, self.events
         actions = [e for e in self.events if e[0] != "move"]
@@ -312,6 +346,19 @@ def main():
             time.sleep(0.04)
         node, = nodes
         portal.node, portal.serial = node["id"], node["info"]["props"]["object.serial"]
+        if extension:
+            portal.first = portal.node
+            run("gst-launch-1.0", "-q", "videotestsrc", "pattern=smpte", "is-live=true", "!",
+                "video/x-raw,format=BGRx,width=1920,height=1080,framerate=30/1", "!", "pipewiresink",
+                "mode=provide", "client-name=fixture2", "stream-properties=props,node.name=fixture2,media.class=Video/Source")
+            for _ in range(50):
+                nodes = [n for n in json.loads(sp.check_output(["pw-dump"]))
+                         if n["type"].endswith(":Node") and n["info"]["props"].get("node.name") == "fixture2"]
+                if nodes:
+                    break
+                time.sleep(0.04)
+            node, = nodes
+            portal.second = node["id"], node["info"]["props"]["object.serial"]
         if len(sys.argv) == 2:
             portal.stream(sys.argv[1])
             if isinstance(portal, ControlledPortal):

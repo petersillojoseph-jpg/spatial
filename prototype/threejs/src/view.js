@@ -192,20 +192,23 @@ export async function createView(canvas) {
   )
   const res = new T.Vector2(),
     pool = {}
-  // Keep media outside the serialisable workspace. Display one always owns
-  // the active feed, even when a layout rebuilds its pose or changes focus.
-  let feed = null
-  function setVideo(video) {
-    feed?.dispose()
-    feed = video ? new T.VideoTexture(video) : null
-    // The player may already hold the only frame of an idle window. Three
-    // schedules subsequent uploads on new frames, so seed the first one now.
-    if (feed && video.readyState >= video.HAVE_CURRENT_DATA) feed.needsUpdate = true
-    const primary = pool.m0
-    if (primary) {
-      primary.u.ui.value = feed || primary.tex
-      primary.u.videoAspect.value = 0
-      primary.key = ''
+  // Each live surface owns a texture, outside the serialisable room.
+  const feeds = new Map()
+  function setVideo(video, index = 0) {
+    const id = 'm' + index
+    if (feeds.get(id)?.image === video) return
+    feeds.get(id)?.dispose()
+    feeds.delete(id)
+    if (video) {
+      const texture = new T.VideoTexture(video)
+      if (video.readyState >= video.HAVE_CURRENT_DATA) texture.needsUpdate = true
+      feeds.set(id, texture)
+    }
+    const surface = pool[id]
+    if (surface) {
+      surface.u.ui.value = feeds.get(id) || surface.tex
+      surface.u.videoAspect.value = 0
+      surface.key = ''
     }
   }
   function resize(w, h) {
@@ -276,14 +279,16 @@ export async function createView(canvas) {
   const ray = new T.Raycaster()
   // Mirror the vertex displacement in glass.js for pointer entry only.
   // The render mesh itself stays flat so the shader applies the bend once.
-  let curved, bend
   function hitMesh(o) {
+    let curved = o.hitMesh
     if (!curved) {
       curved = new T.Mesh(new T.PlaneGeometry(1, 1, 64, 1), o.mesh.material)
-      curved.name = 'm0'
+      curved.name = o.mesh.name
+      o.hitMesh = curved
     }
-    if (bend !== o.u.curve.value) {
-      bend = o.u.curve.value
+    const bend = o.u.curve.value
+    if (o.lastBend !== bend) {
+      o.lastBend = bend
       const p = curved.geometry.attributes.position
       for (let i = 0; i < p.count; i++) p.setZ(i, 4 * bend * p.getX(i) ** 2)
       curved.geometry.computeBoundingSphere()
@@ -291,12 +296,13 @@ export async function createView(canvas) {
     curved.matrixWorld.copy(o.mesh.matrixWorld)
     return curved
   }
-  room.desktopPoint = (x, y) => {
-    const primary = pool.m0
-    if (!feed || !primary?.mesh.visible || primary.u.alpha.value < 0.95 || room.over(x, y)) return
+  room.desktopHit = (x, y) => {
+    if (!feeds.size || room.over(x, y)) return
     const box = canvas.getBoundingClientRect()
     const hit = pick((2 * (x - box.left)) / box.width - 1, 1 - (2 * (y - box.top)) / box.height, true)
-    if (hit?.k !== 'm0') return
+    if (!hit || !feeds.has(hit.k)) return
+    const primary = pool[hit.k]
+    if (primary.u.alpha.value < 0.95) return
     const { dim, radius, videoAspect } = primary.u
     const { x: w, y: h } = dim.value
     const r = radius.value
@@ -309,14 +315,15 @@ export async function createView(canvas) {
       return
     const ratio = w / (h * videoAspect.value)
     const uv = [0.5 + dx * Math.max(1, ratio), 0.5 + dy * Math.max(1, 1 / ratio)]
-    if (uv.every((v) => v >= 0 && v <= 1)) return uv
+    if (uv.every((v) => v >= 0 && v <= 1)) return { index: Number(hit.k.slice(1)), uv }
   }
+  room.desktopPoint = (x, y) => room.desktopHit(x, y)?.uv
   function pick(x, y, desktop = false) {
     ray.setFromCamera({ x, y }, camera)
     let hits = ray.intersectObjects(
       Object.values(pool)
         .filter((o) => o.mesh.visible && o.u.alpha.value > 0.2)
-        .map((o) => (desktop && o === pool.m0 ? hitMesh(o) : o.mesh)),
+        .map((o) => (desktop && feeds.has(o.mesh.name) ? hitMesh(o) : o.mesh)),
     )
     for (let r of hits) {
       let k = r.object.name,
@@ -334,7 +341,7 @@ export async function createView(canvas) {
     const immersive = frame.interactive && room.options.immersive
     const still =
       reduce.matches || !room.options.motion || s.motion === 'Reduced motion' || frame.environment?.move === 0
-    const sway = feed || (frame.environment && still) ? 0 : 1
+    const sway = feeds.size || (frame.environment && still) ? 0 : 1
     // Preserve the default desktop framing in a narrow viewer.
     camera.fov =
       immersive && camera.aspect < 1.78
@@ -344,7 +351,7 @@ export async function createView(canvas) {
               2 * Math.atan((Math.tan(T.MathUtils.degToRad(view.cam2 / 2)) * 1.78) / camera.aspect),
             ),
           )
-        : feed && camera.aspect < 1.35
+        : feeds.size && camera.aspect < 1.35
           ? T.MathUtils.radToDeg(
               2 * Math.atan((Math.tan(T.MathUtils.degToRad(view.cam2 / 2)) * 1.35) / camera.aspect),
             )
@@ -386,9 +393,13 @@ export async function createView(canvas) {
       mesh.updateMatrixWorld()
       u.curve.value = d.bend
       u.alpha.value = clamp(d.opacity)
-      u.selected.value = +(s.sel && id === 'm' + s.active)
+      u.selected.value = +(
+        (s.sel && id === 'm' + s.active) ||
+        (feeds.has(id) && id === 'm' + room.controlled)
+      )
       let isActive = id === 'm' + s.active
-      if (id === 'm0' && feed) {
+      const feed = feeds.get(id)
+      if (feed) {
         u.ui.value = feed
         u.videoAspect.value = feed.image.videoWidth / feed.image.videoHeight || 16 / 9
         u.dim.value.set((800 * d.w) / d.h, 800)
@@ -470,6 +481,14 @@ export async function createView(canvas) {
     R.render(post, postCam)
     R.autoClear = false
     R.render(displays, camera)
+    if (room.tagScreen && feeds.size > 1) {
+      for (const id of feeds.keys()) {
+        const surface = pool[id]
+        const p =
+          surface?.mesh.visible && surface.u.alpha.value > 0.95 ? point(id, 0.5, 0).project(camera) : null
+        room.tagScreen(+id.slice(1), p && p.z > -1 && p.z < 1 ? [(1 + p.x) / 2, (1 - p.y) / 2] : null)
+      }
+    }
     if (frame.interactive) room.paint(R)
     if (panels) {
       R.setRenderTarget(null)
