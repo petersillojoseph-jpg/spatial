@@ -560,24 +560,27 @@ export default function Desktop() {
               {live && !c.muted ? 'Mic on' : c.state === 'connecting' ? 'Connecting' : 'Mic off'}
             </span>
           </div>
-          {__WORKSPACE__ && (
-            <button
-              className="roomButton"
-              aria-pressed={inRoom}
-              title={inRoom ? 'Leave 3D workspace' : 'Open 3D workspace'}
-              onClick={() => {
-                if (inRoom) leaveRoom()
-                else {
-                  setPanel('')
-                  setFocus(false)
-                  enterRoom(true)
-                }
-              }}
-            >
-              <Box />
-              <span>{inRoom ? 'Exit 3D' : '3D room'}</span>
-            </button>
-          )}
+          <div className="roomControls">
+            {__WORKSPACE__ && (
+              <button
+                className="roomButton"
+                aria-pressed={inRoom}
+                title={inRoom ? 'Leave 3D workspace' : 'Open 3D workspace'}
+                onClick={() => {
+                  if (inRoom) leaveRoom()
+                  else {
+                    setPanel('')
+                    setFocus(false)
+                    enterRoom(true)
+                  }
+                }}
+              >
+                <Box />
+                <span>{inRoom ? 'Exit 3D' : '3D room'}</span>
+              </button>
+            )}
+            {c.hand && !c.handPaused && <Hands controller={c} grab={grab} />}
+          </div>
           <div className="tools">
             <Blood kind="tools" args={[+pinned, +(panel === 'settings')]} />
             <Button
@@ -852,7 +855,6 @@ export default function Desktop() {
             <Button title="Dismiss" icon={X} action={() => c.setError('')} />
           </div>
         )}
-        {c.hand && !c.handPaused && <Hands controller={c} grab={grab} />}
       </main>
     </HudMotion>
   )

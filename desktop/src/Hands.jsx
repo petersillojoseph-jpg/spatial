@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { HandMotion } from './handMotion.mjs'
 import { classify, clamp } from './spatial.mjs'
@@ -125,7 +126,8 @@ export default function Hands({ controller: c, grab }) {
   return (
     <>
       <span className="gesture">Camera on · {gesture}</span>
-      <i ref={cursor} hidden className="pointer" />
+      {/* Hand coordinates are viewport-relative, independent of the header layout. */}
+      {createPortal(<i ref={cursor} hidden className="pointer" />, document.body)}
     </>
   )
 }

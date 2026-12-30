@@ -56,7 +56,8 @@ button:not(:disabled):hover {
   --ice: #95deff;
   --soft: #b4cee7;
   --dock: 128px;
-  --top: 58px;
+  --header-height: 58px;
+  --top: var(--header-height);
 }
 main {
   position: relative;
@@ -111,7 +112,7 @@ h3,
   align-items: center;
 }
 header {
-  height: var(--top);
+  height: var(--header-height);
   justify-content: space-between;
   padding: 0 16px 0 26px;
   -webkit-app-region: drag;
@@ -428,12 +429,11 @@ nav i {
 .focused .connection {
   visibility: hidden;
 }
-.focused header {
+.focused header :is(.tools, .roomButton) {
   opacity: 0;
   transition: opacity 0.2s;
 }
-.focused header:hover,
-.focused header:focus-within {
+.focused header:is(:hover, :focus-within) :is(.tools, .roomButton) {
   opacity: 1;
 }
 .focused .scene {
@@ -785,8 +785,7 @@ details {
   max-height: 100%;
   object-fit: contain;
 }
-.warning,
-.gesture {
+.warning {
   position: absolute;
   z-index: 40;
   top: var(--top);
@@ -803,9 +802,22 @@ details {
   max-width: 90%;
   overflow-wrap: anywhere;
 }
+.roomControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.roomControls:empty {
+  display: none;
+}
 .gesture {
-  top: 14px;
-  border-color: #81deff73;
+  width: 158px;
+  padding: 6px 0;
+  text-align: center;
+  background: #061423ee;
+  border: 1px solid #81deff73;
+  border-radius: 20px;
   color: #b1e8ff;
   pointer-events: none;
   white-space: nowrap;
@@ -836,6 +848,18 @@ details {
     transform: rotate(1turn);
   }
 }
+@media (max-width: 830px) {
+  main:has(.gesture) {
+    --top: calc(var(--header-height) + 40px);
+  }
+  .roomControls:has(.gesture) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    justify-content: center;
+  }
+}
 @media (max-width: 749px) {
   .room {
     background-size: cover;
@@ -861,11 +885,6 @@ details {
     width: 27px;
     height: 28px;
   }
-  .gesture {
-    left: 12px;
-    transform: none;
-    top: var(--top);
-  }
   .import {
     top: auto;
     bottom: 60px;
@@ -876,7 +895,7 @@ details {
 @media (max-width: 570px), (max-height: 600px) {
   :root {
     --dock: 103px;
-    --top: 45px;
+    --header-height: 45px;
   }
   header {
     padding: 0 6px 0 12px;
@@ -1462,10 +1481,10 @@ nav:has(> [data-renderer='blood']) i {
   }
 }
 @media (max-width: 740px) {
-  .roomButton span {
+  .roomControls:not(:has(.gesture)) .roomButton span {
     display: none;
   }
-  .roomButton {
+  .roomControls:not(:has(.gesture)) .roomButton {
     padding: 5px;
   }
   .roomOrb .nameplate {

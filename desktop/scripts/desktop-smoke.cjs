@@ -507,6 +507,46 @@ app.on('browser-window-created', (_, w) => {
         await waitFor(tracking)
         await reload()
         await waitFor(tracking)
+        const checkHeader = async (name) => {
+          await shot(name)
+          const layout = await js(`(() => {
+            const selectors = ['.connection', '.roomButton', '.gesture', '.tools', '.roomBar']
+            const boxes = selectors.flatMap(s => {
+              const el = document.querySelector(s)
+              return el ? [{ name: s, ...el.getBoundingClientRect().toJSON() }] : []
+            })
+            const room = document.querySelector('.roomButton')
+            const { x, y, width, height } = room.getBoundingClientRect()
+            const center = document.elementFromPoint(x + width / 2, y + height / 2)
+            return { boxes, width: innerWidth, clickable: room.contains(center) }
+          })()`)
+          assert.ok(layout.clickable, name + ' room button obscured')
+          for (const [i, a] of layout.boxes.entries()) {
+            assert.ok(a.left >= 0 && a.right <= layout.width, name + ' clipped ' + a.name)
+            for (const b of layout.boxes.slice(i + 1))
+              assert.ok(
+                a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+                name + ' overlap ' + a.name + ' and ' + b.name,
+              )
+          }
+        }
+        await checkHeader('camera')
+        const normal = w.getContentSize()
+        for (const width of [831, 830, 350]) {
+          w.setContentSize(width, normal[1])
+          await checkHeader('camera-' + width)
+        }
+        w.setContentSize(...normal)
+        await delay(300)
+        await click('Compact view')
+        await checkHeader('camera-compact')
+        await click('Open 3D workspace')
+        await waitFor("!!document.querySelector('.roomFrame')?.contentWindow.room")
+        await checkHeader('camera-room-compact')
+        await click('Full window')
+        await checkHeader('camera-room')
+        await click('Leave 3D workspace')
+        await waitFor(tracking)
         powerMonitor.emit('lock-screen')
         await waitFor(stopped)
         powerMonitor.emit('suspend')
