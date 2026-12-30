@@ -53,6 +53,24 @@ class Screen(dbus.service.Object):
         pass
 
 
+class IdleManager(dbus.service.Object):
+    def __init__(self, bus):
+        super().__init__(bus, "/org/gnome/SessionManager")
+        self.clients = []
+
+    @dbus.service.method("org.gnome.SessionManager", in_signature="ss", out_signature="o")
+    def RegisterClient(self, app, startup):
+        # The private accessibility bus also registers with GNOME on startup.
+        return "/org/gnome/SessionManager/Client1"
+
+    @dbus.service.method("org.gnome.SessionManager", in_signature="susu", out_signature="u", sender_keyword="sender")
+    def Inhibit(self, app, window, reason, flags, sender):
+        assert app == "Screen Viewer" and flags == 8
+        assert not any(self.connection.name_has_owner(client) for client in self.clients)
+        self.clients.append(sender)
+        return len(self.clients)
+
+
 class Login(dbus.service.Object):
     @dbus.service.signal("org.freedesktop.login1.Manager", signature="b")
     def PrepareForSleep(self, sleeping):
@@ -225,6 +243,10 @@ class ControlledPortal(Portal):
 
     @dbus.service.method(REMOTE, in_signature="oa{sv}dd", out_signature="")
     def NotifyPointerMotion(self, session, options, dx, dy):
+        if self.mode.startswith("control"):
+            assert abs(dx) <= 2048 and abs(dy) <= 2048
+            self.events.append(("relative", dx, dy))
+            return
         assert self.mode == "--jarvis-extend" and abs(dx) <= 6000 and abs(dy) < 1200
         self.cursor[0] += dx
         self.cursor[1] += dy
@@ -276,13 +298,19 @@ class ControlledPortal(Portal):
         assert ("move", 480, 270) in self.events, self.events
         actions = [e for e in self.events if e[0] != "move"]
         assert actions == [
+            ("relative", 1500, -60),
+            ("button", 272, 1), ("button", 273, 1), ("button", 273, 0), ("button", 272, 0),
+            ("key", 56, 1), ("key", 29, 1), ("key", 106, 1), ("key", 106, 0),
+            ("key", 29, 0), ("key", 56, 0),
+            ("key", 29, 1), ("key", 42, 1), ("key", 42, 0), ("key", 29, 0),
+            ("key", 17, 1), ("button", 272, 1), ("button", 272, 0), ("key", 17, 0),
             ("button", 272, 1), ("button", 272, 0),
             ("button", 273, 1), ("button", 273, 0),
             ("wheel", 0, 2), ("key", 33, 1), ("key", 33, 0),
             ("key", 42, 1), ("key", 42, 0), ("key", 29, 1), ("key", 29, 0),
             ("key", 30, 1), ("key", 30, 0),
         ], actions
-        print("PASS control, scaled coordinates, drag, right click, scroll, keys and release")
+        print("PASS relative motion, overlapping buttons, swipe, lock loss, windowed input and release")
 
 
 @contextlib.contextmanager
@@ -323,8 +351,9 @@ def main():
         assert address.startswith("unix:")
         os.environ.update(DBUS_SESSION_BUS_ADDRESS=address, DBUS_SYSTEM_BUS_ADDRESS=address)
         bus = dbus.bus.BusConnection(address)
-        for name in (PORTAL + "Desktop", SAVER, "org.freedesktop.login1"):
+        for name in (PORTAL + "Desktop", SAVER, "org.freedesktop.login1", "org.gnome.SessionManager"):
             assert bus.request_name(name) == 1
+        idle = IdleManager(bus)
         extension = sys.argv[1:] == ["--jarvis-extend"]
         portal = (ControlledPortal if extension or (len(sys.argv) == 2 and sys.argv[1].startswith("control")) else Portal)(bus, DESKTOP)
         portal.login = Login(bus, "/org/freedesktop/login1")
@@ -363,6 +392,8 @@ def main():
             portal.stream(sys.argv[1])
             if isinstance(portal, ControlledPortal):
                 portal.verify()
+            assert len(idle.clients) == (2 if sys.argv[1] in ("control", "control-lock") else 0)
+            assert not any(bus.name_has_owner(client) for client in idle.clients)
             return
         for mode in ("cancel", "normal", "lock", "revoke", "sleep", "interrupt"):
             portal.check(mode)

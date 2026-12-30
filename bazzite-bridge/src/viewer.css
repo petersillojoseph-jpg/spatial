@@ -142,6 +142,13 @@ dd { text-align:right; font-variant-numeric:tabular-nums }
 #control { color:var(--mint); border:1px solid #bcf0d74d; background:#bcf0d710 }
 #control:hover { background:#bcf0d723 }
 #control[aria-pressed=true] { color:#112b25; background:var(--mint) }
-video.controlling { outline:2px solid #bcf0d780; outline-offset:-2px; touch-action:none; cursor:crosshair }
-#player:has(video.controlling):fullscreen footer { position:static; opacity:1; pointer-events:auto }
-#player:has(video.controlling):fullscreen { grid-template-rows:minmax(0,1fr) auto; cursor:auto }
+video.controlling { touch-action:none; cursor:none; outline:none }
+html:has(video.controlling) { overscroll-behavior:none }
+#player:not(.captured):has(video.controlling):fullscreen footer { position:static; opacity:1; pointer-events:auto }
+#player:not(.captured):has(video.controlling):fullscreen { grid-template-rows:minmax(0,1fr) auto; cursor:auto }
+#player.captured:fullscreen { grid-template-rows:100%; cursor:none }
+#player.captured:fullscreen footer { display:none }
+#player.captured #notice { background:#0c1b23e6; text-align:center }
+@media(max-width:940px) {
+  #player:has(#control:not([hidden])) :is(#quality,#disconnect span) { display:none }
+}

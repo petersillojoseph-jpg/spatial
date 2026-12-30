@@ -53,7 +53,7 @@ These checks used no physical microphone or speakers, no private desktop images 
 
 On the Bazzite host, Chromium connected through the private IPv4 interface with a verified per-run certificate. An isolated GNOME portal fixture supplied synthetic PipeWire video and captured input calls. Tests covered a denied grant, view-only startup, scaled absolute coordinates, drag, right click, scrolling, keyboard input, Escape, blur, stalled input, screen lock and disconnect. An extended run verified 315 seconds of continuous playback and delivered a key after the former five-minute cutoff. The launcher test checked address selection, extracted the Mac helper, matched the host certificate and loaded the pairing page with the derived public key pin.
 
-Both Linux launcher entries were registered. The Mac application bundle still needs to be built and opened on macOS. These tests did not transmit a personal desktop, activate real input devices or verify a physical Mac-to-PC Wi-Fi path.
+Both Linux launcher entries were registered. The owner confirmed Mac playback and keyboard control before the fullscreen update. Isolated Chromium tests for the update use real fullscreen and pointer lock with synthetic mouse deltas, a simulated viewer wake lock and a private GNOME session manager. They check that the toolbar and local cursor disappear, overlapping button events retain order, an Option swipe switches workspaces once and hiding the viewer releases idle prevention. Physical Mac keyboard capture, gameplay and power behaviour still need device verification.
 
 ### Shared orb integration
 

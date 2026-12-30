@@ -100,6 +100,16 @@ async function test() {
     if (mode === 'stream-lock') await page.addInitScript(() => {
       if (self !== top) window.WebAssembly = undefined;
     });
+    if (control) await page.addInitScript(() => {
+      window.awakeCount = 0;
+      Object.defineProperty(navigator, 'wakeLock', { value: { async request(type) {
+        if (type !== 'screen') throw Error('Unexpected lock type');
+        window.awakeCount++;
+        const handle = new EventTarget();
+        handle.release = async () => { window.awakeCount--; handle.dispatchEvent(new Event('release')); };
+        return handle;
+      } } });
+    });
     await page.goto(url);
     if (spatial) {
       await page.waitForFunction(()=>!document.querySelector('#connect').disabled,null,{timeout:17000});
@@ -199,7 +209,54 @@ async function test() {
       const r = await page.locator('video').boundingBox();
       const x = r.x + r.width/2, y = r.y + r.height/2;
       await page.mouse.click(x,y); // view only
+      assert.equal(await page.evaluate(() => window.awakeCount),1);
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', {value:true, configurable:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      assert.equal(await page.evaluate(() => window.awakeCount),0);
+      await delay(180); // let the GNOME idle inhibitor drop before showing the page again
+      await page.evaluate(() => {
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.waitForFunction(() => window.awakeCount === 1);
       await page.click('#control');
+      await page.waitForFunction(() => document.pointerLockElement === video &&
+        document.fullscreenElement === player && player.classList.contains('captured'));
+      assert.equal(await page.evaluate(() => getComputedStyle(video).cursor),'none');
+      assert(await page.locator('footer').isHidden());
+      await page.evaluate(() => {
+        for (let i=0; i<12; i++) video.dispatchEvent(new MouseEvent('mousemove',{movementX:125,movementY:-5}));
+      });
+      await page.mouse.down();
+      await page.mouse.down({button:'right'});
+      await page.mouse.up({button:'right'});
+      await page.mouse.up();
+      await page.keyboard.down('Alt');
+      await page.evaluate(() => {
+        for (let i=0; i<6; i++) video.dispatchEvent(new WheelEvent('wheel',{deltaX:30,altKey:true}));
+      });
+      await page.keyboard.up('Alt');
+      await page.keyboard.press('Control+Shift+Space');
+      await page.waitForFunction(() => !document.pointerLockElement && !document.fullscreenElement);
+      assert.equal(await page.locator('#control').getAttribute('aria-pressed'),'false');
+      assert.equal(await page.evaluate(() => window.awakeCount),1);
+      await page.click('#control');
+      await page.waitForFunction(() => player.classList.contains('captured'));
+      await page.keyboard.down('w');
+      await page.mouse.down();
+      await page.evaluate(() => document.exitPointerLock());
+      await page.waitForFunction(() => !document.fullscreenElement && !player.classList.contains('captured'));
+      await page.mouse.up();
+      await page.keyboard.up('w');
+      await page.evaluate(() => { video.requestPointerLock = () => Promise.reject(new Error('declined')); });
+      await page.click('#control');
+      await page.waitForFunction(() => !document.fullscreenElement && $('#notice').textContent.includes('unavailable'));
+      assert.equal(await page.locator('#control').getAttribute('aria-pressed'),'false');
+      await page.evaluate(() => { delete video.requestPointerLock; });
+      await page.click('#windowed');
+      assert.equal(await page.evaluate(() => getComputedStyle(video).cursor),'none');
       if (process.env.VIEWER_SNAPSHOT) await page.screenshot({path:process.env.VIEWER_SNAPSHOT});
       await page.mouse.move(x,y);
       await page.mouse.down();
@@ -215,13 +272,13 @@ async function test() {
       await page.keyboard.up('Shift');
       await page.keyboard.press('b'); // no key outside the video
       assert.equal(await page.locator('#control').getAttribute('aria-pressed'), 'false');
-      await page.click('#control');
+      await page.click('#windowed');
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#control').getAttribute('aria-pressed'), 'false');
-      await page.click('#control');
+      await page.click('#windowed');
       await page.click('#control');
       assert.equal(await page.locator('#control').getAttribute('aria-pressed'), 'false');
-      await page.click('#control');
+      await page.click('#windowed');
       await page.keyboard.down('Control');
       // Simulate a stalled client that continues answering network pings.
       await page.evaluate(()=> {
@@ -239,8 +296,9 @@ async function test() {
         assert(await page.evaluate(()=>video.currentTime) > before + soak - 5);
         console.log('PASS continuous playback for',soak,'seconds');
       }
-      await page.click('#control');
+      await page.click('#windowed');
       await page.keyboard.press('a');
+      if (!locked) await page.keyboard.press('Escape');
       await delay(100);
     }
     if (spatial) {
@@ -375,6 +433,7 @@ async function test() {
     assert(await page.evaluate(()=>document.querySelector('video').srcObject===null));
     const [result] = await Promise.race([exit,delay(3000,null,{ref:false})]) || [];
     assert.equal(result,0);
+    if (control) assert.equal(await page.evaluate(() => window.awakeCount),0);
     assert(await page.locator('#restart').isVisible());
     assert(await page.locator('#player').isHidden());
     assert.equal(await page.locator("#stage iframe").count(),0);

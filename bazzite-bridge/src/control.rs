@@ -13,7 +13,41 @@ use std::{
     os::fd::AsFd,
     time::{Duration, Instant},
 };
-use tokio::time::timeout;
+use tokio::{sync::watch, time::timeout};
+
+// GNOME drops the idle inhibitor when this dedicated connection goes away.
+// Ask only for idle prevention (8), never inhibit an explicit suspend or lock.
+async fn prevent_idle() -> Result<zbus::Connection> {
+    let bus = zbus::Connection::session().await?;
+    bus.call_method(
+        Some("org.gnome.SessionManager"),
+        "/org/gnome/SessionManager",
+        Some("org.gnome.SessionManager"),
+        "Inhibit",
+        &("Screen Viewer", 0u32, "Watching a shared desktop", 8u32),
+    )
+    .await?;
+    Ok(bus)
+}
+
+async fn display_power(mut viewing: watch::Receiver<bool>) {
+    let mut inhibitor = None;
+    loop {
+        let visible = match timeout(Duration::from_secs(25), viewing.changed()).await {
+            Ok(Ok(())) => *viewing.borrow_and_update(),
+            Ok(Err(_)) => break,
+            Err(_) => false,
+        };
+        if !visible {
+            inhibitor = None;
+        } else if inhibitor.is_none() {
+            inhibitor = timeout(Duration::from_secs(1), prevent_idle())
+                .await
+                .ok()
+                .and_then(Result::ok);
+        }
+    }
+}
 
 pub async fn share(
     ws: &mut WebSocket,
@@ -100,9 +134,11 @@ pub async fn share(
             held: vec![],
             active: false,
         };
-        println!("Monitor shared · remote control available · Ctrl+C to stop");
+        println!("Monitor shared · visible viewer keeps PC awake · Ctrl+C to stop");
+        let (viewing, visible) = watch::channel(false);
         let result = tokio::select! {
-            result = input.listen(ws) => result,
+            result = input.listen(ws, viewing) => result,
+            _ = display_power(visible) => Ok(()),
             result = media::run(source,encoder,seconds,Some(feed)) => result,
         };
         let _ = timeout(Duration::from_millis(400), input.release()).await;
@@ -118,10 +154,12 @@ enum Switch {
 }
 #[derive(Debug, PartialEq)]
 enum Event {
+    Viewing(bool),
     Focus,
     Release,
     Alive,
     Move(f64, f64),
+    Relative(f64, f64),
     Scroll(Axis, i32),
     Toggle(Switch, bool),
 }
@@ -137,9 +175,15 @@ fn parse(text: &str) -> Option<Event> {
         ("focus", []) => Some(Event::Focus),
         ("release", []) => Some(Event::Release),
         ("alive", []) => Some(Event::Alive),
+        ("viewing", [visible]) => Some(Event::Viewing(visible.as_bool()?)),
         ("move", [x, y]) => {
             let (x, y) = (x.as_f64()?, y.as_f64()?);
             ((0.0..=1.).contains(&x) && (0.0..=1.).contains(&y)).then_some(Event::Move(x, y))
+        }
+        ("relative", [dx, dy]) => {
+            let (dx, dy) = (dx.as_f64()?, dy.as_f64()?);
+            (dx.abs() <= 2048. && dy.abs() <= 2048. && (dx != 0. || dy != 0.))
+                .then_some(Event::Relative(dx, dy))
         }
         ("scroll", [axis, steps]) => {
             let axis = match axis.as_u64()? {
@@ -213,7 +257,7 @@ impl Input<'_> {
             Event::Release => self.release().await?,
             Event::Focus => self.active = true,
             _ if !self.active => bail!("Input without viewer focus"),
-            Event::Alive => {}
+            Event::Alive | Event::Viewing(_) => {}
             Event::Move(x, y) => {
                 let coord = |v: f64, n: i32| (v * f64::from(n)).min(f64::from(n - 1));
                 self.desktop
@@ -224,6 +268,11 @@ impl Input<'_> {
                         coord(y, self.height),
                         Default::default(),
                     )
+                    .await?;
+            }
+            Event::Relative(dx, dy) => {
+                self.desktop
+                    .notify_pointer_motion(self.session, dx, dy, Default::default())
                     .await?;
             }
             Event::Scroll(axis, steps) => {
@@ -246,7 +295,7 @@ impl Input<'_> {
         }
         Ok(())
     }
-    async fn listen(&mut self, ws: &mut WebSocket) -> Result<()> {
+    async fn listen(&mut self, ws: &mut WebSocket, viewing: watch::Sender<bool>) -> Result<()> {
         let grant = json!({"control":[self.width,self.height]});
         ws.send(Message::Text(grant.to_string().into())).await?;
         let mut ping = tokio::time::interval(Duration::from_secs(1));
@@ -271,6 +320,11 @@ impl Input<'_> {
                         count+=1;
                         ensure!(count<=400,"Input rate exceeded");
                         let event=parse(&text).context("Invalid input")?;
+                        // Watching must not refresh the held-key timeout or enable input.
+                        if let Event::Viewing(visible) = event {
+                            viewing.send_replace(visible);
+                            continue;
+                        }
                         last=Instant::now();
                         timeout(Duration::from_secs(1),self.dispatch(event)).await??;
                     }
@@ -296,7 +350,14 @@ mod tests {
             r#"["scroll",1,-2147483648]"#,
             r#"["move",1.1,0]"#,
             r#"["move",0,-1]"#,
+            r#"["relative",0,0]"#,
+            r#"["relative",-2049,0]"#,
+            r#"["relative",0,2048.01]"#,
+            r#"["relative",1e999,1]"#,
+            r#"["relative","-10",1]"#,
+            r#"["relative",1]"#,
             r#"["focus",1]"#,
+            r#"["viewing",1]"#,
             r#"["shell","ls"]"#,
             "[]",
             "false",
@@ -304,6 +365,10 @@ mod tests {
         ] {
             assert_eq!(parse(text), None);
         }
+        assert_eq!(
+            parse(r#"["relative",-2048,0.5]"#),
+            Some(Event::Relative(-2048., 0.5))
+        );
         assert_eq!(
             parse(r#"["key",30,true]"#),
             Some(Event::Toggle(Switch::Key(30), true))

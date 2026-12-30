@@ -25,8 +25,14 @@ The installer builds **Screen Viewer.app** in your personal Applications folder 
 1. On the PC, open **Screen Viewer — Share with Mac** and keep its terminal open. The original **Screen Viewer** still starts the local 3D workspace.
 2. On the Mac, open **Screen Viewer** and enter the numeric PC address shown in that terminal. Compare every pair in the certificate fingerprint. Select **Matches** only if they agree. If you see another certificate warning, stop.
 3. Enter the eight-digit code within two minutes. The code expires after use or five wrong attempts. On the PC, check the viewer IP, select one monitor and allow the keyboard and pointer in GNOME. Only grant this to a trusted Mac. The keyboard affects the PC’s focused app, even on another monitor.
-4. The Mac starts in viewing mode. Click **Control PC** to move the pointer, drag, right-click, scroll and type. Use Control for PC shortcuts. Command maps to Super when macOS delivers it. macOS and Chrome may reserve some shortcuts. **Esc** releases control. Changing focus also releases input. The video stays live.
+4. The Mac starts in viewing mode. Click **Control PC** for fullscreen mouse and keyboard capture. Allow capture in Chrome if prompted. Press **Ctrl + Shift + Space** to release control and keep watching. Switching apps or losing capture also releases held buttons and keys. **Windowed** keeps the toolbar and uses absolute positioning. Press **Esc** to release in that mode.
 5. To **revoke access**, disconnect the viewer, stop sharing in GNOME or press Ctrl+C in the PC terminal. Closing the terminal, locking the PC, sleeping, losing the transport or changing the captured display format ends the control session. Reconnect with a fresh code and grant. Keep the PC awake and unlocked during use.
+
+**Playing a game.** In fullscreen control, mouse motion continues past the screen edge so you can turn without lifting the mouse. Only the PC cursor appears, including when the game hides it. Use Control for PC shortcuts. Command maps to Super when macOS delivers it. With keyboard lock, tapping Esc goes to the PC. Without it, Esc releases control. If capture is denied, choose **Windowed**.
+
+**Switching PC workspaces.** Hold Option and swipe horizontally with two fingers, or use Control + Option + Left or Right. The shortcut targets GNOME’s Ctrl + Alt + Arrow bindings. macOS handles four-finger Spaces gestures and can reserve other system shortcuts.
+
+**Watching without input.** While video is playing in a visible viewer, Chrome requests a screen wake lock and the bridge asks GNOME to prevent idle on the PC. Check **Stream statistics → Viewer display** for the Mac request status. Hiding the viewer or ending the session releases both requests. Power policy can override them. You can still lock or sleep the PC to end sharing.
 
 Live desktop sessions have **no fixed duration**. The two-minute code expiry only applies before pairing. Only the test pattern and local capture diagnostics retain a short default. The LAN viewer is flat. Jarvis voice and the 3D room remain local to the PC.
 
@@ -170,4 +176,4 @@ After the debug build, set `BROWSER` to a Chromium executable and `TEST_BIND` to
 SOAK_SECONDS=315 /usr/bin/python3 tests/portal.py control
 ```
 
-Omit `SOAK_SECONDS` for a quick run. The extended test checks video progression past five minutes and sends a final key. To check actual devices, pair with a Mac, use a blank editor, check all four edges of the shared screen, drag a selection, scroll, type, release focus while holding Shift, then stop from the PC.
+Omit `SOAK_SECONDS` for a quick run. The control tests also exercise fullscreen pointer lock, summed relative motion, simultaneous buttons, keyboard release, workspace switching, denied capture, the viewer wake lock lifecycle and an isolated GNOME idle inhibitor. The extended test checks video progression past five minutes and sends a final key. To check actual devices, pair with a Mac, use a blank editor, check all four edges of the shared screen, drag a selection, scroll, type, release focus while holding Shift, then stop from the PC.

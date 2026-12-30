@@ -57,9 +57,10 @@
   <footer>
     <span id="live"><i></i><span id="liveLabel">Live</span></span>
     <span id="quality"></span>
-    <button id="control" hidden aria-pressed="false" title="Control the PC with your mouse and keyboard. Esc releases control.">
+    <button id="control" hidden aria-pressed="false" title="Capture mouse and keyboard in fullscreen. Control + Shift + Space releases control.">
       <svg viewBox="0 0 24 24"><path d="M4 3l16 8-7 2-3 7zM13 13l6 7"/></svg><span>Control PC</span>
     </button>
+    <button id="windowed" hidden title="Control without locking the mouse. Esc releases control.">Windowed</button>
     <button id="jarvis" hidden aria-label="Jarvis voice" title="Jarvis voice (J)">
       <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="9" opacity=".55"/><path d="M4 8a12 12 0 0 1 20 0M4 20a12 12 0 0 0 20 0M1 14h5c3 0 3-6 5-6s3 12 6 12c2 0 2-6 5-6h5"/></svg>
       Jarvis
@@ -104,6 +105,7 @@
       <dt>Decode per frame</dt><dd id="decode">—</dd>
       <dt>Dropped frames</dt><dd id="drops">—</dd>
       <dt>Pair to first frame</dt><dd id="first">—</dd>
+      <dt id="awakeLabel" hidden>Viewer display</dt><dd id="awake" hidden>—</dd>
     </dl>
   </section>
   <div id="notice" role="status" hidden></div>
@@ -120,7 +122,7 @@
   <h2 id="helpTitle">How to pair</h2>
   <ol>
     <li>Open <strong>Screen Viewer</strong> from the laptop’s app launcher to mirror a monitor or window on a 3D display. For the moving test pattern, run <code>screen-bridge preview</code>.</li>
-    <li>For control, open <strong>Screen Viewer — Share with Mac</strong> on the PC. Verify the fingerprint, pair and approve one monitor on the PC. Click <strong>Control PC</strong>. Escape releases input.</li>
+    <li>For control, open <strong>Screen Viewer — Share with Mac</strong> on the PC. Verify the fingerprint, pair and approve one monitor. <strong>Control PC</strong> captures the mouse and keyboard in fullscreen. Press <strong>Ctrl + Shift + Space</strong> to release. Use <strong>Windowed</strong> for a free pointer and Esc to release.</li>
     <li>To view on another device, run <code>screen-bridge stream --bind</code> followed by the laptop’s private address. Check the HTTPS certificate fingerprint against the terminal before pairing.</li>
     <li>Open the printed address. Type the code within two minutes or use the keypad. For a live share, choose one source on the laptop.</li>
   </ol>
