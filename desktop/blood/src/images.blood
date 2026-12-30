@@ -1,0 +1,67 @@
+namespace hud
+
+fn brackets(w: f64,h: f64) needs { Ink } {
+    Ink.pen(0x9eefff,0.93,5.0)
+    for i in 0..4 {
+        let dx = if i%2 == 0 { 1.0 } else { -1.0 }
+        let dy = if i < 2 { 1.0 } else { -1.0 }
+        let x = if dx > 0.0 { -4.0 } else { w+4.0 }
+        let y = if dy > 0.0 { -4.0 } else { h+4.0 }
+        Ink.line(x+dx*4.0,y,x+dx*18.0,y,1.4)
+        Ink.line(x,y+dy*4.0,x,y+dy*18.0,1.4)
+    }
+}
+
+// Indeterminate scan. No simulated progress or sample image.
+@export("hud_scan")
+pub fn hud_scan(w: f64,h: f64,t: f64) {
+    provide { Ink } {
+        glass(w,h,14.0,0.36)
+        brackets(w,h)
+        let front = (0.5+0.44*sin(t*1.9))*w
+        for i in 0..33 {
+            let u = i.to_f64()/32.0
+            let x = 12.0+u*(w-24.0)
+            let wave = cos(u*8.0+t*1.7)*0.12
+            let d = (x-front)/w
+            let light = 1.0/(1.0+d*d*150.0)
+            Ink.pen(0x5adaff,0.29+light*0.7,0.0)
+            for j in 0..13 {
+                let v = j.to_f64()/12.0
+                let y = 0.445+wave+sin(v*4.0+t+u*5.0)*0.07+(v-0.5)*0.41
+                dot(x,y*h,0.74+light*0.66)
+            }
+        }
+        Ink.pen(0x76edff,0.8,7.0)
+        Ink.line(front,9.0,front,h-9.0,1.2)
+    }
+}
+
+// Reveal actual image samples in staggered columns. At completion the image
+// itself takes over so the surface stays sharp at every zoom level.
+@export("hud_image")
+pub fn hud_image(w: f64,h: f64,t: f64,selected: i32) {
+    provide { Ink } {
+        if t < 1.0 {
+            let stride = w/32.0
+            for i in 0..32 {
+                let x = stride*i.to_f64()
+                let wave = sin(i.to_f64()*1.72)
+                let p = limit((t-i.to_f64()*0.019-wave*0.05)*3.0)
+                let drift = (1.0-p)*(1.0-p)
+                if p > 0.0 {
+                    Ink.tile(x,0.0,stride,h,0.0,drift*wave*h*0.19,p)
+                    if p < 1.0 {
+                        Ink.pen(0x81eaff,sin(p*3.14159)*0.55,0.0)
+                        Ink.line(x,0.0,x,h,1.3)
+                        for j in 0..9 {
+                            let y = fract(j.to_f64()*0.378+wave+t*0.6)*h
+                            dot(x,y,1.65)
+                        }
+                    }
+                }
+            }
+        }
+        if selected == 1 { brackets(w,h) }
+    }
+}

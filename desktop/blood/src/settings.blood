@@ -1,0 +1,61 @@
+namespace hud
+
+@export("hud_tabs")
+pub fn hud_tabs(w: f64,h: f64,t: f64,position: f64) {
+    provide { Ink } {
+        let step = w/3.0
+        let x = position*step
+        glass(w,h,h*0.5,0.16)
+        Ink.gradient(0x1053a8,0x08284e,0.0,h,0.88)
+        Ink.rect(x+3.0,3.0,step-6.0,h-6.0,h*0.5,0.0)
+        Ink.pen(0x81dfff,0.63,4.0)
+        Ink.rect(x+3.0,3.0,step-6.0,h-6.0,h*0.5,1.0)
+        Ink.pen(0xd7ffff,0.95,6.0)
+        Ink.line(x+step*0.37,h-3.0,x+step*0.63,h-3.0,1.5)
+    }
+}
+
+@export("hud_switch")
+pub fn hud_switch(w: f64,h: f64,t: f64,position: f64) {
+    provide { Ink } {
+        glass(w,h,h*0.5,position)
+        Ink.pen(0x007aff,position*0.6,0.0)
+        Ink.rect(0.0,0.0,w,h,h*0.5,0.0)
+        Ink.pen(0xd5faff,0.6+position*0.4,position*6.0)
+        dot(h*0.5+(w-h)*position,h*0.5,h*0.32)
+    }
+}
+
+@export("hud_rail")
+pub fn hud_rail(w: f64,h: f64,t: f64,position: f64,steps: i32) {
+    provide { Ink } {
+        let y = h*0.52
+        let width = w-18.0
+        let x = 9.0+width*limit(position)
+        Ink.pen(0x5095d6,0.47,0.0)
+        Ink.line(9.0,y,w-9.0,y,2.0)
+        Ink.pen(0x36bcff,0.95,5.0)
+        Ink.line(9.0,y,x,y,2.6)
+        Ink.pen(0xb2fbff,0.92,0.0)
+        Ink.line(9.0,y,x,y,0.8)
+        let n = if steps < 1 { 1 } else { steps }
+        let count = if n < 3 { 20 } else if n < 7 { 10 } else { 5 }
+        for i in 0..(n*count+1).to_u64() {
+            let px = 9.0+width*i.to_f64()/(n*count).to_f64()
+            if i.to_i32()%count == 0 {
+                Ink.pen(0x99daff,0.95,0.0)
+                dot(px,y,3.0)
+                Ink.line(px,y-11.0,px,y-6.5,1.1)
+            } else {
+                Ink.pen(0x90d4ff,if px < x { 0.85 } else { 0.36 },0.0)
+                Ink.line(px,y-7.0,px,if i%5 == 0 { y-12.0 } else { y-9.0 },1.0)
+            }
+        }
+        Ink.pen(0x064999,1.0,8.0)
+        dot(x,y,9.0)
+        Ink.pen(0x8aefff,1.0,5.0)
+        ring(x,y,9.0,1.4)
+        Ink.pen(0xe4feff,1.0,2.0)
+        dot(x,y,5.0)
+    }
+}

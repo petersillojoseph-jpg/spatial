@@ -40,15 +40,26 @@ On the first request, allow JARVIS to take screenshots if GNOME asks. The portal
 
 ## Development
 
-This standalone app builds on Nazir Louis’s [ADA V2](https://github.com/nazirlouis/ada_v2) desktop shell. See the [MIT license](LICENSE). The upstream Python services are unused. You can build this directory independently. The HUD uses a bundled Blood WebAssembly module and WebGL 2 to animate the transparent sphere, rings and ribbon from the existing voice meter. The previous Canvas drawing remains available as a fallback. The app uses the current Codex voice and needs no separate renderer process.
+This standalone app builds on Nazir Louis’s [ADA V2](https://github.com/nazirlouis/ada_v2) desktop shell. See the [MIT license](LICENSE). The upstream Python services are unused. You can build this directory independently. The existing Blood orb uses WebGL 2 and the Codex voice meter. It retains its Canvas fallback.
+
+### Phase 7 desktop HUD
+
+A second bundled Blood module draws the toolbar, voice button, status lights, nameplate, composer frames, settings, image effects and agent constellation. [Blood sources](blood/src) define the shapes, colours and motion. [The Canvas 2D adapter](src/Blood.jsx) executes six drawing commands. React retains text, keyboard focus, standard controls, hit testing and the native fallback. Neither the voice transport nor the shared orb depends on this module.
+
+The image scan indicates work in progress. When an image arrives the app reveals samples of the actual image, then hands display back to the interactive photo. Reduce motion skips the reveal. The three agent slots show running tasks first, then recent jobs. The task list reports the exact status. The module receives numeric drawing state only. Audio samples, image bytes, prompts and task text stay outside WebAssembly.
+
+Normal builds use the committed `src/hud.wasm`. After editing the Blood sources run `bash blood/build.sh` here with Blood 0.0.23 and wasm-ld (or Rust's bundled linker), then rebuild the app.
+
+### Checks and packaging
 
 - `npm ci` restores JavaScript dependencies. Use Node 22 or later and the signed-in Codex CLI.
 - `npm start` builds the renderer and starts Electron.
 - `npm run install:linux` builds a standalone per-user launcher with a bundled Electron runtime. Requires desktop-file-utils. Quit an older window before relaunching.
-- `npm test` runs offline session tests.
+- `npm test` runs offline session, input and Blood drawing tests.
 - `/usr/bin/python3 tests/screenshot_portal.py` verifies full-screen screenshot requests on a private D-Bus with a simulated portal. Requires dbus-python, PyGObject and dbus-daemon.
 - `npm run build && npm run test:desktop` checks the actual UI, CLI sign-in and controls in an isolated profile.
-- `TEST_CANVAS=1 npm run test:desktop` blocks only the orb module in the test window and verifies visible Canvas output in full and compact modes.
+- `TEST_CANVAS=1 npm run test:desktop` blocks both drawing modules in the test window to exercise the original Canvas orb and native controls.
+- `TEST_SCENE=1 TEST_LOOPBACK=1 npm run test:desktop` checks full and compact HUDs, model selection, switches, a simulated generation event, image dragging, sample job states and local WebRTC audio with a fake microphone and test tone. The loopback test replaces voice signaling in the isolated test process. It does not start an online voice session.
 - `npm run test:voice` exercises a real online voice session and a text turn using synthetic audio from espeak-ng and ffmpeg, plus a fake camera. It uses account quota. It prints the temporary directory containing screenshots. The tests never need the user's mic or camera.
 
 Packaging uses `~/.local/share/jarvis-desktop/current` and `~/.local/share/applications/jarvis-desktop.desktop` unless XDG_DATA_HOME overrides this location. The Linux launcher uses XWayland for window pinning. It requires the host Codex CLI. Full-screen capture uses the desktop portal and system Python 3 with PyGObject. Set `TEST_SCENE=1` for the extra offscreen import, drag and pin tests.

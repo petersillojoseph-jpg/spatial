@@ -1,0 +1,100 @@
+namespace hud
+
+fn glyph(i: i32,x: f64,y: f64,s: f64) needs { Ink } {
+    if i == 0 {
+        Ink.rect(x-9.0*s,y-8.0*s,18.0*s,14.0*s,3.5*s,1.5)
+        Ink.line(x-4.0*s,y+6.0*s,x-8.0*s,y+10.0*s,1.5)
+        Ink.line(x-4.0*s,y-3.0*s,x+4.0*s,y-3.0*s,1.4)
+        Ink.line(x-4.0*s,y+1.0*s,x+1.0*s,y+1.0*s,1.4)
+    } else if i == 1 {
+        Ink.arc(x,y,8.6*s,3.55,5.49,1.6)
+        Ink.line(x-8.0*s,y-3.0*s,x-8.0*s,y-8.0*s,1.6)
+        Ink.line(x-8.0*s,y-3.0*s,x-3.0*s,y-3.0*s,1.6)
+        Ink.line(x,y-5.0*s,x,y,1.5)
+        Ink.line(x,y,x+3.6*s,y+2.5*s,1.5)
+    } else if i == 3 {
+        Ink.rect(x-9.0*s,y-8.0*s,18.0*s,16.0*s,3.0*s,1.5)
+        dot(x-3.6*s,y-3.0*s,1.8*s)
+        Ink.line(x-6.0*s,y+7.0*s,x+3.0*s,y-2.0*s,1.5)
+        Ink.line(x+3.0*s,y-2.0*s,x+9.0*s,y+4.0*s,1.5)
+    } else {
+        dot(x,y,2.5*s)
+        for j in 0..3 {
+            let a = j.to_f64()*std.f64.TAU/3.0-1.57
+            Ink.arc(x,y,8.0*s,a+0.32,1.45,1.3)
+            ring(x+cos(a)*8.0*s,y+sin(a)*8.0*s,2.1*s,1.3)
+        }
+    }
+}
+
+fn voice(x: f64,y: f64,r: f64,t: f64,state: i32,energy: f64,hot: i32) needs { Ink } {
+    let active = state == 1
+    let tint = if active { 0xff947f } else { 0x72eaff }
+    let top = if active { 0xe05259 } else { 0x168cff }
+    let base = if active { 0x68172c } else { 0x032173 }
+    let light = if state == 2 { 0.44 } else { 1.0 }
+    let pulse = if hot == 2 { 1.0 } else { limit(energy*2.0) }
+    Ink.pen(top,0.45+pulse*0.4,14.0)
+    ring(x,y,r,5.0)
+    Ink.gradient(top,base,y-r,r*2.0,1.0)
+    dot(x,y,r)
+    Ink.pen(tint,light,6.0)
+    ring(x,y,r,1.6)
+    Ink.pen(0xdefaff,0.52,0.0)
+    Ink.arc(x,y,r-2.0,3.94,1.55,1.1)
+    for j in 0..32 {
+        let a = j.to_f64()*std.f64.TAU/32.0
+        Ink.pen(tint,0.35+0.2*cos(a*2.0-t*1.8),0.0)
+        Ink.arc(x,y,r+4.0,a,0.12,1.2)
+    }
+    Ink.pen(tint,light,5.0)
+    for j in 0..2 {
+        Ink.arc(x,y,r+4.0,j.to_f64()*3.14159+t*0.85,0.58+pulse,1.6)
+    }
+    Ink.pen(0xffffff,light,3.0)
+    if active {
+        Ink.rect(x-r*0.22,y-r*0.22,r*0.44,r*0.44,3.0,0.0)
+    } else {
+        Ink.rect(x-r*0.15,y-r*0.47,r*0.3,r*0.55,r*0.15,1.9)
+        Ink.arc(x,y-r*0.04,r*0.3,0.0,3.14159,1.9)
+        Ink.line(x,y+r*0.27,x,y+r*0.45,1.9)
+        Ink.line(x-r*0.13,y+r*0.45,x+r*0.13,y+r*0.45,1.9)
+    }
+}
+
+@export("hud_dock")
+pub fn hud_dock(w: f64,h: f64,t: f64,slot: i32,hot: i32,state: i32,creating: i32,energy: f64) {
+    provide { Ink } {
+        let compact = h < 60.0
+        let pad = if compact { 5.0 } else { 18.0 }
+        let pitch = (w-2.0*pad)/5.0
+        glass(w,h,h*0.5,0.4)
+        for index in 0..5 {
+            let i = index.to_i32()
+            let x = pad+(i.to_f64()+0.5)*pitch
+            if i == 2 {
+                let r = if compact { 20.0 } else { 29.0 }
+                voice(x,h*0.5-r*0.90,r,t,state,energy,hot)
+            } else {
+                if slot == i || hot == i {
+                    Ink.gradient(0x0875db,0x258dff,0.0,h,if slot == i { 0.35 } else { 0.16 })
+                    Ink.rect(x-pitch*0.44,4.0,pitch*0.88,h-8.0,h*0.36,0.0)
+                    Ink.pen(0x97f6ff,0.95,6.0)
+                    Ink.line(x-pitch*0.21,h,x+pitch*0.21,h,1.8)
+                }
+                if i == 1 || i == 4 {
+                    Ink.pen(0x8edcff,0.26,0.0)
+                    Ink.line(x-pitch*0.5,h*0.32,x-pitch*0.5,h*0.68,1.0)
+                }
+                if slot == i || hot == i { Ink.pen(0xc3f8ff,1.0,5.0) }
+                else { Ink.pen(0xbce2ff,0.96,0.0) }
+                glyph(i,x,h*0.35,if compact { 0.82 } else { 1.0 })
+                if creating == 1 && i == 3 {
+                    let scan = x+sin(t*3.2)*9.0
+                    Ink.pen(0x80ffff,1.0,6.0)
+                    Ink.line(scan,h*0.35-10.0,scan,h*0.35+10.0,1.8)
+                }
+            }
+        }
+    }
+}

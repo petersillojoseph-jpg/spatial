@@ -1,13 +1,14 @@
 import React, { useRef, useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { motion } from 'motion/react'
+import Blood from './Blood'
 import { clamp, step } from './spatial.mjs'
 import { ArrowUpRight, Copy, Download, Scan, RotateCcw, X } from 'lucide-react'
 import { api } from './useCall'
 
 // Both the optical cursor and the mouse use viewport coordinates and one grip.
 function Picture({ image, selected, select, index, registry, still, edit, fail, hide }) {
-  const card = useRef(),
+  const source = useRef(),
+    card = useRef(),
     drag = useRef(),
     [note, setNote] = useState(''),
     [zoom, setZoom] = useState(false)
@@ -32,7 +33,7 @@ function Picture({ image, selected, select, index, registry, still, edit, fail, 
       'deg) rotateX(' +
       (still ? 0 : clamp(body.vy / -135, -7, 7)) +
       'deg)'
-    el.querySelector('img').style.translate = '0 0 ' + body.z + 'px'
+    el.querySelector('.exposure').style.translate = '0 0 ' + body.z + 'px'
   }
   function reset() {
     cancelAnimationFrame(raf.current)
@@ -116,45 +117,47 @@ function Picture({ image, selected, select, index, registry, still, edit, fail, 
         onPointerDown={() => select(image)}
       >
         <div className="glassPhoto">
-          <motion.img
-            src={image.url}
-            alt="Floating image"
-            draggable={false}
-            data-photo={image.id}
-            tabIndex={0}
-            initial={still ? false : { opacity: 0, rotateY: 48, scale: 0.52 }}
-            animate={{ opacity: 1, rotateY: 0, scale: 1 }}
-            transition={{ type: 'spring', damping: 21, stiffness: 170 }}
-            onLoad={reset}
-            onDoubleClick={() => setZoom(true)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') setZoom(true)
-              if (e.key.startsWith('Arrow')) {
-                e.preventDefault()
-                select(image)
-                cancelAnimationFrame(raf.current)
-                body.x += 20 * ((e.key === 'ArrowRight') - (e.key === 'ArrowLeft'))
-                body.y += 20 * ((e.key === 'ArrowDown') - (e.key === 'ArrowUp'))
+          <div className="exposure">
+            <img
+              ref={source}
+              src={image.url}
+              alt="Floating image"
+              draggable={false}
+              data-photo={image.id}
+              tabIndex={0}
+              onLoad={reset}
+              onDoubleClick={() => setZoom(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') setZoom(true)
+                if (e.key.startsWith('Arrow')) {
+                  e.preventDefault()
+                  select(image)
+                  cancelAnimationFrame(raf.current)
+                  body.x += 20 * ((e.key === 'ArrowRight') - (e.key === 'ArrowLeft'))
+                  body.y += 20 * ((e.key === 'ArrowDown') - (e.key === 'ArrowUp'))
+                  paint()
+                }
+              }}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return
+                e.currentTarget.setPointerCapture(e.pointerId)
+                controls.start(e.clientX, e.clientY)
+              }}
+              onPointerMove={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) controls.move(e.clientX, e.clientY)
+              }}
+              onPointerUp={() => controls.end()}
+              onPointerCancel={() => controls.end(true)}
+              onWheel={(e) => {
+                body.z = clamp(body.z - e.deltaY * 0.6, -540, 125)
                 paint()
-              }
-            }}
-            onPointerDown={(e) => {
-              if (e.button !== 0) return
-              e.currentTarget.setPointerCapture(e.pointerId)
-              controls.start(e.clientX, e.clientY)
-            }}
-            onPointerMove={(e) => {
-              if (e.currentTarget.hasPointerCapture(e.pointerId)) controls.move(e.clientX, e.clientY)
-            }}
-            onPointerUp={() => controls.end()}
-            onPointerCancel={() => controls.end(true)}
-            onWheel={(e) => {
-              body.z = clamp(body.z - e.deltaY * 0.6, -540, 125)
-              paint()
-            }}
-          />
+              }}
+            />
+            <Blood kind="image" args={[+selected]} source={source} picture={image} />
+          </div>
           {selected && (
             <div className="photoTools">
+              <Blood />
               <button
                 title="Copy"
                 onClick={() =>

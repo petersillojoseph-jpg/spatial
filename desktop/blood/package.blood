@@ -1,0 +1,6 @@
+Package {
+    name: "hud"
+    ffi: .Some { value: Ffi {
+        symbols: ["ink_*", "hud_*"]
+    } }
+}

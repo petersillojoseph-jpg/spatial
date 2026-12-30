@@ -1082,6 +1082,8 @@ details {
   }
 }
 .constellation {
+  flex: none;
+  margin: 5px 0;
   position: relative;
   height: clamp(86px, 15vh, 140px);
   display: grid;
@@ -1149,15 +1151,192 @@ details {
   font-size: 13px;
   color: #a6e3ff;
 }
-@media (max-height: 550px) {
-  .constellation {
-    display: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Blood paints behind the live controls. Only retire native styling after
+   a successful draw so a failed module still leaves the full app usable. */
+.hudArt {
+  position: absolute;
+  pointer-events: none;
+  inset: calc(-1 * var(--bleed));
+  width: calc(100% + var(--bleed) * 2);
+  height: calc(100% + var(--bleed) * 2);
+  z-index: -1;
+}
+.hudArt:not([data-renderer]) {
+  visibility: hidden;
+}
+:has(> .hudArt) {
+  isolation: isolate;
+}
+.tools,
+.connection i,
+.preferences nav,
+.rail,
+.toggle,
+.device,
+.exposure,
+.folder,
+.composer {
+  position: relative;
+}
+:is(.dock, .nameplate, .composer, .photoTools, .audioTools):has(> [data-renderer='blood']) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.composer:has(> [data-renderer='blood']):focus-within {
+  box-shadow: 0 0 12px #38baff88;
+}
+:is(.dock, .nameplate, .photoTools):has(> [data-renderer='blood']):before,
+.nameplate:has(> [data-renderer='blood']):after,
+nav:has(> [data-renderer='blood']) i {
+  display: none;
+}
+.dock:has(> [data-renderer='blood']) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: 100%;
+}
+.dock:has(> [data-renderer='blood']) svg,
+.constellation:has(> [data-renderer='blood']) > svg {
+  visibility: hidden;
+}
+.dock:has(> [data-renderer='blood']) .primary {
+  height: calc(100% + 24px);
+  margin: 0;
+}
+.dock:has(> [data-renderer='blood']) .primary span {
+  display: none;
+}
+.dock:has(> [data-renderer='blood']) button {
+  min-width: 0;
+  gap: 6px;
+  justify-content: flex-end;
+  padding-bottom: 9px;
+}
+.preferences nav:has(> [data-renderer='blood']) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border: 0;
+  margin-top: 6px;
+}
+.preferences nav:has(> [data-renderer='blood']) button {
+  padding: 11px 0;
+}
+.rail,
+.toggle {
+  display: grid;
+}
+.rail input {
+  height: 34px;
+  margin: 0;
+  background-size: 100% 4px;
+  background-repeat: no-repeat;
+  background-position: center;
+  box-shadow: none;
+}
+.rail:has(> [data-renderer='blood']) input,
+.toggle:has(> [data-renderer='blood']) input {
+  background: transparent;
+  box-shadow: none;
+}
+.rail:has(> [data-renderer='blood']) input::-webkit-slider-thumb,
+.toggle:has(> [data-renderer='blood']) input:before {
+  opacity: 0;
+}
+.rail:has(:disabled) {
+  opacity: 0.58;
+}
+.toggle input {
+  margin: 0;
+}
+.device {
+  display: inline-flex;
+  max-width: 61%;
+}
+.device select {
+  max-width: 100%;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-radius: 20px;
+}
+.device:has(> [data-renderer='blood']) select {
+  background: transparent;
+}
+.device option {
+  background: #091a30;
+}
+.folder {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 16px;
+  min-height: 38px;
+}
+.folder button {
+  min-height: 36px;
+}
+.tools:has(> [data-renderer='blood']) .separate {
+  visibility: hidden;
+}
+.connection i:has(> [data-renderer='blood']) {
+  background: transparent;
+  box-shadow: none;
+}
+.constellation:has(> [data-renderer='blood']) span {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: #e3f8ff;
+}
+.constellation:has(> [data-renderer='blood']) .assigned {
+  opacity: 0 !important;
+}
+.synthesis {
+  position: absolute;
+  left: 72%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: min(38vw, 440px);
+  height: min(34vh, 275px);
+  display: grid;
+  place-items: end center;
+  padding-bottom: 12px;
+  z-index: 11;
+  color: var(--ice);
+  font-size: 14px;
+  text-shadow: 0 1px 5px black;
+}
+.synthesis:not(:has([data-renderer])) {
+  place-items: center;
+  background: #06152bd9;
+  border-radius: 15px;
+}
+.exposure .hudArt {
+  z-index: 1;
+}
+.exposure:has([data-revealing]) img {
+  opacity: 0;
+}
+@media (max-width: 750px) {
+  .synthesis {
+    left: 50%;
+    width: 76vw;
+  }
+}
+@media (max-width: 570px), (max-height: 600px) {
+  .dock:has(> [data-renderer='blood']) button {
+    font-size: clamp(9px, 2.6vw, 10px);
+    padding-bottom: 6px;
+  }
+  .preferences nav button {
+    font-size: 13px;
   }
 }

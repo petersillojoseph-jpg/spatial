@@ -1,9 +1,16 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUp, ChevronLeft, Orbit, Square, Search, Brain, AudioLines, Check } from 'lucide-react'
+import Blood from './Blood'
 import { api } from './useCall'
 
 export default function Network({ c, jobs }) {
+  const slots = [...jobs.filter((j) => j.state === 'Running'), ...jobs.filter((j) => j.state !== 'Running')]
+  const states = Array.from({ length: 3 }, (_, i) => {
+    const job = slots[i]
+    if (!job) return 0
+    return { Running: 1, Complete: 2, Queued: 3 }[job.state] ?? 4
+  })
   const agents = c.panel === 'agents'
   const [archived, archive] = useState(false),
     [query, search] = useState(''),
@@ -113,16 +120,14 @@ export default function Network({ c, jobs }) {
           <AudioLines />
           <div>
             {Array.from({ length: 3 }, (_, i) => {
-              const job = [
-                ...jobs.filter((j) => j.state === 'Running'),
-                ...jobs.filter((j) => j.state !== 'Running'),
-              ][i]
+              const job = slots[i]
               return (
                 <motion.span
                   key={job?.id || i}
                   initial={{ opacity: 0, scale: 0.7 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.07 }}
+                  aria-label={job?.state || 'Available'}
                   title={job?.task || 'Available'}
                   className={job ? 'assigned' : ''}
                 >
@@ -137,6 +142,7 @@ export default function Network({ c, jobs }) {
               )
             })}
           </div>
+          <Blood kind="agents" args={states} />
         </div>
       )}
       {agents ? (
@@ -190,6 +196,7 @@ export default function Network({ c, jobs }) {
             <p>{memory?.summary || 'Search your local Codex chats for earlier context.'}</p>
           </details>
           <div className="composer">
+            <Blood />
             <Search />
             <input placeholder="Search Codex chats…" value={query} onChange={(e) => search(e.target.value)} />
             <button aria-pressed={archived} onClick={() => archive(!archived)}>
@@ -213,6 +220,7 @@ export default function Network({ c, jobs }) {
       )}
       {(agents || (selected && !selected.archived)) && (
         <form className="composer" onSubmit={submit}>
+          <Blood />
           <input
             value={text}
             onChange={(e) => write(e.target.value)}

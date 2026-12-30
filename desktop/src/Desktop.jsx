@@ -36,6 +36,7 @@ import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'motion/
 import Stage from './Stage'
 import Network from './Network'
 import Hud from './Hud'
+import Blood, { Still } from './Blood'
 import Hands from './Hands'
 
 function Button({ title, icon: Icon, selected = false, action, ...props }) {
@@ -65,6 +66,16 @@ function Timer({ since }) {
     </span>
   )
 }
+function HudMotion({ reduced, children }) {
+  return (
+    <Still.Provider value={reduced}>
+      <MotionConfig reducedMotion={reduced ? 'always' : 'user'} transition={spring}>
+        {children}
+      </MotionConfig>
+    </Still.Provider>
+  )
+}
+
 function Preferences({ c, still, setStill }) {
   const [devices, setDevices] = useState([]),
     [voice, setVoice] = useState('Codex default')
@@ -98,11 +109,13 @@ function Preferences({ c, still, setStill }) {
   }
   const model = c.models.find((m) => m.id === c.model)
 
+  const tabs = ['Intelligence', 'Audio', 'Motion']
   const [tab, choose] = useState('Intelligence')
   return (
     <div className="preferences">
       <nav>
-        {['Intelligence', 'Audio', 'Motion'].map((v) => (
+        <Blood kind="tabs" args={[tabs.indexOf(tab)]} />
+        {tabs.map((v) => (
           <button key={v} aria-pressed={v === tab} onClick={() => choose(v)}>
             {v}
             {tab === v && <motion.i layoutId="tab" />}
@@ -130,6 +143,7 @@ function Preferences({ c, still, setStill }) {
               onChange={(m) => c.setEffort(m.id)}
             />
             <div className="folder">
+              <Blood />
               <button
                 disabled={busy}
                 title={c.folder}
@@ -170,26 +184,29 @@ function Preferences({ c, still, setStill }) {
             {['microphone', 'speaker'].map((key, i) => (
               <label key={key}>
                 {i ? 'Speakers' : 'Microphone'}
-                <select
-                  disabled={c.active}
-                  defaultValue={prefs[key] || ''}
-                  key={devices.length}
-                  onChange={(e) => save(key, e.target.value)}
-                >
-                  <option value="">System default</option>
-                  {devices
-                    .filter(
-                      (d) =>
-                        d.kind === (i ? 'audiooutput' : 'audioinput') &&
-                        d.deviceId &&
-                        d.deviceId !== 'default',
-                    )
-                    .map((d, j) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.label || 'Device ' + (j + 1)}
-                      </option>
-                    ))}
-                </select>
+                <span className="device">
+                  <Blood />
+                  <select
+                    disabled={c.active}
+                    defaultValue={prefs[key] || ''}
+                    key={devices.length}
+                    onChange={(e) => save(key, e.target.value)}
+                  >
+                    <option value="">System default</option>
+                    {devices
+                      .filter(
+                        (d) =>
+                          d.kind === (i ? 'audiooutput' : 'audioinput') &&
+                          d.deviceId &&
+                          d.deviceId !== 'default',
+                      )
+                      .map((d, j) => (
+                        <option key={d.deviceId} value={d.deviceId}>
+                          {d.label || 'Device ' + (j + 1)}
+                        </option>
+                      ))}
+                  </select>
+                </span>
               </label>
             ))}
 
@@ -200,20 +217,26 @@ function Preferences({ c, still, setStill }) {
           <>
             <label>
               Reduce motion
-              <input
-                type="checkbox"
-                checked={still}
-                onChange={() => {
-                  localStorage.setItem('still', String(!still))
-                  setStill(!still)
-                }}
-              />
+              <span className="toggle">
+                <Blood kind="switch" args={[+still]} />
+                <input
+                  type="checkbox"
+                  checked={still}
+                  onChange={() => {
+                    localStorage.setItem('still', String(!still))
+                    setStill(!still)
+                  }}
+                />
+              </span>
             </label>
             <label>
               <span>
                 <Hand size={16} /> Camera gestures
               </span>
-              <input type="checkbox" checked={c.hand} onChange={(e) => c.setHand(e.target.checked)} />
+              <span className="toggle">
+                <Blood kind="switch" args={[+c.hand]} />
+                <input type="checkbox" checked={c.hand} onChange={(e) => c.setHand(e.target.checked)} />
+              </span>
             </label>
 
             <p>
@@ -251,18 +274,21 @@ function Slider({ title, value, choices, disabled, onChange }) {
           <ChevronRight />
         </button>
       </div>
-      <input
-        type="range"
-        min="0"
-        max={end}
-        step="1"
-        aria-label={title}
-        aria-valuetext={choices[i]?.name}
-        disabled={disabled || !end}
-        value={i}
-        onChange={(e) => onChange(choices[+e.target.value])}
-        style={{ '--pct': (i / (end || 1)) * 100 + '%' }}
-      />
+      <div className="rail">
+        <Blood kind="rail" args={[i / (end || 1), end]} />
+        <input
+          type="range"
+          min="0"
+          max={end}
+          step="1"
+          aria-label={title}
+          aria-valuetext={choices[i]?.name}
+          disabled={disabled || !end}
+          value={i}
+          onChange={(e) => onChange(choices[+e.target.value])}
+          style={{ '--pct': (i / (end || 1)) * 100 + '%' }}
+        />
+      </div>
       <div className="row ticks">
         {choices.map((m, k) => (
           <button
@@ -329,6 +355,7 @@ export default function Desktop() {
   const [text, setText] = useState(''),
     [prompt, setPrompt] = useState(''),
     [edit, setEdit] = useState(null)
+  const [generating, generatingImage] = useState(false)
   const [confirm, setConfirm] = useState(false),
     [jobs, setJobs] = useState([])
   const grab = useRef(),
@@ -371,6 +398,8 @@ export default function Desktop() {
     }
     window.addEventListener('resize', onSize)
     const off = api.events((k, j) => {
+      if (k === 'work') generatingImage(j === 'Creating image')
+      if (k === 'image' || k === 'offline') generatingImage(false)
       if (k === 'job') setJobs((old) => [j, ...old.filter((i) => i.id !== j.id)].slice(0, 24))
     })
     return () => {
@@ -412,6 +441,7 @@ export default function Desktop() {
   function composer() {
     return (
       <form className="composer" onSubmit={send}>
+        <Blood />
         {edit && (
           <button type="button" onClick={() => setEdit(null)}>
             Editing <X />
@@ -438,13 +468,14 @@ export default function Desktop() {
       </form>
     )
   }
-  const shift = split ? (narrow ? 0 : -26) : photo && c.selected && !narrow ? -29 : 0
+  const showArt = photo && (c.selected || generating)
+  const shift = split ? (narrow ? 0 : -26) : showArt && !narrow ? -29 : 0
   const scale = split
     ? narrow
       ? 0.25
       : 0.57
     : photo
-      ? c.selected
+      ? showArt
         ? narrow
           ? 0.24
           : 0.48
@@ -459,6 +490,8 @@ export default function Desktop() {
         : 'Connecting'
   const act = () => (c.active ? c.end() : start())
   const disabled = busy || (!c.active && ((!c.connected && c.link !== 'Offline') || !!c.work))
+  const [hover, highlight] = useState(-1)
+  const slot = (id) => ['chat', 'history', '', 'images', 'agents'].indexOf(id)
   const item = ([id, Icon]) => (
     <motion.button
       type="button"
@@ -466,7 +499,7 @@ export default function Desktop() {
       title={modes[id]}
       aria-pressed={panel === id}
       onClick={() => toggle(id)}
-      whileHover={reduced ? {} : { y: -3 }}
+      onPointerEnter={() => highlight(slot(id))}
       whileTap={{ scale: 0.96 }}
     >
       <Icon />
@@ -476,7 +509,7 @@ export default function Desktop() {
     </motion.button>
   )
   return (
-    <MotionConfig reducedMotion={reduced ? 'always' : 'user'} transition={spring}>
+    <HudMotion reduced={reduced}>
       <main
         className={[focus ? 'focused' : '', panel ? 'mode ' + panel : '', reduced ? 'still' : ''].join(' ')}
         onPointerMove={(e) => {
@@ -490,7 +523,9 @@ export default function Desktop() {
         <div className="mist" />
         <header>
           <div className="connection">
-            <i className={c.connected ? 'ready' : ''} />
+            <i className={c.connected ? 'ready' : ''}>
+              <Blood kind="link" args={[+c.connected]} />
+            </i>
             {live ? 'Codex live' : c.link}
             {c.started > 0 && <Timer since={c.started} />}
             <span className="micState">
@@ -498,6 +533,7 @@ export default function Desktop() {
             </span>
           </div>
           <div className="tools">
+            <Blood kind="tools" args={[+pinned, +(panel === 'settings')]} />
             <Button
               icon={Scan}
               title={focus ? 'Show controls (Ctrl H)' : 'HUD only (Ctrl H)'}
@@ -532,7 +568,7 @@ export default function Desktop() {
               x: panel ? shift + 'vw' : pos.x + 'px',
               y: panel ? 0 : pos.y,
               scale,
-              opacity: narrow && (split || (photo && c.selected)) ? 0 : 1,
+              opacity: narrow && (split || showArt) ? 0 : 1,
             }}
             transition={spring}
           >
@@ -565,6 +601,7 @@ export default function Desktop() {
               disabled={disabled}
               title={c.active ? 'Click to end voice' : 'Click to start voice'}
             >
+              <Blood args={[1]} />
               <b>JARVIS</b>
               <span role="status">
                 {c.status}
@@ -658,10 +695,16 @@ export default function Desktop() {
               {(panel === 'agents' || panel === 'history') && <Network {...{ c, jobs }} />}
               {photo && (
                 <>
-                  {!c.images.length && (
+                  {!c.images.length && !generating && (
                     <button className="import" onClick={() => api.importPhoto().catch(c.fail)}>
                       <ImagePlus /> Open a photo
                     </button>
+                  )}
+                  {generating && (
+                    <div className="synthesis" role="status">
+                      <Blood kind="scan" />
+                      <span>Creating image…</span>
+                    </div>
                   )}
                   <Stage
                     {...{ c, grab, still: reduced }}
@@ -691,6 +734,7 @@ export default function Desktop() {
         <footer>
           {c.active && (
             <div className="audioTools">
+              <Blood />
               <Button
                 icon={c.muted ? MicOff : Mic}
                 title={c.muted ? 'Unmute (Ctrl M)' : 'Mute (Ctrl M)'}
@@ -707,9 +751,17 @@ export default function Desktop() {
               />
             </div>
           )}
-          <nav className="dock">
+          <nav className="dock" onPointerLeave={() => highlight(-1)}>
+            <Blood
+              kind="dock"
+              bleed={44}
+              enabled={!focus}
+              levels={c.levels}
+              args={[panel ? slot(panel) : -1, hover, c.active ? 1 : disabled ? 2 : 0, +generating]}
+            />
             {dock.slice(0, 2).map(item)}
             <button
+              onPointerEnter={() => highlight(2)}
               className={'primary ' + (c.active ? 'hang' : '')}
               title={c.active ? 'End voice (Esc)' : voiceTitle}
               disabled={disabled}
@@ -753,6 +805,6 @@ export default function Desktop() {
         )}
         {c.hand && !c.handPaused && <Hands controller={c} grab={grab} />}
       </main>
-    </MotionConfig>
+    </HudMotion>
   )
 }

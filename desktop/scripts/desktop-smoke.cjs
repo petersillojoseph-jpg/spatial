@@ -47,12 +47,14 @@ app.on('browser-window-created', (_, w) => {
   w.show = () => {}
   const wc = w.webContents
   wc.setAudioMuted(true)
-  let blockedOrb = false
+  let blockedOrb = false,
+    blockedHud = false
   if (renderer === 'canvas') {
-    // Fail only the packaged orb request. Leave hand tracking and voice intact.
+    // Fail both packaged drawing modules. Leave hand tracking and voice intact.
     wc.session.webRequest.onBeforeRequest(({ url }, done) => {
-      const cancel = /^jarvis:\/\/app\/assets\/orb-[^/]+\.wasm$/.test(url)
-      if (cancel) blockedOrb = true
+      const cancel = /^jarvis:\/\/app\/assets\/(orb|hud)-[^/]+\.wasm$/.test(url)
+      if (cancel && url.includes('orb-')) blockedOrb = true
+      if (cancel && url.includes('hud-')) blockedHud = true
       done({ cancel })
     })
   }
@@ -68,6 +70,27 @@ app.on('browser-window-created', (_, w) => {
     })()`)
     if (renderer === 'canvas') assert.ok(blockedOrb, 'Expected a blocked orb module')
     assert.deepEqual(state, [renderer, true], 'Expected visible ' + renderer + ' orb')
+  }
+  const checkHud = async (...kinds) => {
+    if (renderer === 'canvas') assert.ok(blockedHud, 'Expected a blocked HUD module')
+    for (const kind of kinds) {
+      const state = await js(`(() => {
+        const art = document.querySelector('.hudArt[data-kind="${kind}"]')
+        if (!art) return 'missing'
+        if (!art.dataset.renderer) return 'fallback'
+        const pixels = art.getContext('2d').getImageData(0, 0, art.width, art.height).data
+        return pixels.some((v, i) => i % 4 === 3 && v > 0) ? 'blood' : 'empty'
+      })()`)
+      assert.equal(state, renderer === 'canvas' ? 'fallback' : 'blood', kind)
+    }
+  }
+  const checkDock = async () => {
+    await checkHud('dock', 'plate', 'link', 'tools')
+    assert.ok(
+      await js(`[...document.querySelectorAll('.dock button')].every(b =>
+      b.getBoundingClientRect().bottom <= document.querySelector('.dock').getBoundingClientRect().bottom + 1)`),
+      'Dock controls overlap the model and gesture controls',
+    )
   }
   const shot = async (name) => {
     console.log('Capture', name)
@@ -85,6 +108,7 @@ app.on('browser-window-created', (_, w) => {
         await delay(100)
       console.log(await js('document.body.innerText.slice(0,240)'))
       await shot('idle')
+      await checkDock()
       await click('HUD only (Ctrl H)')
       await shot('hud')
       await checkOrb()
@@ -92,6 +116,7 @@ app.on('browser-window-created', (_, w) => {
       assert.ok(await js("document.body.innerText.includes('Codex ready')"))
       await click('Settings')
       await shot('settings')
+      await checkHud('tabs', 'rail')
       if (process.env.TEST_SCENE) {
         const name = () => js("document.querySelector('.slider input').getAttribute('aria-valuetext')")
         const initial = await name()
@@ -101,6 +126,20 @@ app.on('browser-window-created', (_, w) => {
         await js(`document.querySelector('[aria-label="Previous Task model"]').click()`)
         await delay(150)
         assert.equal(await name(), initial)
+        const tab = (name) =>
+          js(
+            `[...document.querySelectorAll('.preferences nav button')].find(b => b.textContent === '${name}').click()`,
+          )
+        await tab('Audio')
+        await shot('audio')
+        await tab('Motion')
+        await shot('motion')
+        await checkHud('switch')
+        const toggleMotion = () => js("document.querySelector('.preferences input[type=checkbox]').click()")
+        await toggleMotion()
+        await delay(150)
+        assert.ok(await js("document.querySelector('main').classList.contains('still')"))
+        await toggleMotion()
       }
       if (process.env.TEST_HANDS) {
         await js(
@@ -124,7 +163,14 @@ app.on('browser-window-created', (_, w) => {
       await click('Back to HUD')
       await click('Compact view')
       await shot('compact')
+      await checkDock()
       await checkOrb()
+      if (process.env.TEST_SCENE) {
+        await click('Agents')
+        await shot('compact-agents')
+        await checkHud('agents')
+        await click('Back to HUD')
+      }
       await click('Full window')
       await delay(350)
       if (process.env.TEST_SCENE) {
@@ -133,9 +179,24 @@ app.on('browser-window-created', (_, w) => {
         dialog.showOpenDialog = async () => ({ filePaths: [path.resolve('public/studio.png')] })
         await click('Images')
         await delay(350)
+        wc.send('jarvis:event', 'work', 'Creating image')
+        await shot('scan')
+        await checkHud('scan')
+        await js(`window.revealed = false
+          new MutationObserver(records => {
+            if (records.some(r => r.attributeName === 'data-revealing')) window.revealed = true
+          }).observe(document.querySelector('.stage'), { attributes: true, subtree: true })
+          void 0`)
         await click('Import image')
         await delay(500)
         await shot('photo')
+        for (let i = 0; i < 40 && (await js("!!document.querySelector('[data-revealing]')")); i++)
+          await delay(100)
+        await checkHud('image')
+        assert.equal(await js("!!document.querySelector('.synthesis')"), false)
+        wc.send('jarvis:event', 'work', '')
+        assert.equal(await js('window.revealed'), renderer === 'blood')
+        assert.ok(await js("getComputedStyle(document.querySelector('[data-photo]')).opacity === '1'"))
         const point = async (sel) =>
           js(
             `(()=>{const r=document.querySelector("${sel}").getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`,
@@ -160,6 +221,27 @@ app.on('browser-window-created', (_, w) => {
         await js("document.querySelector('.grip').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))")
         await click('Agents')
         await shot('agents')
+        await checkHud('agents')
+        for (const [id, state] of ['Complete', 'Queued', 'Running'].entries()) {
+          wc.send('jarvis:event', 'job', {
+            id: 'test' + id,
+            state,
+            kind: 'Test',
+            task: 'Sample task ' + (id + 1),
+          })
+        }
+        await shot('jobs')
+        await checkHud('agents')
+        assert.deepEqual(
+          await js("[...document.querySelectorAll('.constellation span')].map(s => s.ariaLabel)"),
+          ['Running', 'Queued', 'Complete'],
+        )
+        wc.send('jarvis:event', 'job', {
+          id: 'test2',
+          state: 'Complete',
+          kind: 'Test',
+          task: 'Sample task 3',
+        })
         await click('Back to HUD')
         await delay(450)
         assert.equal(await js("document.querySelectorAll('.warning').length"), 0)
@@ -170,6 +252,49 @@ app.on('browser-window-created', (_, w) => {
         await delay(100)
         assert.equal(w.isAlwaysOnTop(), true)
         dialog.showOpenDialog = original
+      }
+      if (process.env.TEST_LOOPBACK) {
+        // Replace signaling only in this isolated test process. Chromium still
+        // captures the fake microphone and meters a real WebRTC return track.
+        assert.ok(!process.env.TEST_VOICE)
+        const { ipcMain } = require('electron')
+        ipcMain.removeHandler('jarvis:voice')
+        ipcMain.handle('jarvis:voice', async (_, settings, sdp, token) => {
+          const answer = await js(`(async () => {
+            const peer = window.loopPeer = new RTCPeerConnection()
+            const audio = window.loopAudio = new AudioContext()
+            await audio.resume()
+            const tone = audio.createOscillator()
+            const output = audio.createMediaStreamDestination()
+            tone.connect(output)
+            tone.start()
+            await peer.setRemoteDescription({ type: 'offer', sdp: ${JSON.stringify(sdp)} })
+            peer.addTrack(output.stream.getAudioTracks()[0], output.stream)
+            const gathered = new Promise(resolve => {
+              peer.onicecandidate = ({candidate}) => { if (!candidate) resolve() }
+            })
+            await peer.setLocalDescription(await peer.createAnswer())
+            await gathered
+            return peer.localDescription.sdp
+          })()`)
+          wc.send('jarvis:event', 'answer', { token, value: answer })
+        })
+        await click('Start voice')
+        const speaking = "document.querySelector('.nameplate span').textContent.startsWith('Speaking')"
+        for (let i = 0; i < 120 && !(await js(speaking)); i++) await delay(100)
+        assert.ok(await js(speaking), 'No return audio on the local peer')
+        await shot('loopback')
+        await checkOrb()
+        await checkDock()
+        await click('Mute (Ctrl M)')
+        await click('Unmute (Ctrl M)')
+        await click('Silence audio')
+        await click('Restore audio')
+        await click('End voice (Esc)')
+        await delay(350)
+        assert.equal(await js("document.querySelector('.micState').innerText"), 'Mic off')
+        await js('loopPeer.close(); loopAudio.close()')
+        console.log('PASS local duplex audio, mute, silence and hang up')
       }
       if (process.env.TEST_VOICE) {
         await js('document.querySelector(".primary").click()')

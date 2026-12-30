@@ -1,0 +1,75 @@
+namespace hud
+
+extern service Ink {
+    fn pen(color: i32, opacity: f64, glow: f64) = "ink_pen"
+    fn gradient(top: i32, bottom: i32, y: f64, h: f64, opacity: f64) = "ink_gradient"
+    fn line(x: f64, y: f64, u: f64, v: f64, stroke: f64) = "ink_line"
+    fn arc(x: f64, y: f64, radius: f64, start: f64, span: f64, stroke: f64) = "ink_arc"
+    fn rect(x: f64, y: f64, w: f64, h: f64, r: f64, stroke: f64) = "ink_rect"
+    fn tile(x: f64, y: f64, w: f64, h: f64, dx: f64, dy: f64, opacity: f64) = "ink_tile"
+}
+
+fn dot(x: f64, y: f64, r: f64) needs { Ink } {
+    Ink.arc(x,y,r,0.0,std.f64.TAU,0.0)
+}
+fn ring(x: f64, y: f64, r: f64, weight: f64) needs { Ink } {
+    Ink.arc(x,y,r,0.0,std.f64.TAU,weight)
+}
+fn sin(t: f64) -> f64 { std.f64.sin(t) }
+fn cos(t: f64) -> f64 { std.f64.cos(t) }
+fn fract(t: f64) -> f64 { t - std.f64.floor(t) }
+fn limit(t: f64) -> f64 { if t < 0.0 { 0.0 } else if t > 1.0 { 1.0 } else { t } }
+
+fn glass(w: f64, h: f64, r: f64, intensity: f64) needs { Ink } {
+    Ink.gradient(0x15365a,0x030f24,0.0,h,0.93)
+    Ink.rect(0.0,0.0,w,h,r,0.0)
+    Ink.pen(0x157eff,intensity,7.0)
+    Ink.rect(0.0,0.0,w,h,r,1.8)
+    Ink.pen(0x94dfff,0.24+intensity*0.6,0.0)
+    Ink.rect(0.0,0.0,w,h,r,1.0)
+    Ink.pen(0xd5f8ff,0.1,0.0)
+    Ink.line(r,2.0,w-r,2.0,1.0)
+}
+
+@export("hud_plate")
+pub fn hud_plate(w: f64,h: f64,t: f64,accent: f64) {
+    provide { Ink } {
+        glass(w,h,h*0.5,accent)
+        let x = w*0.5+sin(t*0.85)*(w-h)*0.28
+        Ink.pen(0xbcefff,accent,5.0)
+        Ink.line(x-14.0,0.0,x+14.0,0.0,1.4)
+        Ink.line(w-x-14.0,h,w-x+14.0,h,1.4)
+    }
+}
+
+// The six window commands remain draggable around their native hit targets.
+@export("hud_tools")
+pub fn hud_tools(w: f64,h: f64,t: f64,pinned: i32,settings: i32) {
+    provide { Ink } {
+        let step = (w-17.0)/6.0
+        let x = step*4.0+8.5
+        let y = h*0.5
+        Ink.pen(0x94c6ff,0.33,0.0)
+        Ink.line(x,y-8.0,x,y+8.0,1.0)
+        for i in 0..2 {
+            let center = step*(1.5+i.to_f64()*2.0)
+            if (i == 0 && pinned == 1) || (i == 1 && settings == 1) {
+                Ink.pen(0x227ae4,0.22,0.0)
+                dot(center,y,y-2.0)
+                Ink.pen(0x6fcfff,0.58,4.0)
+                Ink.arc(center,y,y-2.0,1.0,1.14,1.2)
+            }
+        }
+    }
+}
+
+@export("hud_link")
+pub fn hud_link(w: f64,h: f64,t: f64,connected: i32) {
+    provide { Ink } {
+        let tint = if connected == 1 { 0x70ffe0 } else { 0xffbe69 }
+        Ink.pen(tint,1.0,6.0)
+        dot(w*0.5,h*0.5,3.0)
+        Ink.pen(tint,0.38,0.0)
+        ring(w*0.5,h*0.5,5.7,0.8)
+    }
+}
