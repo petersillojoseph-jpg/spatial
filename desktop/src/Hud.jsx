@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 
+import { bloodOrb, canDrawBlood } from './bloodOrb'
+
 const tau = Math.PI * 2
 const mix = (a, b, t) => a + (b - a) * t
 
@@ -341,17 +343,19 @@ export default function Hud({ levels, status, still }) {
       prev = ''
     const draw = (now) => {
       frame = requestAnimationFrame(draw)
-      if (document.hidden || now - last < (state.current.status === 'Standing by' ? 46 : 30)) return
+      const interval = state.current.status === 'Standing by' ? 46 : canDrawBlood() ? 15 : 30
+      if (document.hidden || now - last < interval) return
       const { status, still } = state.current,
         fixed = still || reduced.matches
       const size = el.clientWidth
       const s = Math.min(2.8, (Math.max(1.85, window.devicePixelRatio) * size) / 800)
-      if (!size || (fixed && prev === status && scale === s)) return
+      const unchanged = prev === status && scale === s && (el.dataset.renderer === 'blood') === canDrawBlood()
+      if (!size || (fixed && unchanged)) return
       if (s !== scale) {
         scale = s
         el.width = Math.round(800 * s)
         el.height = Math.round(458 * s)
-        sphere = shell(s, texture)
+        sphere = null
       }
       prev = status
       const dt = Math.min(0.07, (now - last) / 1000)
@@ -363,6 +367,13 @@ export default function Hud({ levels, status, still }) {
       if (!fixed) time += dt * (status === 'Connecting' || status === 'Thinking' ? 2.2 : active ? 1.32 : 0.69)
       g.setTransform(scale, 0, 0, scale, el.width / 2, el.height / 2)
       g.clearRect(-401, -231, 802, 462)
+      const rendered = bloodOrb(time, fixed ? 0 : energy, false, el.width)
+      el.dataset.renderer = rendered ? 'blood' : 'canvas'
+      if (rendered) {
+        g.drawImage(rendered, -400, -229, 800, 458)
+        return
+      }
+      sphere ??= shell(s, texture)
       g.save()
       arcs(g, time, scale)
       const diameter = 328

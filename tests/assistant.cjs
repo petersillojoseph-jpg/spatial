@@ -28,6 +28,7 @@ const { chromium } = require('playwright'),
     }
     await p.click('#assistant')
     await p.waitForSelector('#orb:visible')
+    await p.waitForSelector('#orb[data-renderer="blood"]')
     await wait(750)
     const select = p.locator('#voice select')
     await select.selectOption('3')
@@ -94,6 +95,34 @@ const { chromium } = require('playwright'),
     })
     assert.equal(result[0], null)
     assert.ok(result[1] < 150 && result[2] > 1050)
+    // Exercise live meter changes without opening a call. Use a fixed clock so
+    // differences can only come from input energy. The original path must still
+    // draw if WebAssembly is disabled by the host.
+    const draw = async () => {
+      const { paint } = await import('/src/assistant.js')
+      const c = document.createElement('canvas')
+      c.width = 960
+      c.height = 792
+      const span = (energy) => {
+        paint(c, 5, 1.4, energy, [0, 0, 0], false, 'Speaking', 480)
+        const buf = c.getContext('2d').getImageData(310, 135, 340, 390).data
+        let sum = 0
+        for (let i = 0; i < buf.length; i += 4) sum += buf[i + 2]
+        return sum
+      }
+      const quiet = span(0), loud = span(1)
+      return { mode: c.dataset.renderer, quiet, loud }
+    }
+    const active = await p.evaluate(draw)
+    assert.equal(active.mode, 'blood')
+    assert.ok(active.quiet > 0 && active.loud !== active.quiet)
+    await p.addInitScript(() => { window.WebAssembly = undefined })
+    await p.goto(`http://127.0.0.1:${process.env.PORT || 4173}/?test`)
+    await p.evaluate(draw)
+    await wait(250)
+    const backup = await p.evaluate(draw)
+    assert.equal(backup.mode, 'canvas')
+    assert.ok(backup.quiet > 0 && backup.loud !== backup.quiet)
     assert.deepEqual(external, [])
     assert.deepEqual(errors, [])
     console.log(

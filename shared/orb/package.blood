@@ -1,0 +1,6 @@
+Package {
+    name: "orb"
+    ffi: .Some { value: Ffi {
+        symbols: ["gl*","draw_orb"]
+    } }
+}

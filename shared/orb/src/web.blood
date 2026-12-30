@@ -1,0 +1,19 @@
+namespace orb
+extern service Native {
+    fn push() = "glPushMatrix"
+    fn pop() = "glPopMatrix"
+    fn translate(x: f64, y: f64, z: f64) = "glTranslated"
+    fn scale(x: f64, y: f64, z: f64) = "glScaled"
+    fn line(w: f32) = "glLineWidth"
+    fn size(w: f32) = "glPointSize"
+    fn begin(mode: u32) = "glBegin"
+    fn end() = "glEnd"
+    fn color(r: f64, g: f64, b: f64, a: f64) = "glColor4d"
+    fn point(x: f64, y: f64) = "glVertex2d"
+    fn blend(src: u32, dest: u32) = "glBlendFunc"
+    fn rotate(angle: f64, x: f64, y: f64, z: f64) = "glRotated"
+}
+@export("draw_orb")
+pub fn draw_orb(t: f64, energy: f64, spread: f64) {
+    provide { Native } { orb_at(0.0,0.0,120.0,t,energy,spread) }
+}

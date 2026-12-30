@@ -2,6 +2,8 @@
 
 [Approved visual reference](../mockups/jarvis/approved-hud.png) · [Live listening study](../mockups/jarvis/prototype-listening.png) · [Speaking study](../mockups/jarvis/prototype-speaking.png) · [Source](../prototype/threejs/src/assistant.js)
 
+The desktop app, simulator and local 3D Screen Viewer share the [Blood orb](../shared/orb/README.md). The assistant uses the existing voice level and status. Its visual module has no microphone, network or screen access. The silent study uses simulated levels.
+
 ## Live voice in Screen Viewer
 
 Open [Screen Viewer](../bazzite-bridge/README.md), pair and share a window or monitor. Click the orb, choose **Jarvis** or press **J** in 3D, then choose **Start voice** and allow microphone use. After **Listening** appears, ask a question. The wave responds to input and playback. **Mute** silences your input and the speaker button silences the reply. **End voice** releases the mic while leaving the desktop visible.
@@ -19,7 +21,7 @@ Choose **Jarvis** or press **J** outside text entry. **Replay HUD** replays a ti
 | Connecting | Faster segmented arcs and reduced wave. |
 | Listening | Low flowing wave with simulated input level and an explicit simulated label. |
 | Processing | Fast counter-rotation and an even pulse. |
-| Speaking | Silent signal drives expansion and frequency-dependent wave motion. |
+| Speaking | Speech level drives wave amplitude. The standalone study uses a silent test signal. |
 | Interrupted | Playback stops, arcs reverse and the wave falls. |
 | Muted | Cool, stationary arcs and quiet centre. Unmute returns to dormant. |
 | Disconnected | Cool, nearly still ring and failure status. Require deliberate retry. |
@@ -29,7 +31,7 @@ Choose **Jarvis** or press **J** outside text entry. **Replay HUD** replays a ti
 
 Draw a translucent sphere, latitude and longitude curves, three thin rings, rotating arc segments, a blue-white rim and a compact text status. Carry multiple smoothly interpolated traces through the centre and beyond both sides. Avoid detached bars, avatars and human projections. The browser draws paths procedurally on a transparent canvas above the Three.js scene. For stereo, use projected ribbon geometry and an antialiased emissive shader with a luminance cap.
 
-A Web Audio analyser reads 1,024 samples. Normalised RMS controls radius by up to seven logical pixels above a 92-pixel base. Smooth attack at 24/s and release at 9/s. Three spectral bands from bins 1–6, 7–34 and 35–124 adjust height, phase density and strand spacing. Smooth bands at 9/s. Keep time continuous. A future CLI experiment may use the real playback envelope only if a supported, consented signal is available. Otherwise keep explicit state indicators.
+The Web Audio analyser samples the voice level. The app smooths it before drawing. Blood computes the moving sphere, segmented arcs, ribbon and particles. A local WebGL 2 pass draws them, then the host places the status label. The compact layout narrows the ribbon to clear the screens. Reduced motion keeps the orb still while labels continue to update. If the browser cannot run this module, the existing Canvas drawing takes over.
 
 ### Placement
 

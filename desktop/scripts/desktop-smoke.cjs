@@ -68,6 +68,7 @@ app.on('browser-window-created', (_, w) => {
       await shot('idle')
       await click('HUD only (Ctrl H)')
       await shot('hud')
+      assert.equal(await js(`document.querySelector('canvas.orb').dataset.renderer`), 'blood')
       await click('Show controls (Ctrl H)')
       assert.ok(await js("document.body.innerText.includes('Codex ready')"))
       await click('Settings')

@@ -114,3 +114,7 @@ These are provisional design gates, not benchmark results.
 - Compare left/right, near/far and mono routing. Require no duplicate route, feedback or audio after revocation. Run every screenshot mode with camera access denied, then inspect output for excluded pixels. Block an affected mode on any leak.
 
 Still pending are off-device Wi-Fi testing, native disconnect/reconnect, sustained headset tests, signed packaging and the optional authorised CLI experiment.
+
+### Shared assistant renderer
+
+The [orb build notes](../shared/orb/README.md) cover regenerating the two client copies. Run the browser suite above, then build and test the standalone desktop with the commands in [desktop](../desktop/README.md). For the local viewer, rebuild the bridge and run its [synthetic streaming tests](../bazzite-bridge/README.md). In the 3D mirror the assistant canvas should report the Blood renderer before voice is enabled. No online voice test is needed for a rendering change.

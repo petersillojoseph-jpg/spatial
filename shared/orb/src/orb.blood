@@ -1,0 +1,191 @@
+namespace orb
+
+fn sin(x: f64) -> f64 { std.f64.sin(x) }
+fn cos(x: f64) -> f64 { std.f64.cos(x) }
+fn sq(x: f64) -> f64 { x*x }
+fn polar(r: f64, a: f64) needs { Native } { Native.point(r*cos(a), r*sin(a)) }
+
+// Radius measured from the optical centre. Additive shells carry the edge light.
+fn glow(inner: f64, outer: f64, start: f64, span: f64, power: f64, fade: bool) needs { Native } {
+    Native.begin(5)
+    for i in 0..257 {
+        let u = i.to_f64()/256.0
+        let a = start + span*u
+        let k = if fade { sin(u*std.f64.PI) } else { 1.0 }
+        Native.color(0.15,0.53,1.0,power*k)
+        polar(inner,a)
+        Native.color(0.02,0.22,1.0,0.0)
+        polar(outer,a)
+    }
+    Native.end()
+}
+
+fn arc(r: f64, a: f64, span: f64, strength: f64) needs { Native } {
+    glow(r,r+15.0,a,span,0.21*strength,true)
+    glow(r,r-15.0,a,span,0.21*strength,true)
+    glow(r,r+4.0,a,span,0.78*strength,true)
+    glow(r,r-4.0,a,span,0.78*strength,true)
+    Native.begin(5)
+    for i in 0..129 {
+        let u = i.to_f64()/128.0
+        let k = sin(std.f64.PI*u)
+        let width = (0.35+1.15*k)*strength
+        Native.color(0.8,0.98,1.0,k*strength)
+        polar(r-width,a+span*u)
+        polar(r+width,a+span*u)
+    }
+    Native.end()
+}
+
+// Intersecting great circles, rotated on a sphere before projection.
+// Rear filaments dim through the glass and the rim catches grazing light.
+fn shell(t: f64) needs { Native } {
+    let spin = 0.18*t
+    let cs = cos(spin)
+    let sn = sin(spin)
+    Native.line(1.0)
+    for j in 0..52 {
+        let a = j.to_f64()*std.f64.PI/52.0
+        let ca = cos(a)
+        let sa = sin(a)
+        Native.begin(3)
+        for i in 0..161 {
+            let b = i.to_f64()*std.f64.TAU/160.0
+            let x = ca*cos(b)
+            let y = sin(b)
+            let z = sa*cos(b)
+            let p = x*cs+z*sn
+            let d = z*cs-x*sn
+            let light = 0.012 + 0.021*sq(1.0+d)
+            Native.color(0.12,0.51,1.0,light*(0.22+0.78*sq(cos(b))))
+            Native.point(120.0*(0.8*p-0.6*y),120.0*(0.6*p+0.8*y))
+        }
+        Native.end()
+    }
+}
+
+fn wave(u: f64, layer: f64, t: f64, energy: f64) -> f64 {
+    let envelope = (1.0-u*u)*(1.0-0.34*u*u)
+    let phase = 11.5*u - 1.76*t + 0.53*sin(3.4*u+t)
+    let carrier = sin(phase + layer*1.04 + 0.38*sin(4.3*u+t))
+    let overtone = sin(19.0*u+1.43*t+layer*1.74)
+    envelope*(12.0+55.0*energy)*(carrier+0.32*overtone+0.18*sin(5.0*u+t+layer*4.0))
+}
+
+fn ribbon(t: f64, energy: f64) needs { Native } {
+    // Soft light follows the moving wire surface, then the fine strands.
+    for j in 0..39 {
+        let v = j.to_f64()/19.0 - 1.0
+        if j%4 == 0 {
+            for side in 0..2 {
+                let width = if side == 0 { 28.0 } else { -28.0 }
+                Native.begin(5)
+                for i in 0..161 {
+                    let u = i.to_f64()/80.0-1.0
+                    let y = wave(u,v,t,energy)
+                    Native.color(0.06,0.38,1.0,0.18*sq(1.0-u*u))
+                    Native.point(375.0*u,y)
+                    Native.color(0.01,0.12,1.0,0.0)
+                    Native.point(375.0*u,y+width)
+                }
+                Native.end()
+            }
+        }
+        let edge = j == 0 || j == 38 || j == 18
+        Native.line(if edge { 1.45 } else { 1.0 })
+        Native.begin(3)
+        for i in 0..361 {
+            let u = i.to_f64()/180.0-1.0
+            let y = wave(u,v,t,energy)
+            let k = (1.0-u*u)*(1.0-u*u)
+            if edge { Native.color(0.82,0.97,1.0,1.18*k) }
+            else { Native.color(0.32,0.72,1.0,(0.37+0.13*cos(v*23.0))*k) }
+            Native.point(375.0*u,y)
+        }
+        Native.end()
+    }
+    Native.size(1.3)
+    Native.begin(0)
+    for j in 0..1100 {
+        let seed = j.to_f64()
+        let phase = seed*0.618034+t*0.031
+        let u = (phase-std.f64.floor(phase))*2.0-1.0
+        let h = sin(seed*71.0+0.4*t)
+        let y = wave(u,cos(seed*3.4),t,energy)+55.0*h*h*h
+        Native.color(0.4,0.78,1.0,0.62*sq(1.0-u*u))
+        Native.point(375.0*u,y)
+    }
+    Native.end()
+}
+
+// Equal-area samples on the front hemisphere. The points rotate with the shell.
+fn dew(t: f64, radius: f64) needs { Native } {
+    Native.size(if radius > 130.0 { 1.75 } else { 1.0 })
+    Native.begin(0)
+    for i in 0..3800 {
+        let y = (i.to_f64()+0.5)/1900.0-1.0
+        let r = std.f64.sqrt(1.0-y*y)
+        let a = i.to_f64()*2.39996323+0.18*t
+        let z = r*cos(a)
+        if z > 0.0 {
+            let x = r*sin(a)
+            Native.color(0.36,0.77,1.0,0.5*z)
+            Native.point(119.0*(0.8*x-0.6*y),119.0*(0.6*x+0.8*y))
+        }
+    }
+    Native.end()
+}
+
+fn orb_at(x: f64, y: f64, radius: f64, t: f64, energy: f64, spread: f64) needs { Native } {
+    Native.push()
+    Native.translate(x,y,0.0)
+    Native.scale(radius/120.0,radius/120.0,1.0)
+    Native.blend(770,1)
+    let full = std.f64.TAU
+    glow(120.0,194.0,0.0,full,0.075,false)
+    glow(120.0,0.0,0.0,full,0.18,false)
+    glow(120.0,93.0,0.0,full,0.28,false)
+    glow(120.0,112.0,0.0,full,0.38,false)
+    glow(120.0,123.0,0.0,full,0.55,false)
+    Native.line(1.4)
+    Native.begin(2)
+    for i in 0..360 { Native.color(0.32,0.65,1.0,0.85); polar(119.9,i.to_f64()*full/360.0) }
+    Native.end()
+    dew(t,radius)
+    shell(t)
+    Native.push()
+    Native.rotate(94.0+7.0*sin(t*0.35),0.0,0.0,1.0)
+    shell(-t*0.72)
+    Native.pop()
+    arc(120.0,3.38+sin(t*0.44)*0.36,1.4,1.0)
+    arc(120.0,0.2+cos(t*0.62)*0.23,1.15,0.8)
+    for i in 0..3 {
+        let f = i.to_f64()
+        let r = 141.0 + 23.5*f
+        let a = t*(if i == 1 { -0.58 } else { 0.25+0.29*f })+2.3*f
+        Native.push()
+        Native.rotate(17.0*f+7.0*t,0.0,0.0,1.0)
+        Native.scale(1.0,1.0-(0.04+0.074*f)*sq(sin(t*0.48+f)),1.0)
+        glow(r,r+1.6,0.0,full,0.57-0.13*f,false)
+        glow(r,r-1.1,0.0,full,0.34-0.08*f,false)
+        if i == 2 {
+            Native.line(1.0)
+            Native.begin(1)
+            for j in 0..156 {
+                if j%39 > 11 {
+                    let angle = j.to_f64()*full/156.0+t*0.1
+                    Native.color(0.38,0.75,1.0,0.43)
+                    polar(r+3.0,angle)
+                    polar(r+(if j%5 == 0 { 9.0 } else { 6.0 }),angle)
+                }
+            }
+            Native.end()
+        }
+        arc(r,a,0.87-0.12*f,if i == 1 { 1.2 } else { 0.76 })
+        arc(r,a+3.3,0.49+0.22*f,0.9)
+        Native.pop()
+    }
+    Native.scale(spread,1.0,1.0)
+    ribbon(t,energy)
+    Native.pop()
+}

@@ -229,6 +229,7 @@ async function test() {
     }
     if (mode==='stream-voice' || mode==='stream-disconnect') {
       const orb = page.frameLocator('#stage iframe').locator('#orb');
+      await page.frameLocator('#stage iframe').locator('#orb[data-renderer="blood"]').waitFor({timeout:6000});
       assert(await orb.isVisible());
       await orb.click();
       await page.click('#cancelVoice');

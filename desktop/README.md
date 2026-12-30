@@ -40,7 +40,7 @@ On the first request, allow JARVIS to take screenshots if GNOME asks. The portal
 
 ## Development
 
-This standalone app builds on Nazir Louis’s [ADA V2](https://github.com/nazirlouis/ada_v2) desktop shell. See the [MIT license](LICENSE). The upstream Python services are unused. You can build this directory independently. The HUD is a native-resolution canvas with an original generated glass texture, a spectrum-driven wire ribbon and layered rings, based on the approved Jarvis reference.
+This standalone app builds on Nazir Louis’s [ADA V2](https://github.com/nazirlouis/ada_v2) desktop shell. See the [MIT license](LICENSE). The upstream Python services are unused. You can build this directory independently. The HUD uses a bundled Blood WebAssembly module and WebGL 2 to animate the transparent sphere, rings and ribbon from the existing voice meter. The previous Canvas drawing remains available as a fallback. The app uses the current Codex voice and needs no separate renderer process.
 
 - `npm ci` restores JavaScript dependencies. Use Node 22 or later and the signed-in Codex CLI.
 - `npm start` builds the renderer and starts Electron.

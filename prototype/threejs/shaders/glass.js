@@ -41,6 +41,12 @@ void main(){
  }
  float rim=smoothstep(-aa*1.85,-.1,d);
  color=mix(color,mix(vec3(.61+.36*vUv.y),vec3(.52,.99,.81),selected),rim*(.55+.35*selected));
+ // Port of the Blood desk panel edge light for sample screens only.
+ // Keep the live video surface and the selection indicator unchanged.
+ if(glass<.5 && videoAspect==0. && selected<.5){
+  float light=.55+.36*cos(4.2*(vUv.x*2.-1.));
+  color+=vec3(.42,.68,1.)*light*exp(-abs(d)/max(1.,aa*2.));
+ }
  gl_FragColor=vec4(color,alpha*edge);
  #include <colorspace_fragment>
 }`

@@ -1,4 +1,5 @@
 // Headset-layer animation. No microphone capture, speech recognition or network session.
+import { bloodOrb } from './bloodOrb.js'
 import { clamp } from './model.js'
 const TAU = 2 * Math.PI
 export const modes = [
@@ -110,65 +111,73 @@ export function paint(canvas, mode, t, energy, bands, pinned, status, width) {
   shade.addColorStop(1, '#081c3800')
   g.fillStyle = shade
   g.fillRect(-170, -165, 340, 332)
-  g.lineCap = 'round'
-  for (let j = 0; j < 3; j++) {
-    let r = radius + 19 + j * 17
-    circle(r)
-    stroke(light(0.39 - j * 0.064), 1.2)
-    for (let n = 0; n < 3; n++) {
-      const a = t * speed * (j === 1 ? -1.36 : 1) + j * 1.62 + (n * TAU) / 3
-      circle(r, a, a + [0.77, 0.48, 0.26][j])
-      stroke(light(0.69), j === 1 ? 4 : 2, 13)
-      stroke('#e6f7ff', j === 1 ? 1.86 : 0.88)
+  const rendered = bloodOrb(t, mode === 3 || mode === 5 ? energy : power, true)
+  canvas.dataset.renderer = rendered ? 'blood' : 'canvas'
+  if (rendered) {
+    g.globalAlpha = fade
+    if (cool) g.filter = 'saturate(0.28)'
+    g.drawImage(rendered, -240, -165, 480, 330)
+  } else {
+    g.lineCap = 'round'
+    for (let j = 0; j < 3; j++) {
+      let r = radius + 19 + j * 17
+      circle(r)
+      stroke(light(0.39 - j * 0.064), 1.2)
+      for (let n = 0; n < 3; n++) {
+        const a = t * speed * (j === 1 ? -1.36 : 1) + j * 1.62 + (n * TAU) / 3
+        circle(r, a, a + [0.77, 0.48, 0.26][j])
+        stroke(light(0.69), j === 1 ? 4 : 2, 13)
+        stroke('#e6f7ff', j === 1 ? 1.86 : 0.88)
+      }
     }
-  }
-  const core = g.createRadialGradient(-22, -34, 7, 0, 0, radius)
-  core.addColorStop(0, '#0b274636')
-  core.addColorStop(0.79, '#08234582')
-  core.addColorStop(0.96, light(0.23))
-  core.addColorStop(1, light(0.78))
-  circle(radius)
-  g.fillStyle = core
-  g.fill()
-  stroke(light(0.93), 1.65, 14)
-  g.save()
-  g.clip()
-  for (let i = -10; i <= 10; i++) {
-    let a = (i + 0.5) * 0.131 + 0.042 * Math.sin(t * 0.9)
-    g.beginPath()
-    g.ellipse(0, 0, Math.abs(Math.sin(a)) * radius, radius, 0.22, 0, TAU)
-    stroke(light(0.122), 0.56)
-    g.beginPath()
-    g.ellipse(0, Math.sin(a) * radius, radius * Math.cos(a), 7 * Math.cos(a), 0.0, 0, TAU)
-    stroke(light(0.15), 0.59)
-  }
-  g.restore()
-  const wave = g.createLinearGradient(-238, 0, 238, 0)
-  ;[
-    [0, 0],
-    [0.17, 0.79],
-    [0.5, 1],
-    [0.83, 0.79],
-    [1, 0],
-  ].forEach(([x, a]) => wave.addColorStop(x, light(a)))
-  g.globalCompositeOperation = 'lighter'
-  for (let j = 0; j < 18; j++) {
-    const layer = (j - 8.5) / 8.5
-    g.beginPath()
-    for (let x = -238; x <= 238; x += 2) {
-      let u = x / 238,
-        e = Math.cos(u * Math.PI * 0.5) ** 0.62
-      let a = power * (46 + bands[0] * 28),
-        freq = 9 + bands[1] * 1.8
-      let y =
-        e *
-        (a * Math.sin(u * freq - 2.8 * t + 0.78 * layer) +
-          layer * (12 + bands[2] * 16) * Math.cos(8 * u + t * 2) +
-          5 * power * Math.sin(u * 18 + t * 4))
-      g.lineTo(x, y)
+    const core = g.createRadialGradient(-22, -34, 7, 0, 0, radius)
+    core.addColorStop(0, '#0b274636')
+    core.addColorStop(0.79, '#08234582')
+    core.addColorStop(0.96, light(0.23))
+    core.addColorStop(1, light(0.78))
+    circle(radius)
+    g.fillStyle = core
+    g.fill()
+    stroke(light(0.93), 1.65, 14)
+    g.save()
+    g.clip()
+    for (let i = -10; i <= 10; i++) {
+      let a = (i + 0.5) * 0.131 + 0.042 * Math.sin(t * 0.9)
+      g.beginPath()
+      g.ellipse(0, 0, Math.abs(Math.sin(a)) * radius, radius, 0.22, 0, TAU)
+      stroke(light(0.122), 0.56)
+      g.beginPath()
+      g.ellipse(0, Math.sin(a) * radius, radius * Math.cos(a), 7 * Math.cos(a), 0.0, 0, TAU)
+      stroke(light(0.15), 0.59)
     }
-    g.globalAlpha = j === 8 ? 0.98 : 0.32
-    stroke(wave, j === 8 ? 2.2 : 0.87, j === 8 ? 16 : 0)
+    g.restore()
+    const wave = g.createLinearGradient(-238, 0, 238, 0)
+    ;[
+      [0, 0],
+      [0.17, 0.79],
+      [0.5, 1],
+      [0.83, 0.79],
+      [1, 0],
+    ].forEach(([x, a]) => wave.addColorStop(x, light(a)))
+    g.globalCompositeOperation = 'lighter'
+    for (let j = 0; j < 18; j++) {
+      const layer = (j - 8.5) / 8.5
+      g.beginPath()
+      for (let x = -238; x <= 238; x += 2) {
+        let u = x / 238,
+          e = Math.cos(u * Math.PI * 0.5) ** 0.62
+        let a = power * (46 + bands[0] * 28),
+          freq = 9 + bands[1] * 1.8
+        let y =
+          e *
+          (a * Math.sin(u * freq - 2.8 * t + 0.78 * layer) +
+            layer * (12 + bands[2] * 16) * Math.cos(8 * u + t * 2) +
+            5 * power * Math.sin(u * 18 + t * 4))
+        g.lineTo(x, y)
+      }
+      g.globalAlpha = j === 8 ? 0.98 : 0.32
+      stroke(wave, j === 8 ? 2.2 : 0.87, j === 8 ? 16 : 0)
+    }
   }
   g.restore()
   // Keep live status legible when only a narrow strip beside the display is free.
@@ -245,6 +254,7 @@ export function assistant(main, view, controls, explore) {
     phase = 0
   // The paired receiver supplies only visual state and an activation callback.
   // The standalone simulator keeps its original, silent state selector.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let live = null
   function bindLive(source) {
     close()
@@ -380,7 +390,8 @@ export function assistant(main, view, controls, explore) {
     } else if (mode === 3) a = ((0.09 + 0.16 * (1 + Math.sin(t * 5))) * pick('input').value) / 80
     energy += (a - energy) * (1 - Math.exp(-dt * (a > energy ? 24 : 9)))
     bands = bands.map((v, i) => v + (levels[i] - v) * (1 - Math.exp(-dt * 9)))
-    phase += dt
+    // Freeze the orb in reduced motion while continuing state and label updates.
+    if (!reduced.matches) phase += dt * [0.16, 1.2, 1.6, 0.9, 1.7, 1.1, -0.6, 0, 0.08, -0.28][mode]
     const c = view.R.domElement,
       w = c.clientWidth,
       h = c.clientHeight,
@@ -415,7 +426,7 @@ export function assistant(main, view, controls, explore) {
     canvas.style.opacity =
       mode === 9 ? clamp(1 - (t - start) / 0.84) : mode === 1 ? clamp((t - start) * 6) : 1
     canvas.dataset.energy = energy.toFixed(4)
-    paint(canvas, mode, phase, energy, bands, pinned, live?.label, size)
+    paint(canvas, mode, phase, reduced.matches ? 0 : energy, reduced.matches ? [0, 0, 0] : bands, pinned, live?.label, size)
   }
   return { update, close, toggle, bindLive, get connected() { return Boolean(live) }, emergencyStop: () => live ? live.end() : close() }
 }

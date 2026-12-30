@@ -47,6 +47,8 @@ pub async fn serve(Path(path): Path<String>) -> Response {
         "src/acoustics.js",
         "src/actions.js",
         "src/assistant.js",
+        "src/bloodOrb.js",
+        "src/orb.wasm",
         "src/audio.js",
         "src/desktop.js",
         "src/hands.js",
@@ -63,6 +65,7 @@ pub async fn serve(Path(path): Path<String>) -> Response {
         "src/view.js",
     );
     let mime = match path.rsplit('.').next() {
+        Some("wasm") => "application/wasm",
         Some("js") => "text/javascript",
         Some("html") => "text/html; charset=utf-8",
         Some("css") => "text/css",
@@ -74,6 +77,6 @@ pub async fn serve(Path(path): Path<String>) -> Response {
     ([
         (header::CONTENT_TYPE, mime),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        (header::CONTENT_SECURITY_POLICY, "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"),
+        (header::CONTENT_SECURITY_POLICY, "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"),
     ], bytes).into_response()
 }
