@@ -10,6 +10,7 @@ export function useMirror(room, onLive) {
   const [problem, setProblem] = useState('')
   const [extended, extend] = useState(false)
   const [edgeOnly, setEdgeOnly] = useState(false)
+  const [control, setControl] = useState('')
   const [flat, setFlat] = useState(false)
 
   function end(session, reason = '') {
@@ -27,13 +28,17 @@ export function useMirror(room, onLive) {
     setFlat(false)
     extend(false)
     setEdgeOnly(false)
+    setControl('')
   }
   // Detach the texture while the iframe is still mounted on Exit 3D.
   useLayoutEffect(() => {
     const off = api.events((type, data) => {
       const session = active.current
       if (!session) return
-      if (type === 'mirror-edge' && session.id === data.id) setEdgeOnly(true)
+      if (type === 'mirror-edge' && session.id === data.id) {
+        setEdgeOnly(true)
+        setControl('')
+      }
       if (type === 'suspend') end(session)
       if (type === 'mirror-ended' && data.id === session.id) end(session, data.reason)
     })
@@ -103,6 +108,34 @@ export function useMirror(room, onLive) {
     video,
     extended,
     edgeOnly,
+    control,
+    sessionId: active.current?.id,
+    async toggleControl(uv) {
+      const session = active.current
+      if (!session || status !== 'Live' || !extended || edgeOnly || session.busy) return
+      session.busy = true
+      setProblem('')
+      try {
+        if (control) {
+          const returned = await api.mirrorReturn(session.id)
+          if (session !== active.current) return
+          setControl('')
+          if (!returned)
+            setProblem(
+              'Move the mouse back across the display edge if needed, then click JARVIS to focus it.',
+            )
+        } else if (uv) {
+          const result = await api.mirrorPoint(session.id, ...uv, true)
+          if (session !== active.current) return
+          if (result) setControl(result)
+          else setProblem('Focus JARVIS and double-pinch the live desktop again.')
+        }
+      } catch {
+        if (session === active.current) setProblem('Use the shared display edge to move between screens.')
+      } finally {
+        session.busy = false
+      }
+    },
     enter(x, y) {
       if (extended && status === 'Live' && active.current && !edgeOnly) {
         const session = active.current

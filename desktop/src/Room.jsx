@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Blood from './Blood'
 import { MousePointer2, MonitorUp, Square, X } from 'lucide-react'
+import { ScreenPinch } from './handMotion.mjs'
 import { useMirror } from './useMirror'
 
 // The room gets pictures chosen in this app. Model selection, agent activity,
@@ -26,20 +27,25 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
     share.start(extended)
   }
   const current = useRef()
-  current.current = { c, leaveRoom, share }
+  function point({ clientX, clientY }) {
+    if (!share.flat) return room.desktopPoint(clientX, clientY)
+    const target = share.video.current
+    const { left, top, width, height } = target.getBoundingClientRect()
+    const scale = Math.min(width / target.videoWidth, height / target.videoHeight)
+    const uv = [
+      0.5 + (clientX - left - width / 2) / (target.videoWidth * scale),
+      0.5 + (clientY - top - height / 2) / (target.videoHeight * scale),
+    ]
+    if (uv.every((v) => v >= 0 && v <= 1)) return uv
+  }
+  const screenMode =
+    interactive && controls && !guide && !share.edgeOnly && (share.flat || !folded)
+      ? [share.sessionId, share.flat, arrange, share.control].join('/')
+      : null
+  current.current = { c, leaveRoom, share, screenMode, point, arrange }
   useEffect(() => {
-    if (!interactive || !controls || guide || share.edgeOnly || (!share.flat && (arrange || folded))) return
+    if (!screenMode || share.control || (!share.flat && arrange)) return
     const target = share.flat ? share.video.current : frame.current.contentDocument.querySelector('#view')
-    function point(e) {
-      if (!share.flat) return room.desktopPoint(e.clientX, e.clientY)
-      const { left, top, width, height } = target.getBoundingClientRect()
-      const scale = Math.min(width / target.videoWidth, height / target.videoHeight)
-      const uv = [
-        0.5 + (e.clientX - left - width / 2) / (target.videoWidth * scale),
-        0.5 + (e.clientY - top - height / 2) / (target.videoHeight * scale),
-      ]
-      if (uv.every((v) => v >= 0 && v <= 1)) return uv
-    }
     // Consume just the entry click. Never warp during a drag or while a
     // physical button is down. Right drag and modifiers still arrange the room.
     let down
@@ -72,7 +78,7 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
       target.removeEventListener('pointerup', release, true)
       target.removeEventListener('lostpointercapture', cancel)
     }
-  }, [interactive, controls, guide, share.flat, share.edgeOnly, arrange, folded, room])
+  }, [screenMode, room])
   useEffect(() => {
     if (share.edgeOnly) setHint(true)
   }, [share.edgeOnly])
@@ -84,10 +90,44 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
       const rect = frame.current.getBoundingClientRect()
       return [x - rect.left, y - rect.top]
     }
+    const pinch = new ScreenPinch()
+    function surface(x, y) {
+      const { screenMode, share, point } = current.current
+      if (!screenMode || document.hidden) return
+      const top = document.elementFromPoint(x, y)
+      if (share.flat) return top === share.video.current && point({ clientX: x, clientY: y })
+      if (top !== frame.current) return
+      const [clientX, clientY] = position(x, y)
+      if (win.document.elementFromPoint(clientX, clientY)?.id !== 'view') return
+      return point({ clientX, clientY })
+    }
     const controller = {
-      start: (x, y) => document.elementFromPoint(x, y) === frame.current && room.hold(...position(x, y)),
-      move: (x, y) => room.move(...position(x, y)),
-      end: (cancel) => room.release(cancel),
+      start(x, y, time) {
+        if (surface(x, y)) {
+          pinch.start(x, y, time, current.current.screenMode)
+          return true
+        }
+        pinch.reset()
+        return document.elementFromPoint(x, y) === frame.current && room.hold(...position(x, y))
+      },
+      move(x, y) {
+        if (!pinch.down) return room.move(...position(x, y))
+        const { share, screenMode } = current.current
+        const delta = pinch.move(x, y)
+        if (delta && screenMode === pinch.down.target && !share.flat && !share.control)
+          room.shiftDesktop(...delta)
+      },
+      end(cancel, time) {
+        if (!pinch.down) return room.release(cancel)
+        const { share, screenMode, arrange } = current.current
+        const uv = !cancel && surface(pinch.down.x, pinch.down.y)
+        if (!uv || (!share.flat && arrange)) return pinch.reset()
+        if (pinch.release(time, screenMode)) {
+          setHint(false)
+          share.toggleControl(uv)
+        }
+      },
+      resetPinches: () => pinch.reset(),
     }
     grab.current = controller
     room.options.energy = () => current.current.c.levels.current.energy
@@ -184,7 +224,17 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
               </>
             )
           )}
-          {interactive && controls && !share.flat && !share.edgeOnly && (
+          {interactive && share.control && (
+            <button
+              className="releaseDesktop"
+              onClick={() => share.toggleControl()}
+              title="Double-pinch the screen again to return to JARVIS"
+            >
+              <MousePointer2 size={15} />
+              {share.control === 'manual' ? 'Click an app · Release' : 'In control · Release'}
+            </button>
+          )}
+          {interactive && controls && !share.control && !share.flat && !share.edgeOnly && (
             <button
               className="entryMode"
               aria-pressed={arrange}
@@ -263,6 +313,13 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
                           ? 'Click the display to move your cursor there, then click an app to type. Move back across the shared edge to return. Choose Arrange to drag the monitor.'
                           : 'Control desktop adds a temporary GNOME display. View only mirrors one existing window or monitor. Stop sharing to switch modes.'}
                     </p>
+                    {interactive && !share.edgeOnly && (
+                      <p>
+                        With hand tracking on, pinch and drag to move the screen. Double-pinch a safe spot in
+                        an app to click it once and take control. Double-pinch the screen again to return to
+                        JARVIS.
+                      </p>
+                    )}
                     <p>
                       To move an app onto a display on the right, focus its window and press Super + Shift +
                       →. Use ← for the left.
@@ -325,7 +382,9 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
               <span>
                 {share.edgeOnly
                   ? 'Move your mouse across the shared display edge to enter.'
-                  : 'Click the screen to enter, then click an app to type.'}{' '}
+                  : c.hand
+                    ? 'Double-pinch an app to click once and take control. Double-pinch again to release. Pinch and drag to move the screen.'
+                    : 'Click the screen to enter, then click an app to type.'}{' '}
                 Move back across the shared edge to return. Use Alt + Tab to focus another app, then Super +
                 Shift + → or ← to move it here.
               </span>

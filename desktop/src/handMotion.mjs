@@ -66,3 +66,48 @@ export class HandMotion {
     }
   }
 }
+
+// Consume confirmed pinch edges, never frame counts. Two taps must belong to
+// the same live display and mode. A hold or a drag cannot complete a pair.
+export class ScreenPinch {
+  reset() {
+    this.first = this.down = null
+  }
+
+  start(x, y, time, target) {
+    const first = this.first
+    this.first = null
+    const paired =
+      first &&
+      first.target === target &&
+      time - first.up >= 50 &&
+      time - first.up <= 500 &&
+      Math.hypot(x - first.x, y - first.y) <= 75
+    this.down = { x, y, time, target, paired, dragging: false }
+  }
+
+  move(x, y) {
+    const p = this.down
+    if (!p) return
+    if (!p.dragging && Math.hypot(x - p.x, y - p.y) > 30) {
+      p.dragging = true
+      p.x = x
+      p.y = y
+    }
+    if (p.dragging) {
+      const delta = [x - p.x, y - p.y]
+      p.x = x
+      p.y = y
+      return delta
+    }
+  }
+
+  release(time, target) {
+    const p = this.down
+    this.reset()
+    if (!p || p.dragging || p.target !== target || time - p.time < 55 || time - p.time > 400) return false
+    if (p.paired) return true
+    this.first = { ...p, up: time }
+    return false
+  }
+}

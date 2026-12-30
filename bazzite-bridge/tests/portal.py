@@ -202,6 +202,11 @@ class ControlledPortal(Portal):
         streams = dbus.Array([(self.node, props)], signature="(ua{sv})")
         return self.respond(options, {"streams": streams, "devices": dbus.UInt32(2 if extend else 3)})
 
+    @dbus.service.method(REMOTE, in_signature="oa{sv}dd", out_signature="")
+    def NotifyPointerMotion(self, session, options, dx, dy):
+        assert self.mode == "--jarvis-extend" and -4000 < dx < -1000 and abs(dy) < 1200
+        self.events.append(("return", round(dx), round(dy)))
+
     @dbus.service.method(REMOTE, in_signature="oa{sv}udd", out_signature="")
     def NotifyPointerMotionAbsolute(self, session, options, node, x, y):
         w, h = (1920, 1080) if self.mode == "--jarvis-extend" else (960, 540)
@@ -228,10 +233,11 @@ class ControlledPortal(Portal):
             print("PASS denied control grant")
             return
         if self.mode == "--jarvis-extend":
-            assert len(self.events) == 2 and all(e[0] == "move" for e in self.events), self.events
+            assert [e[0] for e in self.events] == ["move", "move", "button", "button", "return", "move"], self.events
+            assert self.events[2:4] == [("button", 272, 1), ("button", 272, 0)], self.events
             assert 750 < self.events[0][1] < 1170 and 350 < self.events[0][2] < 730, self.events
-            assert self.events[1] == ("move", 960, 540), self.events
-            print("PASS private virtual desktop, curved and flat handoff, no injected buttons or keys")
+            assert self.events[-1] == ("move", 960, 540), self.events
+            print("PASS private virtual desktop, curved and flat entry, one pinch click, return and no keys")
             return
         assert ("move", 480, 270) in self.events, self.events
         actions = [e for e in self.events if e[0] != "move"]

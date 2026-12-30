@@ -3,15 +3,28 @@ const { createInterface } = require('node:readline')
 const { homedir } = require('node:os')
 const path = require('node:path')
 const fs = require('node:fs')
+const { setTimeout: delay } = require('node:timers/promises')
 
 // The renderer gets a single video answer. The loopback endpoint and one-use
 // pairing code stay between this process and its own Screen Viewer child.
-function mirror({ action, emit, paused, focused, launch = spawn, Socket = WebSocket }) {
+function mirror({
+  action,
+  emit,
+  paused,
+  focused,
+  visible,
+  screen,
+  bounds,
+  refocus,
+  launch = spawn,
+  Socket = WebSocket,
+}) {
   let current
   function end(session, reason) {
     if (!session || session !== current) return
     current = null
     clearTimeout(session.timer)
+    session.signal?.(false)
     session.lines.close()
     session.socket?.close()
     const child = session.child
@@ -47,6 +60,7 @@ function mirror({ action, emit, paused, focused, launch = spawn, Socket = WebSoc
       })
       const lines = createInterface({ input: child.stdout })
       const session = { id, child, lines, reject, extend, ready: false, next: 0 }
+      if (extend) session.original = screen.getAllDisplays().map((d) => d.id)
       current = session
       const fail = () =>
         end(
@@ -64,9 +78,13 @@ function mirror({ action, emit, paused, focused, launch = spawn, Socket = WebSoc
       let port
       lines.on('line', (line) => {
         if (session !== current) return
+        if (extend && line === 'Pinch supported') session.pinch = true
+        if (extend && line === 'Pinch positioned') session.signal?.('positioned')
+        if (extend && line === 'Pinch clicked') session.signal?.('clicked')
         if (extend && line === 'Virtual pointer ready') session.ready = true
         if (extend && line === 'Use desktop edge') {
           session.ready = false
+          session.signal?.(false)
           emit('mirror-edge', { id })
         }
         if (session.socket) return
@@ -99,11 +117,59 @@ function mirror({ action, emit, paused, focused, launch = spawn, Socket = WebSoc
       })
     })
   })
-  // One normalized destination per click, only to the owned extension's pipe.
-  // There is no keyboard, mouse button or general input API.
-  action('mirrorPoint', (id, x, y) => {
+  function active(session) {
+    return current === session && session?.extend && session.ready && !paused()
+  }
+  function send(session, packet, expected) {
+    return new Promise((resolve) => {
+      const finish = (value) => {
+        session.signal = null
+        clearTimeout(timer)
+        resolve(value === expected)
+      }
+      const timer = setTimeout(() => finish(false), 450)
+      session.signal = finish
+      session.child.stdin.write(packet)
+    })
+  }
+  // Only the main process sees physical coordinates. An unverified landing
+  // can move the pointer but must never trigger a click.
+  async function land(session, point, x, y) {
+    session.busy = true
+    try {
+      const positioned = await send(session, point, 'positioned')
+      if (!active(session)) return false
+      session.entered = true
+      if (!positioned) return 'manual'
+      for (let i = 0; i < 10; i++) {
+        if (!active(session) || !focused() || !visible()) return 'manual'
+        const added = screen.getAllDisplays().filter((d) => !session.original.includes(d.id))
+        if (added.length !== 1) return 'manual'
+        const display = added[0],
+          rect = display.bounds
+        if (screen.getDisplayMatching(bounds()).id === display.id) return 'manual'
+        session.target = display.id
+        const pos = screen.getCursorScreenPoint()
+        if (
+          screen.getDisplayNearestPoint(pos).id === display.id &&
+          Math.abs(pos.x - rect.x - x * rect.width) <= 4 &&
+          Math.abs(pos.y - rect.y - y * rect.height) <= 4
+        ) {
+          const confirm = Buffer.alloc(8)
+          confirm[0] = 2
+          return (await send(session, confirm, 'clicked')) ? 'clicked' : 'manual'
+        }
+        await delay(15)
+      }
+      return 'manual'
+    } finally {
+      session.busy = false
+    }
+  }
+  action('mirrorPoint', (id, x, y, pinch = false) => {
     const session = current
-    if (!session?.extend || session.id !== id || !session.ready || paused() || !focused()) return false
+    if (!active(session) || session.id !== id || session.busy || session.entered || !focused()) return false
+    if (typeof pinch !== 'boolean' || (pinch && (!visible() || !session.pinch))) return false
     if (![x, y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) return false
     const pipe = session.child.stdin
     const now = performance.now()
@@ -112,8 +178,40 @@ function mirror({ action, emit, paused, focused, launch = spawn, Socket = WebSoc
     const point = Buffer.alloc(8)
     point.writeUInt32BE(Math.round(x * 1e6))
     point.writeUInt32BE(Math.round(y * 1e6), 4)
+    if (pinch) {
+      point[0] = 1
+      return land(session, point, x, y)
+    }
     pipe.write(point)
     return true
+  })
+  // Returning is allowed after the target app took focus. The renderer
+  // cannot choose the destination or issue relative pointer commands.
+  action('mirrorReturn', async (id) => {
+    const session = current
+    if (!active(session) || session.id !== id || !session.entered || session.busy) return false
+    session.entered = false
+    if (!visible()) return false
+    refocus()
+    const rect = bounds()
+    const pos = screen.getCursorScreenPoint()
+    const from = screen.getDisplayNearestPoint(pos).id
+    if (screen.getDisplayMatching(rect).id === from) return true
+    if (session.target !== from) return false
+    const dx = Math.round(rect.x + rect.width / 2 - pos.x)
+    const dy = Math.round(rect.y + rect.height / 2 - pos.y)
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 16384 || !session.child.stdin.writable) return false
+    const packet = Buffer.alloc(8)
+    packet[0] = 3
+    packet.writeIntBE(dx, 1, 3)
+    packet.writeInt32BE(dy, 4)
+    session.child.stdin.write(packet)
+    await delay(180)
+    if (!active(session) || !visible()) return false
+    return (
+      focused() &&
+      screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id === screen.getDisplayMatching(rect).id
+    )
   })
   action('mirrorStop', (id) => {
     if (current?.id === id) end(current, 'Stopped sharing.')

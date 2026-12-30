@@ -204,6 +204,13 @@ function interactive() {
         sync()
       }
     }
+    r.room.shiftDesktop = (dx, dy) => {
+      if (!saved || drag || film || !canvas.clientHeight) return
+      const item = s.displays[0]
+      const scale = (2 * Math.tan((s.cam[2] * Math.PI) / 360) * (s.cam[5] - item.z)) / canvas.clientHeight
+      item.x = clamp(item.x + dx * scale, -1.65, 1.65)
+      item.y = clamp(item.y - dy * scale, 0.79, 2.1)
+    }
     window.room = r.room
     r.room.fold = () => find('fold').click()
     r.room.center = () => {

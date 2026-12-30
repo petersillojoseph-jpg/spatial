@@ -1,14 +1,44 @@
-// Local room only. Move the real cursor once on entry. GNOME owns focus,
-// mouse buttons and keyboard input throughout, including after the move.
+// Local room only. Ordinary entry moves the cursor. A double pinch may also
+// focus the indicated window with one click. Keyboard input stays native.
 use crate::media::{self, Encoder, Feed, Source};
 use anyhow::{Result, bail, ensure};
 use ashpd::desktop::{
     PersistMode,
-    remote_desktop::{DeviceType, RemoteDesktop, SelectDevicesOptions},
+    remote_desktop::{DeviceType, KeyState, RemoteDesktop, SelectDevicesOptions},
     screencast::{CursorMode, Screencast, SelectSourcesOptions, SourceType},
 };
 use std::{io::Read, os::fd::AsFd, time::Duration};
 use tokio::sync::mpsc;
+
+// A coordinate in millionths always fits in 24 bits. Use the spare byte for the action.
+// Keep op 0 compatible with older desktop clients. No arbitrary button codes.
+#[derive(Debug, PartialEq)]
+enum Action {
+    Move(f64, f64, bool),
+    Confirm,
+    Return(f64, f64),
+}
+
+fn decode([op, b, c, d, e, f, g, h]: [u8; 8], width: i32, height: i32) -> Result<Action> {
+    match op {
+        0 | 1 => Ok(Action::Move(
+            coordinate([0, b, c, d], width)?,
+            coordinate([e, f, g, h], height)?,
+            op == 1,
+        )),
+        2 if [b, c, d, e, f, g, h] == [0; 7] => Ok(Action::Confirm),
+        3 => {
+            let dx = i32::from_be_bytes([if b & 128 != 0 { 255 } else { 0 }, b, c, d]);
+            let dy = i32::from_be_bytes([e, f, g, h]);
+            ensure!(
+                dx.unsigned_abs() <= 16384 && dy.unsigned_abs() <= 16384,
+                "Invalid return distance"
+            );
+            Ok(Action::Return(dx.into(), dy.into()))
+        }
+        _ => bail!("Invalid desktop action"),
+    }
+}
 
 fn coordinate(bytes: [u8; 4], extent: i32) -> Result<f64> {
     let fraction = u32::from_be_bytes(bytes);
@@ -107,29 +137,73 @@ pub async fn share(
             // shared display edge with their physical mouse.
             let mut enabled = reply.devices().contains(DeviceType::POINTER);
             if enabled {
+                println!("Pinch supported");
                 println!("Virtual pointer ready");
             } else {
                 println!("Use desktop edge");
             }
             let mut rx = points();
-            while let Some([a, b, c, d, e, f, g, h]) = rx.recv().await {
-                let x = coordinate([a, b, c, d], width)?;
-                let y = coordinate([e, f, g, h], height)?;
-                if enabled {
-                    let moved = desktop.notify_pointer_motion_absolute(
-                        &session,
-                        node,
-                        x,
-                        y,
-                        Default::default(),
-                    );
-                    enabled = matches!(
-                        tokio::time::timeout(Duration::from_secs(1), moved).await,
-                        Ok(Ok(()))
-                    );
-                }
+            let mut armed = None;
+            let mut entered = false;
+            while let Some(frame) = rx.recv().await {
                 if !enabled {
-                    println!("Use desktop edge");
+                    continue;
+                }
+                let pending = armed.take();
+                let result = async {
+                    match decode(frame, width, height)? {
+                        Action::Move(x, y, pinch) => {
+                            desktop
+                                .notify_pointer_motion_absolute(
+                                    &session,
+                                    node,
+                                    x,
+                                    y,
+                                    Default::default(),
+                                )
+                                .await?;
+                            entered = pinch;
+                            if pinch {
+                                armed = Some(std::time::Instant::now());
+                                println!("Pinch positioned");
+                            }
+                        }
+                        Action::Confirm => {
+                            // Electron must first verify that the real cursor landed
+                            // on the requested point of the newly added display.
+                            if pending.is_some_and(|time: std::time::Instant| {
+                                time.elapsed() < Duration::from_millis(500)
+                            }) {
+                                for state in [KeyState::Pressed, KeyState::Released] {
+                                    desktop
+                                        .notify_pointer_button(
+                                            &session,
+                                            272,
+                                            state,
+                                            Default::default(),
+                                        )
+                                        .await?;
+                                }
+                                println!("Pinch clicked");
+                            }
+                        }
+                        Action::Return(dx, dy) if entered => {
+                            entered = false;
+                            desktop
+                                .notify_pointer_motion(&session, dx, dy, Default::default())
+                                .await?;
+                        }
+                        Action::Return(..) => {}
+                    }
+                    Ok::<_, anyhow::Error>(())
+                };
+                match tokio::time::timeout(Duration::from_secs(1), result).await {
+                    Ok(Ok(())) => (),
+                    _ if frame[0] == 2 => bail!("Focus click failed. Closing the pointer grant."),
+                    _ => {
+                        enabled = false;
+                        println!("Use desktop edge");
+                    }
                 }
             }
             Ok(())
@@ -145,6 +219,20 @@ pub async fn share(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_known_local_actions() {
+        assert_eq!(
+            decode([1, 0, 0, 0, 0, 0, 0, 0], 100, 100).unwrap(),
+            Action::Move(0., 0., true)
+        );
+        assert_eq!(
+            decode([3, 255, 255, 255, 0, 0, 0, 4], 100, 100).unwrap(),
+            Action::Return(-1., 4.)
+        );
+        assert!(decode([3, 0, 255, 255, 0, 0, 0, 4], 100, 100).is_err());
+        assert!(decode([2, 0, 0, 1, 0, 0, 0, 0], 100, 100).is_err());
+        assert!(decode([4; 8], 100, 100).is_err());
+    }
     #[test]
     fn bounded_handoff() {
         let at = |v: u32| coordinate(v.to_be_bytes(), 1920);

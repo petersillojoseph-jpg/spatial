@@ -47,6 +47,10 @@ On the first request, allow JARVIS to take screenshots if GNOME asks. The portal
 3. Click the curved screen once to move the pointer there. Click an app to focus it and type, drag, scroll or right-click normally. Keyboard input always goes to the focused GNOME window. If click entry is unavailable, move the mouse across the adjoining display edge.
 4. Move back across that edge to return to JARVIS. Choose **Arrange** to drag the monitor itself and **Resume control** to restore click entry. **Stop** removes the extra display.
 
+**Double-pinch to control a window.** Turn on hand tracking and keep JARVIS focused. Aim the hand cursor at a safe spot in an app on the live display. Pinch and release twice in the same area, with less than half a second between pinches. This sends one left click when JARVIS verifies the pointer position. Check the app has focus before typing. If you see **Click an app**, click once yourself. Your usual mouse and keyboard then work in that window.
+
+Double-pinch the live display again or choose **Release** to bring focus back to JARVIS and keep the stream running. If GNOME blocks the return, cross the display edge and click JARVIS. To reposition a 3D screen, hold one pinch and move your hand before taking control. **Arrange** keeps screen dragging available and disables double-pinch entry. The sample monitors and view-only sources never send clicks.
+
 **View only** mirrors one existing monitor or window. Pick an app or a different monitor to avoid a repeating mirror. Stop sharing to change modes. Both modes launch Screen Viewer internally and pair over loopback. The bridge needs the current build with the `extend` command for control.
 
 Select **Worlds** to change the surroundings. **Flat** and **3D** keep the same stream. **Stop** restores the sample layout and leaves any JARVIS voice call running. Exiting the room, locking, suspending, closing the app or revoking the portal grant ends capture. The live session has no fixed time limit.

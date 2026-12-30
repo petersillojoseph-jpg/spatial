@@ -1509,6 +1509,12 @@ nav:has(> [data-renderer='blood']) i {
   pointer-events:none;
 }
 .desktopVideo[data-control="true"] {pointer-events:auto}
+.roomBar button.releaseDesktop {
+  background: #154459;
+  color: #a3f9e6;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px #81ffe553;
+}
 .roomBar button.entryMode {color:#a6e1ff}
 .roomBar button.entryMode[aria-pressed="true"] {background:#24628b80;border-radius:16px}
 .desktopVideo:not([hidden]) ~ .roomFrame {

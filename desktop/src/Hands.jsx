@@ -23,6 +23,7 @@ export default function Hands({ controller: c, grab }) {
     video.muted = true
     const close = () => {
       if (held) grab.current?.end(true)
+      grab.current?.resetPinches?.()
       held = false
       if (cameraFrame != null) video.cancelVideoFrameCallback(cameraFrame)
       cancelAnimationFrame(displayFrame)
@@ -68,8 +69,10 @@ export default function Hands({ controller: c, grab }) {
         grab.current?.end(!position, motion.since)
         held = false
       }
-      if (!position) blocked = false
-      else {
+      if (!position) {
+        blocked = false
+        grab.current?.resetPinches?.()
+      } else {
         const x = position.x * (innerWidth - 1)
         const y = position.y * (innerHeight - 1)
         dot.style.translate = x + 'px ' + y + 'px'
@@ -78,7 +81,7 @@ export default function Hands({ controller: c, grab }) {
         if (motion.confirmed && kind === 'Pinch') {
           if (!triggered) {
             triggered = true
-            held = !!grab.current?.start(x, y)
+            held = !!grab.current?.start(x, y, motion.since)
             blocked = held
           }
         }

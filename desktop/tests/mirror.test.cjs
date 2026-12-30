@@ -18,6 +18,18 @@ function setup(extend = false) {
     },
     paused: () => ui.locked,
     focused: () => ui.focused,
+    visible: () => !ui.hidden,
+    bounds: () => ({ x: 0, y: 0, width: 1120, height: 780 }),
+    refocus: () => {
+      ui.focused = true
+    },
+    screen: {
+      getAllDisplays: () =>
+        ui.added ? [{ id: 1 }, { id: 2, bounds: { x: 1920, y: 0, width: 1920, height: 1080 } }] : [{ id: 1 }],
+      getDisplayMatching: () => ({ id: 1 }),
+      getCursorScreenPoint: () => ui.cursor,
+      getDisplayNearestPoint: (p) => ({ id: p.x >= 1920 ? 2 : 1 }),
+    },
     emit: (...args) => events.push(args),
     launch(file, args, { stdio }) {
       assert.ok(file.endsWith('/screen-bridge'))
@@ -144,4 +156,64 @@ test('entry only targets a paired virtual desktop with foreground focus and vali
   ui.mirrorStop(id)
   assert.equal(enter(), false)
   proc.emit('exit')
+})
+
+async function extension() {
+  const { ui, children, sockets } = setup(true)
+  const id = randomUUID()
+  const pending = ui.mirrorStart(id, offer, true)
+  const proc = children[0]
+  proc.stdout.write('Viewer http://127.0.0.1:8765/\nPairing code 01234567 · expires in 120s\n')
+  const ws = sockets[0]
+  ws.onopen()
+  ws.onmessage({ data: 'paired' })
+  ws.onmessage({ data: answer })
+  await pending
+  proc.stdout.write('Pinch supported\nVirtual pointer ready\n')
+  ui.added = ui.focused = true
+  ui.cursor = { x: 2880, y: 540 }
+  return { ui, id, proc, pinch: () => ui.mirrorPoint(id, 0.5, 0.5, true) }
+}
+test('pinch verifies pointer landing, clicks once and can return even when another app has focus', async () => {
+  const { ui, id, proc, pinch } = await extension()
+  assert.equal(await ui.mirrorReturn(id), false)
+  ui.hidden = true
+  assert.equal(pinch(), false)
+  ui.hidden = false
+  const result = pinch()
+  assert.equal(pinch(), false)
+  assert.equal(proc.stdin.read()[0], 1)
+  proc.stdout.write('Pinch positioned\n')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual([...proc.stdin.read()], [2, 0, 0, 0, 0, 0, 0, 0])
+  proc.stdout.write('Pinch clicked\n')
+  assert.equal(await result, 'clicked')
+  ui.focused = false
+  assert.equal(await ui.mirrorReturn(randomUUID()), false)
+  const returned = ui.mirrorReturn(id)
+  ui.cursor = { x: 560, y: 390 }
+  assert.equal(await returned, true)
+  assert.equal(ui.focused, true)
+  const back = proc.stdin.read()
+  assert.equal(back[0], 3)
+  assert.equal(back.readIntBE(1, 3), 560 - 2880)
+  assert.equal(back.readInt32BE(4), 390 - 540)
+  assert.equal(await ui.mirrorReturn(id), false)
+  ui.mirrorStop(id)
+  proc.emit('exit')
+})
+
+test('no pinch click on an unverified display or after stopping the share', async () => {
+  for (const stop of [false, true]) {
+    const { ui, id, proc, pinch } = await extension()
+    ui.cursor = { x: 120, y: 90 }
+    const result = pinch()
+    assert.equal(proc.stdin.read()[0], 1)
+    if (stop) ui.mirrorStop(id)
+    proc.stdout.write('Pinch positioned\n')
+    assert.equal(await result, stop ? false : 'manual')
+    assert.equal(proc.stdin.read(), null)
+    ui.mirrorStop(id)
+    proc.emit('exit')
+  }
 })

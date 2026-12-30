@@ -7,6 +7,7 @@ const {
   net,
   session,
   powerMonitor,
+  screen,
   clipboard,
   nativeImage,
 } = require('electron')
@@ -89,6 +90,13 @@ function boot() {
     emit,
     paused: () => host.paused,
     focused: () => win.webContents.isFocused() && !win.isMinimized(),
+    visible: () => !win.isMinimized() && win.isVisible(),
+    screen,
+    bounds: () => win.getContentBounds(),
+    refocus: () => {
+      win.focus()
+      win.webContents.focus()
+    },
   })
   win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) stopMirror()
