@@ -5,8 +5,8 @@ set -euo pipefail
 [[ $(uname -s) == Darwin ]] || { echo 'Run this installer on macOS.' >&2; exit 1; }
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 destination="$HOME/Applications/Screen Viewer.app"
-if [[ -e "$destination" ]]; then
-  echo 'Screen Viewer.app already exists in ~/Applications. Move it aside before reinstalling.'
+if [[ $# -gt 1 || ${1:-} != "" && ${1:-} != --update ]]; then
+  echo 'Expected no arguments or --update.'
   exit 1
 fi
 mkdir -p "$HOME/Applications"
@@ -25,8 +25,7 @@ on run
         set publicKeyPin to item 2 of identity
         set promptText to "Check this SHA-256 fingerprint against the PC before pairing." & return & return & fingerprint & return & return & "Only continue if every pair matches."
         display dialog promptText with title "Screen Viewer • Verify PC" buttons {"Cancel", "Matches"} default button "Cancel" cancel button "Cancel"
-        set launchLine to runner & " open " & quoted form of pcAddress & " " & quoted form of publicKeyPin
-        do shell script launchLine & " </dev/null >/dev/null 2>&1 &"
+        do shell script runner & " open " & quoted form of pcAddress & " " & quoted form of publicKeyPin
     on error problem number errorNumber
         if errorNumber is not -128 then display alert "Screen Viewer" message problem
     end try
@@ -44,10 +43,9 @@ for octet in "$a" "$b" "$c" "$d"; do
   [[ $octet == 0 || $octet != 0* ]] && (( octet <= 255 )) || fail 'Invalid address.'
 done
 (( a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) )) || fail 'Use a private network address.'
-chrome='Google Chrome.app/Contents/MacOS/Google Chrome'
-browser="/Applications/$chrome"
-if [[ ! -x "$browser" ]]; then browser="$HOME/Applications/$chrome"; fi
-[[ -x "$browser" ]] || fail 'Install Google Chrome in Applications, then open Screen Viewer again.'
+browser="/Applications/Google Chrome.app"
+if [[ ! -x "$browser/Contents/MacOS/Google Chrome" ]]; then browser="$HOME/Applications/Google Chrome.app"; fi
+[[ -x "$browser/Contents/MacOS/Google Chrome" ]] || fail 'Install Google Chrome in Applications, then open Screen Viewer again.'
 work=$(mktemp -d "${TMPDIR:-/tmp}/screen-viewer.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 case $1 in
@@ -70,14 +68,40 @@ case $1 in
     ;;
   open)
     [[ $3 =~ ^[A-Za-z0-9+/]{43}=$ ]] || fail 'Unexpected public key.'
-    "$browser" --user-data-dir="$work/profile" --no-first-run --no-default-browser-check \
-      --disable-background-mode --no-proxy-server --ignore-certificate-errors-spki-list="$3" \
-      --app="https://$host:8477/"
+    # The host may expire or restart while the fingerprint dialog is open.
+    identity=$(/bin/bash "$0" check "$host" 2>/dev/null) || fail 'PC unavailable. Restart Share with Mac and reconnect within two minutes.'
+    [[ ${identity##*$'\n'} == "$3" ]] || fail 'The PC session changed. Reconnect and compare the new fingerprint.'
+    # Use Launch Services to launch Chrome as an independent Mac app.
+    # Wait in a detached helper so the private profile lives until Chrome quits.
+    (
+      trap 'rm -rf -- "$work"' EXIT
+      /usr/bin/open -n -W -a "$browser" --args \
+        --user-data-dir="$work/profile" --no-first-run --no-default-browser-check \
+        --disable-background-mode --no-proxy-server --ignore-certificate-errors-spki-list="$3" \
+        --app="https://$host:8477/" ||
+        osascript -e 'display alert "Screen Viewer" message "macOS could not open Google Chrome. Check the installation and reconnect."'
+    ) </dev/null >/dev/null 2>&1 &
+    trap - EXIT
     ;;
   *) fail 'Unknown action.' ;;
 esac
 CLIENT
+plutil -replace NSLocalNetworkUsageDescription -string 'Screen Viewer checks the certificate of the PC you choose before pairing.' "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
-mv "$app" "$destination"
+backup=
+if [[ -e "$destination" || -L "$destination" ]]; then
+  if [[ ${1:-} != --update || -L "$destination" ]] ||
+      ! grep -qF 'screen-viewer.XXXXXXXX' "$destination/Contents/Resources/client.sh"; then
+    echo 'Screen Viewer.app already exists. Use --update for this launcher or move the app aside.'
+    exit 1
+  fi
+  backup=$(mktemp -d "$HOME/Applications/.screen-viewer-backup.XXXXXXXX")
+  mv "$destination" "$backup/previous"
+  printf 'Saved previous launcher in %s/previous\n' "$backup"
+fi
+if ! mv "$app" "$destination"; then
+  if [[ -n ${backup:-} ]]; then mv "$backup/previous" "$destination"; fi
+  exit 1
+fi
 printf 'Installed %s\n' "$destination"
 open "$destination"

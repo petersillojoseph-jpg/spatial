@@ -18,6 +18,8 @@ bash "$HOME/Downloads/install-screen-viewer.sh"
 
 The installer builds **Screen Viewer.app** in your personal Applications folder using macOS tools. It opens the viewer in a dedicated Chrome app window. The launcher uses a temporary browser profile for each run. It does not need admin access, Node.js or an account. If macOS asks, allow local network access for Screen Viewer and Chrome.
 
+**Update an existing Mac launcher.** Close the viewer, download the current installer, then run `bash "$HOME/Downloads/install-screen-viewer.sh" --update`. The installer prints the location of the previous launcher and opens the new one. An unrelated app at the same path is left alone.
+
 **Connect on a trusted local network**
 
 1. On the PC, open **Screen Viewer — Share with Mac** and keep its terminal open. The original **Screen Viewer** still starts the local 3D workspace.
@@ -27,6 +29,8 @@ The installer builds **Screen Viewer.app** in your personal Applications folder 
 5. To **revoke access**, disconnect the viewer, stop sharing in GNOME or press Ctrl+C in the PC terminal. Closing the terminal, locking the PC, sleeping, losing the transport or changing the captured display format ends the control session. Reconnect with a fresh code and grant. Keep the PC awake and unlocked during use.
 
 Live desktop sessions have **no fixed duration**. The two-minute code expiry only applies before pairing. Only the test pattern and local capture diagnostics retain a short default. The LAN viewer is flat. Jarvis voice and the 3D room remain local to the PC.
+
+**Chrome shows ERR_ADDRESS_UNREACHABLE before the keypad.** The launcher reads the certificate first. After you confirm it, the launcher checks that the same PC session is still available, then asks macOS to open a new Chrome instance. Chrome has to connect separately to load the keypad. Check Google Chrome under **System Settings → Privacy & Security → Local Network** on the Mac. If you just granted access, reload the viewer with **⌘R** while the PC is still waiting. If the terminal says **Pairing expired**, restart **Share with Mac** and open Screen Viewer again to verify the fresh fingerprint. Never click through a certificate warning.
 
 The equivalent host command is `screen-bridge stream --control --bind 192.168.1.20` with the PC’s own private IPv4 address. The launcher picks the default Wi-Fi or Ethernet route. The Mac launcher uses port 8477 for TCP and UDP. Use the same trusted LAN and check for wireless client isolation if connection fails. Do not forward this port to the internet. No system trust or firewall settings are changed.
 
