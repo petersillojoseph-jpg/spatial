@@ -405,3 +405,35 @@ aside {
 #roomHud button[data-command]:hover {background:#86d3ff21}
 .mirroring #roomHud nav {bottom:76px}
 .mirroring #roomHud .roomSheet {bottom:180px;max-height:calc(100% - 250px)}
+
+#worldPicker {
+  position:absolute; z-index:12; top:68px; left:16px; width:min(345px,calc(100% - 32px));
+  max-height:calc(100% - 92px); overflow:auto; padding:16px 18px 20px;
+  border-radius:22px; color:#cbe7ff; font:14px system-ui,sans-serif;
+  background:linear-gradient(148deg,#10273ef5,#041020f7 70%);
+  border:1px solid #a9dcff50; box-shadow:0 16px 50px #0006,inset 0 1px #9acaf522;
+  scrollbar-width:thin; scrollbar-color:#4b7796 transparent;
+}
+#worldPicker.inside {top:110px; max-height:calc(100% - 220px)}
+#worldPicker :is(header,label,.channels div,.times) {display:flex;align-items:center;justify-content:space-between;gap:4px}
+#worldPicker header {font-size:19px;color:white;margin-bottom:12px}
+#worldPicker .worlds {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#worldPicker :is(button,select) {background:#7ac8ff0c;border:1px solid #86c9ff30;border-radius:10px;padding:7px;color:inherit;font:12px system-ui;cursor:pointer}
+#worldPicker header button {font-size:21px;line-height:1;padding:3px 8px;border-radius:50%}
+#worldPicker .worlds button {height:69px;background-size:cover;background-position:center;color:white;padding:5px;display:grid;align-items:end;text-shadow:0 1px 4px black}
+#worldPicker [data-scene="Alpine lake"] {background-position: center 79%}
+#worldPicker button:hover {border-color:#74ceff;color:white}
+#worldPicker button[aria-pressed=true] {color:white;background-color:#0d5281;border-color:#9fddff;box-shadow:inset 0 0 9px #2ca7ff52,0 0 9px #118cff38}
+#worldPicker label {margin:14px 0 6px}
+#worldPicker input {margin:0;accent-color:#79ceff}
+#worldPicker input[type=range] {width:100%;min-width:0}
+#worldPicker label input[type=range], #worldPicker select {width:58%}
+#worldPicker select {background:#0f2940}
+#worldPicker output {color:#90dfff;font-variant-numeric:tabular-nums}
+#worldPicker .times {margin-top:8px}
+#worldPicker .times button {flex:auto}
+#worldPicker details {margin-top:15px;border-top:1px solid #9acaf535;padding-top:12px}
+#worldPicker summary {cursor:pointer}
+#worldPicker .channels div {margin:6px 0;white-space:nowrap}
+#worldPicker small {color:#95afc9}
+@media(max-width:430px) {#roomHud .roomMenu button{padding:8px}}

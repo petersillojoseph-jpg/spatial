@@ -1,3 +1,4 @@
+import { atmosphere } from '../environments/atmosphere.js'
 import { space } from './space.js'
 import { worlds } from '../environments/worlds.js'
 import { inspector } from './inspection.js'
@@ -27,9 +28,11 @@ export function targets(s) {
     if (s.link >= 0) p('connect', 0, 1.222, -0.952, 0.565, 0.08)
     return out
   }
+  const primary = s.displays[s.active]?.min ? s.displays.findIndex((d) => !d.min) : s.active
   s.displays.forEach((d, i) => {
-    if (!d.min) p('m' + i, d.x, d.y, d.z, d.w, 0, d.ry, d.h, d.bend)
+    if (!d.min && (!s.zen || i === primary)) p('m' + i, d.x, d.y, d.z, d.w, 0, d.ry, d.h, d.bend)
   })
+  if (s.zen) return out
   if (s.link === 2) p('status', 0, 0.943, -0.906, 0.463, 0.34)
   if (s.sel) p('display', 0, 0.932, -0.817, 0.644, 0.409)
   else if (s.displays.some((d) => d.min)) p('shelf', 0, 0.967, -0.785, 0.353, 0.35)
@@ -164,6 +167,8 @@ export async function createView(canvas) {
     b = target(),
     back = target(true)
   let mix = {
+    skyGrade: { value: new T.Vector4() },
+    climate: { value: new T.Vector4() },
     lighting: { value: new T.Vector2() },
     finish: { value: 0 },
     texel: { value: new T.Vector2() },
@@ -171,6 +176,9 @@ export async function createView(canvas) {
     b: { value: b.texture },
     f: { value: 0 },
   }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const air = location.search.includes('export') ? null : await atmosphere(scenes, mix)
+  room.sets = air?.available
   post.add(
     new T.Mesh(
       new T.PlaneGeometry(2, 2),
@@ -284,7 +292,9 @@ export async function createView(canvas) {
   }
   function render(s, view, t, perform, frame = {}) {
     const immersive = frame.interactive && room.options.immersive
-    const sway = feed || (immersive && !room.options.motion) ? 0 : 1
+    const still =
+      reduce.matches || !room.options.motion || s.motion === 'Reduced motion' || frame.environment?.move === 0
+    const sway = feed || (frame.environment && still) ? 0 : 1
     // Preserve the default desktop framing in a narrow viewer.
     camera.fov =
       immersive && camera.aspect < 1.78
@@ -388,9 +398,10 @@ export async function createView(canvas) {
     if (frame.interactive) room.update(pool, s, frame.dt, frame.drag, s.motion === 'Reduced motion')
     else room.hide()
     R.autoClear = true
+    const time = air?.update(s, frame, room.options, still)
     function world(i, rt) {
       R.setRenderTarget(rt)
-      const phase = t * (frame.movement ?? 1)
+      const phase = frame.environment ? time : t * (frame.movement ?? 1)
       scenes[i].userData.sky.material.uniforms.time.value = phase
       scenes[i].userData.step?.(phase)
       R.render(scenes[i], camera)
@@ -410,7 +421,10 @@ export async function createView(canvas) {
       mix.f.value = imm
     }
     mix.lighting.value.set(...(frame.lighting || [0, 0]))
-    if (immersive) mix.lighting.value.x = 0.67 + 0.33 * mix.lighting.value.x
+    if (immersive) {
+      const dim = 0.67 - imm * 0.36
+      mix.lighting.value.x = dim + (1 - dim) * mix.lighting.value.x
+    }
     let panels = ui.children.some((o) => o.visible)
     R.setRenderTarget(panels ? back : null)
     R.render(post, postCam)

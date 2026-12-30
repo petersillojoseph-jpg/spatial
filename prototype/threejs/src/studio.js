@@ -20,7 +20,7 @@ import { decode, modelPose } from './inspection.js'
 import { mixer } from './acoustics.js'
 import { V, animate } from './view.js'
 import { ease } from './overlay.js'
-const worlds = [...places, 'Underwater', 'Orbit']
+export const worlds = [...places, 'Underwater', 'Orbit']
 const names = {
   palette: 'Commands',
   model: 'Model viewer',
@@ -38,7 +38,7 @@ const names = {
   keys: 'Key bindings',
   gest: 'Gesture library',
 }
-const weather = ['Clear', 'Rain', 'Snow', 'Storm', 'Cloud', 'Fog']
+export const weather = ['Clear', 'Rain', 'Snow', 'Storm', 'Cloud', 'Fog']
 const storage = 'workspace.v2.'
 function load(k, initial) {
   try {
@@ -64,7 +64,17 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     ink: ink(),
     model: null,
     asset: 'prime',
-    environment: { hour: 12, weather: 'Clear', light: true, cinema: false, move: 1, low: false, ambient: 0 },
+    environment: {
+      zen: false,
+      cues: false,
+      hour: 12,
+      weather: 'Clear',
+      light: true,
+      cinema: false,
+      move: 1,
+      low: false,
+      ambient: 0,
+    },
     mass: load('mass', 'Balanced'),
     response: 0.083,
     lens: null,
@@ -274,6 +284,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
       return
     }
     if (id.startsWith('place:') && id === 'place:0') {
+      a.environment.zen = false
       a.environment.weather = 'Clear'
       a.environment.cinema = false
       a.environment.hour = 12
@@ -668,6 +679,28 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
       )
     }
   }
+  function environment(changes) {
+    const env = a.environment
+    if (changes.scene !== undefined) {
+      const i = worlds.indexOf(changes.scene)
+      if (i >= 0) run('place:' + i)
+    }
+    if (weather.includes(changes.weather)) env.weather = changes.weather
+    if (Number.isFinite(changes.hour)) env.hour = clamp(changes.hour, 0, 24)
+    if (typeof changes.zen === 'boolean') env.zen = changes.zen
+    if (changes.ambient !== undefined) {
+      env.ambient = clamp(changes.ambient, 0, 1)
+      sound.air(env.ambient)
+    }
+  }
+  function cue(i, kind) {
+    const s = get(),
+      display = s.displays[i]
+    if (display && !display.silent && !s.mute) {
+      sound.set(s.vol / 100, spatial)
+      sound.tone(i, display, kind)
+    }
+  }
   function worldsPanel() {
     const env = a.environment,
       s = get()
@@ -686,15 +719,8 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     check('Lower effects density', env.low, (v) => (env.low = v))
     check('Reactive light', env.light, (v) => (env.light = v))
     check('Cinema', env.cinema, (v) => (env.cinema = v))
-    btn(s.focus ? 'Leave Zen' : 'Zen mode', () => {
-      run('focus')
-      if (s.focus) {
-        s.note = s.dock = s.sel = s.qa = false
-        s.tool = ''
-        s.place = s.place || 3
-        s.amount = 1
-        env.move = 0.2
-      }
+    btn(env.zen ? 'Leave Zen' : 'Zen mode', () => {
+      environment({ zen: !env.zen })
       close()
     })
     btn('Return to room', () => {
@@ -704,6 +730,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
   }
   function audioPanel() {
     let s = get()
+    check('Display selection cues', a.environment.cues, (v) => (a.environment.cues = v))
     check('Directional sound', spatial, (v) => {
       spatial = v
       sound.set(s.mute ? 0 : s.vol / 100, v)
@@ -714,7 +741,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
       slider('Display ' + (i + 1), d.level ?? 0.7, 0, 1, 0.05, (v) => (d.level = v))
       check('Muted', d.silent, (v) => (d.silent = v))
       btn('Test ' + apps[d.app], () => {
-        if (!d.silent) sound.tone(i, d, d.level ?? 0.7)
+        cue(i)
       })
     }
     el('p', sheet, 'Local sound checks · no desktop audio connection')
@@ -944,7 +971,11 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
       report.textContent = progress[i].correct + ' successful / ' + progress[i].attempts + ' attempts'
   }
   function tools() {
-    el('p', sheet, voice.connected ? 'Local examples only · separate from voice' : 'Local examples only · microphone off')
+    el(
+      'p',
+      sheet,
+      voice.connected ? 'Local examples only · separate from voice' : 'Local examples only · microphone off',
+    )
     for (let [label, id, args] of [
       ['Add a display', 'display.create', {}],
       ['Curve this screen', 'display.curve', { amount: 0.75 }],
@@ -1051,7 +1082,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
         if (kind === 'Whole layout') s.cam = [0.17, 0, 78, 0, 0, 0.47]
 
         animate(v, s, 1 / 60, true)
-        r.render(s, v, now(), null, { model: a.model })
+        r.render(s, v, now(), null, { model: a.model, environment: a.environment })
         preview.src = canvas.toDataURL()
       }
       preview.hidden = false
@@ -1179,7 +1210,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     } else if (m && tab === 'model') drag = { kind: 'model', m: { ...m }, x, y, translate: e.shiftKey }
     else {
       const h = hit(x, y)
-      if (r.room.over(e.clientX,e.clientY)) return
+      if (r.room.over(e.clientX, e.clientY)) return
       if (h?.id === 'screen' && !e.shiftKey && !e.altKey && e.button === 0 && !(h.u > 0.93 && h.v > 0.88))
         drag = { kind: 'release', t: now(), last: [x, y], v: [0, 0], display: get().displays[+h.k[1]] }
       return
@@ -1285,6 +1316,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
   window.addEventListener(
     'keydown',
     (e) => {
+      if (e.target.closest?.('#worldPicker')) return
       if (e.key === 'Escape' && tab) {
         stop(e)
         close()
@@ -1317,7 +1349,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     const env = a.environment,
       s = get(),
       t = now()
-    sound.update()
+    sound.update(s.amount ? s.place : 0, env.weather)
     sound.set(s.mute ? 0 : s.vol / 100, spatial)
     let f = { model: a.model, paint: false, movement: env.move }
     if (s.leave || !s.online) return {}
@@ -1381,13 +1413,8 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
         binding: practice.binding,
       }
     }
-    f.weather = env.weather
-    f.low = env.low
-    f.dim = clamp(
-      (env.cinema ? 0.42 : 0) + (env.light && s.focus ? 0.09 : 0) + Math.abs(env.hour - 12) / 28,
-      0,
-      0.72,
-    )
+    f.environment = env
+    f.dim = clamp((env.cinema ? 0.42 : 0) + (env.light && s.focus ? 0.09 : 0), 0, 0.72)
     f.light = env.light
       ? env.cinema
         ? 0.11
@@ -1397,7 +1424,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
       : 0
     f.lighting = [f.dim, f.light]
     f.dim = f.light = 0
-    f.paint = !!(f.weather !== 'Clear' || f.wrist || f.ink || f.lens || f.pin || f.learn)
+    f.paint = !!(f.wrist || f.ink || f.lens || f.pin || f.learn)
     return f
   }
   function lessonsText() {
@@ -1448,6 +1475,14 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     if (id && !practice) run(id)
   }
   return {
+    environment,
+    cue,
+    get spatial() {
+      return spatial
+    },
+    set spatial(value) {
+      spatial = value
+    },
     render,
     hands,
     close,

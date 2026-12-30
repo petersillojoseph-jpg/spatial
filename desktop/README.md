@@ -40,6 +40,10 @@ On the first request, allow JARVIS to take screenshots if GNOME asks. The portal
 
 ## 3D room
 
+Open **3D room → Worlds** for Alpine lake, Penthouse, Japanese garden, Underwater or Orbit. Select the clock, weather, reactive light or Zen. **Spatial audio** controls local sound cues and ambience. **Room** returns to the simulated office. These settings last until you exit the room.
+
+Ask by voice or type “Take me to space” or “Switch to the Japanese garden at sunrise.” The foreground Codex task can request a built-in world, time, weather and Zen. Scene creation is unavailable. Manual changes need no Codex call.
+
 Select **3D room** at the top of JARVIS. **Room controls** → **Try sample image** works without a headset or an online request. The monitors are simulated. Use Screen Viewer for a live monitor. The Images, Settings, Agents and voice controls still use the same desktop session. New images open on floating surfaces.
 
 Drag to move, Shift-drag to resize, Alt-drag to turn and scroll for depth. Right-drag looks around. Click the room before using K for the desk or F1–F5 for simulated gestures. The toolbar stays available when the monitors collapse. **Exit 3D** restores the original HUD.

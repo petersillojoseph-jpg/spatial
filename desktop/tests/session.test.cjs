@@ -337,3 +337,28 @@ test('locked, denied, overlapping and cancelled screenshots never deliver an ima
   assert.equal(count, 2)
   assert.equal(host.images.size, 0)
 })
+
+test('environment changes are limited to the foreground turn and built-in worlds', async () => {
+  const { host, events } = await setup()
+  await host.start(options, 'v=0', 1)
+  host.current = 'test-turn'
+  const request = (args, turnId = host.current, threadId = host.thread) =>
+    host.space.invoke({ threadId, turnId, tool: 'jarvis_environment', arguments: args })
+  const changes = { scene: 'Orbit', weather: 'Snow', hour: 18.5, zen: true }
+  await assert.rejects(request(changes, 'old'))
+  await assert.rejects(request(changes, host.current, 'worker'))
+  for (const args of [
+    { scene: 'new world' },
+    { url: 'file:///test' },
+    { hour: Infinity },
+    { zen: 1 },
+    { weather: 'unknown' },
+  ]) {
+    await assert.rejects(request(args))
+  }
+  await request(changes)
+  assert.deepEqual(
+    events.filter((e) => e.type === 'environment'),
+    [{ type: 'environment', data: changes }],
+  )
+})

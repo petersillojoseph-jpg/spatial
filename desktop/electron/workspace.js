@@ -10,7 +10,20 @@ function tool(name, description, properties = {}, required = Object.keys(propert
     inputSchema: { type: 'object', properties, required, additionalProperties: false },
   }
 }
+const scenes = ['Passthrough', 'Alpine lake', 'Penthouse', 'Japanese garden', 'Underwater', 'Orbit']
+const weather = ['Clear', 'Rain', 'Snow', 'Storm', 'Cloud', 'Fog']
 const tools = [
+  tool(
+    'jarvis_environment',
+    'Open the 3D room or change its built-in scene, weather, local hour or Zen mode on explicit request. Space means Orbit. No new scenes.',
+    {
+      scene: { ...string, enum: scenes },
+      weather: { ...string, enum: weather },
+      hour: { type: 'number', minimum: 0, maximum: 24 },
+      zen: { type: 'boolean' },
+    },
+    [],
+  ),
   tool(
     'jarvis_recall',
     'Read available Codex memory and find relevant earlier Codex chats. Use an empty query for recent chats.',
@@ -251,6 +264,19 @@ class Workspace {
     if (threadId !== this.host.thread || !threadId) throw Error('Unavailable in this thread')
     const settings = this.host.settings
     switch (tool) {
+      case 'jarvis_environment': {
+        if (!turnId || turnId !== this.host.current) throw Error('Inactive turn')
+        if (!a || typeof a !== 'object' || Array.isArray(a)) throw Error('Invalid environment')
+        for (const [key, value] of Object.entries(a)) {
+          if (key === 'scene' && scenes.includes(value)) continue
+          if (key === 'weather' && weather.includes(value)) continue
+          if (key === 'hour' && Number.isFinite(value) && value >= 0 && value <= 24) continue
+          if (key === 'zen' && typeof value === 'boolean') continue
+          throw Error('Unknown environment setting')
+        }
+        this.host.emit('environment', a)
+        return { requested: a, status: 'Sent to the desktop workspace' }
+      }
       case 'jarvis_recall':
         return { memory: await this.memory(), ...(await this.search(a.query, a.archived, a.cursor)) }
       case 'jarvis_history': {

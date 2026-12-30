@@ -54,6 +54,7 @@ export const composite = `
 uniform sampler2D a,b;
 uniform float f,finish;
 uniform vec2 texel,lighting;
+uniform vec4 skyGrade,climate;
 varying vec2 uv0;
 void main(){
  if(finish>.5){gl_FragColor=texture2D(a,uv0);
@@ -72,6 +73,18 @@ void main(){
  c=sum/11.;
  c=pow(c,vec3(.97,.965,.957));
  float spill=1.-smoothstep(.01,.44,length((uv0-vec2(.5,.19))*vec2(.9,1.2)));
+ if(climate.x>.5){
+   float day=skyGrade.x, dusk=skyGrade.y, fog=skyGrade.z;
+   vec3 grade=mix(vec3(.095,.16,.32),vec3(1.),day);
+   vec3 tint=mix(vec3(1.,.35,.14),vec3(1.,.61,.45),skyGrade.w);
+   float horizon=1.-smoothstep(.0,.62,abs(uv0.y-.56));
+   c*=mix(grade,tint,dusk*(.5+.5*horizon));
+   c+=tint*dusk*horizon*.078;
+   float billow=sin(uv0.x*10.+climate.y*.21+sin(uv0.y*7.))*sin(uv0.y*15.+climate.y*.13);
+   c=mix(c,vec3(.43,.55,.66)*(.25+.75*day),fog*(.56+.44*horizon+.12*billow));
+   c*=1.-.45*climate.z;
+   c+=vec3(.032,.19,.41)*climate.w*spill;
+ }
  c=c*(1.-lighting.x)+vec3(.68,.53,.35)*lighting.y*spill;
  gl_FragColor=vec4(c*(1.07-.76*v),1.);
  #include <colorspace_fragment>

@@ -6,6 +6,8 @@ A mixed-reality workspace for Meta Quest 3 and a wireless Bazzite GNOME desktop.
 
 The videos use a simulated desktop and caller with recorded Codex voice replies. Both include English captions. The [standalone Jarvis app](desktop/README.md) runs in its own Electron window. For Jarvis beside a mirrored desktop, use [Screen Viewer](bazzite-bridge/README.md).
 
+**[Phase 9 · Worlds](shared/worlds/README.md)** · Choose **3D room → Worlds** for five Bloodshot and Retina scenes, weather, time of day, Zen and spatial sound. Try “Take me to space” in desktop JARVIS.
+
 **[Phase 8 · 3D room](shared/workspace/README.md)** · Open JARVIS → **3D room** → **Room controls** → **Try sample image**. The browser preview and local Screen Viewer also support the Blood workspace without a headset.
 
 **Screen Viewer for Mac** · [Install and pair](bazzite-bridge/README.md#phase-6--control-your-pc-from-a-mac) to view and control one live PC monitor over a trusted LAN. Live sessions stay connected until stopped.

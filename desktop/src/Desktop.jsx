@@ -352,6 +352,12 @@ export default function Desktop() {
     reduced = useReducedMotion() || still
   const [inRoom, enterRoom] = useState(false)
   const [room, setRoom] = useState(null)
+  const [changes, setChanges] = useState([])
+  useEffect(() => {
+    if (!room || !changes.length) return
+    for (const change of changes) room.environment(change)
+    setChanges((pending) => pending.slice(changes.length))
+  }, [room, changes])
   const [focus, setFocus] = useState(() => localStorage.focusMode === 'true')
   const [compact, setCompact] = useState(false),
     [pinned, pin] = useState(true)
@@ -402,6 +408,12 @@ export default function Desktop() {
     }
     window.addEventListener('resize', onSize)
     const off = api.events((k, j) => {
+      if (k === 'environment' && __WORKSPACE__) {
+        setPanel('')
+        setFocus(false)
+        enterRoom(true)
+        setChanges((pending) => [...pending, j])
+      }
       if (k === 'work') generatingImage(j === 'Creating image')
       if (k === 'image' || k === 'offline') generatingImage(false)
       if (k === 'job') setJobs((old) => [j, ...old.filter((i) => i.id !== j.id)].slice(0, 24))
@@ -498,6 +510,7 @@ export default function Desktop() {
   const slot = (id) => ['chat', 'history', '', 'images', 'agents'].indexOf(id)
   const roomView = inRoom && !split
   const leaveRoom = () => {
+    setChanges([])
     enterRoom(false)
     setRoom(null)
   }

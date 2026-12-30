@@ -1,0 +1,40 @@
+// Retina light plates. Square, rectilinear projection shared with atmosphere.js.
+namespace cortos.trace
+
+priv fn v(x: f32, y: f32, z: f32) -> math.Vec3 { math.Vec3.new(x, y, z) }
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env } fails { std.sys.IoError, image.Error } {
+    let a = std.os.args()
+    if a.len() != 3 { return 2 }
+    let e = motor.Escena.nueva()
+    let archivo = std.sys.Fs.read(a[0])?
+    let g = provide { std.tasks.PoolTasks } { motor.glb.Glb.lee(archivo, mut e, false) catch {
+        motor.glb.Error { que } => { std.sys.Stdio.eprintln("GLB: $que"); return 1 }
+    } }
+    g.pose(mut e, 0.0)
+    let sea = a[2] == "reef"
+    let dark = a[2] == "orbit" || a[2] == "city"
+    e.cielo = motor.Cielo {
+        cenit: if sea { v(0.04, 0.82, 1.3) } else { v(0.12, 0.24, 0.5) }
+        horizonte: if sea { v(0.01, 0.16, 0.26) } else if dark { v(0.06, 0.09, 0.19) } else { v(0.94, 0.73, 0.54) }
+        suelo: v(0.028, 0.035, 0.06), sol: v(-0.6, 0.72, -0.35)
+        luz_sol: if sea { v(0.5, 2.1, 3.1) } else if dark { v(0.42, 0.6, 1.1) } else { v(3.2, 2.2, 1.4) }
+        radio_sol: 2.0
+    }
+    e.camara = motor.Camara { ojo: v(0.0, 1.30, 0.165), mira: v(0.0, 1.30, -2.0), fov: 100.0 }
+    let aj = motor.Ajustes { ancho: 960, alto: 960, trozos: 4, muestras: 6, limpiar: true, estabiliza: 0, rebotes_humo: 0 }
+    provide { std.Unsafe, std.tasks.PoolTasks } {
+        provide { motor.nativo.Win, motor.nativo.Llama } {
+            try {
+                let r = motor.Render.nuevo(aj, e, motor.Shaders.lee("shaders")?)?
+                defer r.cierra()
+                let _ = r.fotograma(mut e, 0, { _, mut _x => })?
+                std.sys.Fs.write(a[1], r.png()?)?
+                0
+            } catch {
+                motor.gpu.Error { donde, codigo } => { std.sys.Stdio.eprintln("$donde ($codigo)"); 1 }
+                _ => ?
+            }
+        }
+    }
+}

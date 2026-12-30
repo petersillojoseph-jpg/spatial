@@ -428,5 +428,5 @@ export function assistant(main, view, controls, explore) {
     canvas.dataset.energy = energy.toFixed(4)
     paint(canvas, mode, phase, reduced.matches ? 0 : energy, reduced.matches ? [0, 0, 0] : bands, pinned, live?.label, size)
   }
-  return { update, close, toggle, bindLive, get connected() { return Boolean(live) }, emergencyStop: () => live ? live.end() : close() }
+  return { update, close, toggle, bindLive, get energy() { return bar.hidden && !live ? 0 : energy }, get connected() { return Boolean(live) }, emergencyStop: () => live ? live.end() : close() }
 }

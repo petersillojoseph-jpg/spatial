@@ -1,0 +1,178 @@
+// Five fixed sets in metres. Y up, camera looking down -Z.
+namespace bloodshot.worlds
+
+priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+priv fn p(radius: f32, height: f32) -> bloodshot.Profile3D { bloodshot.profile3d(radius, height) }
+
+@derive(Copy)
+priv struct Set {
+    kind: u64
+    block: bloodshot.MeshId
+    post: bloodshot.MeshId
+    shade: bloodshot.MeshId
+    rock: bloodshot.MeshId
+    rim: bloodshot.MeshId
+}
+
+priv fn place(mut s: bloodshot.Scene3D, id: bloodshot.MeshId, pos: bloodshot.V3,
+              size: bloodshot.V3, pigment: bloodshot.V3, tilt: f32) {
+    let t = bloodshot.Transform3D.at(pos).rotated_about(v(0.0,0.0,1.0), tilt).scaled(size.x,size.y,size.z)
+    let lit = pigment.x > 1.0 || pigment.y > 1.0
+    s.instance(id, t, bloodshot.Material3D {
+        roughness: 0.48, metallic: if lit { 0.0 } else { 0.17 }
+        albedo: if lit { v(0.7,0.65,0.55) } else { pigment }
+        emission: if lit { pigment } else { v(0.0,0.0,0.0) }
+    })
+}
+
+priv fn build(r: Set, mut s: bloodshot.Scene3D) {
+    s.begin(bloodshot.Camera3D.photograph(v(0.0,1.30,0.165), v(0.0,1.30,-2.0), 3.0, 0.24, 0.1, 8.0),
+        bloodshot.Trace3D { environment: v(0.26,0.38,0.62), spp: 2u32, bounces: 3u32 })
+    let oak = v(0.25,0.105,0.045)
+    let bronze = v(0.48,0.26,0.09)
+    let stone = v(0.22,0.26,0.24)
+    let ink = v(0.026,0.036,0.052)
+    let red = v(0.48,0.048,0.018)
+    let gold = v(4.2,1.72,0.44)
+    let ice = v(0.51,2.5,4.5)
+    if r.kind == 1 {
+        // Cedar landing, floating just above the waterline.
+        for j in 0..24 {
+            place(mut s,r.block,v(0.0,0.16,1.0-j.to_f32()*0.2),v(3.6,0.13,0.194),oak.mul(0.8+(j%3).to_f32()*0.12),0.0)
+        }
+    } else if r.kind == 2 {
+        place(mut s,r.block,v(0.0,2.73,-1.5),v(5.1,0.18,4.1),ink,0.0)
+        place(mut s,r.block,v(0.0,2.62,-3.48),v(5.0,0.024,0.044),gold,0.0)
+    } else if r.kind == 3 {
+        place(mut s,r.block,v(0.0,2.66,-3.45),v(5.7,0.21,0.28),red,0.0)
+        place(mut s,r.block,v(0.0,2.81,-3.45),v(5.96,0.105,0.39),ink,0.0)
+        place(mut s,r.block,v(0.0,2.28,-3.45),v(5.12,0.12,0.14),red,0.0)
+        place(mut s,r.block,v(0.0,2.46,-3.45),v(0.21,0.37,0.16),bronze,0.0)
+        for j in 0..8 {
+            place(mut s,r.block,v(0.0,0.03,-0.54*j.to_f32()),v(2.86,0.08,0.52),stone,0.0)
+        }
+    } else if r.kind == 5 {
+        for j in 0..3 {
+            let ring = bloodshot.Transform3D.at(v(0.0,1.3,-2.82+j.to_f32()*0.11)).pitch(1.5707963).scaled(3.6,0.85,2.15)
+            s.instance(r.rim,ring,bloodshot.Material3D { albedo: stone, metallic: 0.54, roughness: 0.31 })
+        }
+    }
+    for d in [-1.0f32,1.0f32] {
+        if r.kind == 1 {
+            for j in 0..4 {
+                let z = -0.1-j.to_f32()*1.14
+                let x = d*1.66
+                place(mut s,r.post,v(x,0.43,z),v(0.16,1.26,0.16),oak,0.0)
+                place(mut s,r.post,v(x,1.045,z),v(0.19,0.072,0.19),ink,0.0)
+                place(mut s,r.post,v(x,0.96,z),v(0.166,0.058,0.166),gold,0.0)
+                place(mut s,r.post,v(x,0.36,z),v(0.18,0.16,0.18),bronze,0.0)
+            }
+            place(mut s,r.block,v(d*1.66,0.78,-1.81),v(0.085,0.08,3.46),oak,0.0)
+        } else if r.kind == 2 {
+            for j in 0..10 {
+                let z = -0.3-j.to_f32()*0.21
+                place(mut s,r.block,v(d*1.96,1.32,z),v(0.15,2.68,0.084),oak,0.0)
+                place(mut s,r.block,v(d*1.878,1.32,z),v(0.017,2.64,0.018),bronze,0.0)
+            }
+            for j in 0..3 {
+                let x = d*(1.48+j.to_f32()*0.14)
+                let h = 0.92-(j%2).to_f32()*0.29
+                place(mut s,r.post,v(x,2.64-h*0.5,-2.27),v(0.012,h,0.012),ink,0.0)
+                place(mut s,r.post,v(x,2.64-h,-2.27),v(0.083,0.36,0.083),bronze,0.0)
+                place(mut s,r.rock,v(x,2.44-h,-2.27),v(0.057,0.057,0.057),gold,0.0)
+            }
+        } else if r.kind == 3 {
+            let x = d*1.97
+            place(mut s,r.post,v(x,1.28,-3.45),v(0.27,2.61,0.27),red,d*0.043)
+            place(mut s,r.post,v(x+d*0.046,0.25,-3.45),v(0.32,0.58,0.32),ink,0.0)
+            place(mut s,r.block,v(d*2.97,2.89,-3.45),v(0.65,0.11,0.39),ink,d*0.26)
+            for j in 0..3 {
+                let z = -1.65-j.to_f32()*1.61
+                let a = d*1.48
+                place(mut s,r.post,v(a,0.34,z),v(0.17,0.86,0.17),stone,0.0)
+                place(mut s,r.post,v(a,0.70,z),v(0.42,0.09,0.42),stone,0.0)
+                place(mut s,r.post,v(a,0.867,z),v(0.26,0.25,0.26),gold,0.0)
+                place(mut s,r.shade,v(a,1.08,z),v(0.61,0.22,0.61),ink,0.0)
+                place(mut s,r.rock,v(a,1.23,z),v(0.064,0.08,0.064),stone,0.0)
+            }
+        } else if r.kind == 4 {
+            for j in 0..5 {
+                let z = -2.6-j.to_f32()*1.31
+                let x = d*(2.35+(j%2).to_f32()*0.31)
+                let h = 1.46+((j*7+2)%5).to_f32()*0.65
+                place(mut s,r.post,v(x,h*0.5-1.34,z),v(0.52,h,0.52),stone,d*0.058)
+                place(mut s,r.block,v(x-d*h*0.028,h-1.34,z),v(0.82,0.22,0.82),stone,d*0.058)
+                place(mut s,r.rock,v(x,-0.87,z),v(1.1,0.69,0.97),ink,0.0)
+            }
+            for j in 0..13 {
+                let a = j.to_f32()*0.51
+                let h = 0.87+0.44*std.f32.sin(3.0*a)
+                let x = d*(2.21+0.49*std.f32.sin(a))
+                let z = -3.18+std.f32.cos(a)*0.86
+                place(mut s,r.post,v(x,h*0.5-0.65,z),v(0.085,h,0.085),red,d*0.23)
+                place(mut s,r.rock,v(x-d*h*0.114,h-0.68,z),v(0.074,0.097,0.074),ice,0.0)
+            }
+        } else {
+            for j in 0..25 {
+                let a = (j.to_f32()-12.0)*0.12
+                let stripe = j%5 == 2
+                place(mut s,r.block,v(d*3.51*std.f32.cos(a),1.3+2.09*std.f32.sin(a),-2.52),
+                    v(0.21,0.043,0.07),if stripe { gold } else { ice },d*a)
+            }
+            place(mut s,r.block,v(d*2.04,1.30,-2.12),v(0.16,4.1,0.35),ink,d*0.19)
+            place(mut s,r.block,v(d*2.04,1.30,-1.93),v(0.022,4.1,0.035),ice,d*0.19)
+            for j in 0..6 {
+                let y = -0.23+j.to_f32()*0.56
+                place(mut s,r.block,v(d*(2.29-y*0.19),y,-1.92),v(0.23,0.14,0.09),stone,d*0.19)
+            }
+        }
+    }
+}
+
+impl bloodshot.Painter for Set {
+    fn draw(r: Set, _sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
+        view.stack("World", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            build(r, mut stage.scene3d)
+        }
+    }
+}
+
+priv fn film(kind: u64) -> bloodshot.Scene<Set> fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let rig = Set {
+        kind, block: g.add(bloodshot.Mesh3D.slab(v(1.0,1.0,1.0),0.0))
+        post: g.add(bloodshot.Mesh3D.lathe([p(0.0,-0.5),p(0.5,-0.5),p(0.5,0.5),p(0.0,0.5)],16))
+        shade: g.add(bloodshot.Mesh3D.lathe([p(0.0,-0.5),p(0.5,-0.5),p(0.08,0.5),p(0.0,0.5)],8))
+        rock: g.add(bloodshot.Mesh3D.sphere(1.0,1))
+        rim: g.add(bloodshot.Mesh3D.ring(0.951,1.0,0.1,0.006,80))
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Arrival")
+    seq.seek(bloodshot.ms(1000))
+    bloodshot.Scene<Set> {
+        title: "World", duration_ns: bloodshot.ms(1000), rig: move rig, geometry: move g
+        spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: []
+    }
+}
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let settings = params.float(bloodshot.FloatParam { name: "world", domain: .Look, initial: 1.0, min: 1.0, max: 5.0, help: "Set index" })?.to_u64()
+        match params.finish()? {
+            .Some(opts) => bloodshot.run_scene_cli(film(settings)?, opts)
+            .None => 0u8
+        }
+    } catch {
+        e => { std.sys.Stdio.eprintln("World: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

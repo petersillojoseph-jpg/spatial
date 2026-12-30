@@ -4,6 +4,8 @@ export function mixer(camera) {
   let context,
     bus,
     bed,
+    filter,
+    cutoff,
     active = new Map(),
     master = 0.6,
     spatial = true
@@ -16,10 +18,10 @@ export function mixer(camera) {
     }
     context.resume()
   }
-  function tone(id, display, level) {
+  function tone(id, display, kind = 'ready') {
     init()
     const src = context.createBufferSource(),
-      data = transient('ready', context.sampleRate, id)
+      data = transient(kind, context.sampleRate, id)
     let buffer = context.createBuffer(1, data.length, context.sampleRate)
     buffer.copyToChannel(data, 0)
     src.buffer = buffer
@@ -27,15 +29,25 @@ export function mixer(camera) {
       vol = context.createGain()
     p.panningModel = 'HRTF'
     p.refDistance = 0.7
-    vol.gain.value = level * 2
+    vol.gain.value = (display.level ?? 0.7) * 2
     src.connect(vol).connect(p).connect(bus)
-    active.set(src, { p, display })
+    active.set(src, { p, display, vol })
     src.onended = () => active.delete(src)
     update()
     src.start()
   }
-  function update() {
-    for (let { p, display } of active.values()) {
+  function update(scene, weather) {
+    if (filter) {
+      const frequency =
+        { Rain: 4100, Storm: 1750, Snow: 500, Fog: 260 }[weather] ??
+        [700, 1150, 430, 1950, 190, 320][scene || 0]
+      if (frequency !== cutoff) {
+        cutoff = frequency
+        filter.frequency.setTargetAtTime(cutoff, context.currentTime, 0.36)
+      }
+    }
+    for (let { p, display, vol } of active.values()) {
+      vol.gain.value = display.silent ? 0 : (display.level ?? 0.7) * 2
       let v = camera.worldToLocal(camera.position.clone().set(display.x, display.y, display.z))
       p.positionX.value = spatial ? v.x : 0
       p.positionY.value = spatial ? v.y : 0
@@ -58,7 +70,9 @@ export function mixer(camera) {
       source.loop = true
       bed = context.createGain()
       bed.gain.value = 0
-      source.connect(bed).connect(bus)
+      filter = context.createBiquadFilter()
+      filter.type = 'lowpass'
+      source.connect(filter).connect(bed).connect(bus)
       source.start()
     }
     bed.gain.setTargetAtTime(volume * 0.37, context.currentTime, 0.28)
@@ -68,8 +82,9 @@ export function mixer(camera) {
     update,
     air,
     set(value, on) {
-      master = value
       spatial = on
+      if (value === master) return
+      master = value
       if (bus) bus.gain.setTargetAtTime(master, context.currentTime, 0.034)
     },
   }

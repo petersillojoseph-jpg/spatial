@@ -26,6 +26,7 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
       end: (cancel) => room.release(cancel),
     }
     grab.current = controller
+    room.options.energy = () => current.current.c.levels.current.energy
     room.onSelect = (id) => {
       const { c } = current.current
       const image = c.images.find((im) => im.id === id)
@@ -42,6 +43,7 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
     return () => {
       if (grab.current === controller) grab.current = null
       win.removeEventListener('keydown', forward)
+      room.options.energy = null
       room.onSelect = null
       room.release(true)
     }
@@ -100,7 +102,21 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
                 {folded ? 'Unfold' : 'Collapse'}
               </button>
               <button onClick={() => room.center()}>Recenter</button>
-              <button aria-pressed={guide} onClick={() => help(!guide)}>
+              <button
+                onClick={() => {
+                  help(false)
+                  room.openWorlds()
+                }}
+              >
+                Worlds
+              </button>
+              <button
+                aria-pressed={guide}
+                onClick={() => {
+                  room.closeWorlds()
+                  help(!guide)
+                }}
+              >
                 Room controls
               </button>
               {guide && (

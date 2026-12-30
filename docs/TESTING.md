@@ -124,3 +124,7 @@ The [orb build notes](../shared/orb/README.md) cover regenerating the two client
 The [room guide](../shared/workspace/README.md) includes mouse, keyboard and launcher instructions. With the preview running, `node tests/workspace.cjs` exercises Blood and a blocked module in separate pages. Set `CAPTURE` to a scratch directory to inspect pinch, desk and agent preview frames. Run `npm test` for the full simulator suite.
 
 In `desktop` run `npm run build` then `TEST_ROOM=1 TEST_SCENE=1 TEST_LOOPBACK=1 npm run test:desktop`. Repeat with `TEST_CANVAS=1` to exercise native and Three.js fallbacks. These tests reuse the signed-in CLI startup check, inject local picture events and replace call signaling with an isolated WebRTC peer. The [bridge checks](../bazzite-bridge/README.md) cover the independent local mirror.
+
+### Phase 9 worlds
+
+Use the [asset build](../shared/worlds/README.md) to regenerate the five GLBs and Retina light plates. A second local build on the same Vulkan device reproduced all ten files byte for byte. The simulator workspace test visits each world, switches weather, toggles Zen and local audio, restores the layout and exercises a missing garden asset. The desktop room smoke test injects an Orbit request into the renderer. The session unit test checks tool validation including stale turns and worker threads. These tests use synthetic inputs. Live Codex interpretation, headset rendering and host application audio routing are outside their scope.

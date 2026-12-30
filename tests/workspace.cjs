@@ -18,6 +18,10 @@ async function test(browser, fallback) {
     }
   })
   if (fallback) await page.route('**/workspace.wasm', (r) => r.abort())
+  if (fallback) await page.route('**/garden.glb', (r) => r.abort())
+  page.on('console', (msg) => {
+    if (/Shader Error|VALIDATE_STATUS|GL_INVALID/.test(msg.text())) errors.push(msg.text())
+  })
   await page.goto(origin + '/?workspace&test')
   await page.waitForFunction(() => window.probe && document.documentElement.dataset.workspace)
   assert.equal(
@@ -50,6 +54,46 @@ async function test(browser, fallback) {
   }
   await wait(650)
   const before = await state()
+  assert.deepEqual(await page.evaluate(() => probe().room.sets), [false, true, true, !fallback, true, true])
+  await command('worlds')
+  const picker = page.locator('#worldPicker')
+  for (const [i, name] of ['Alpine lake', 'Penthouse', 'Japanese garden', 'Underwater', 'Orbit'].entries()) {
+    await picker.locator('[data-scene="' + name + '"]').click()
+    await page.waitForFunction((i) => probe().view.place === i && probe().view.imm > 0.97, i + 1)
+    await wait(240)
+  }
+  await picker.locator('[data-time=Sunset]').click()
+  for (const name of ['Rain', 'Storm', 'Cloud', 'Fog', 'Snow']) {
+    await picker.locator('select').selectOption(name)
+    await wait(120)
+  }
+  await picker.locator('[data-zen]').click()
+  await page.waitForFunction(
+    () => Object.keys(probe().view.items).filter((k) => /^m[0-9]/.test(k)).length === 1,
+  )
+  assert.deepEqual((await state()).displays, before.displays)
+  await capture('zen')
+  await picker.locator('[data-motion]').click()
+  await picker.locator('[data-light]').click()
+  await picker.locator('summary').click()
+  await picker.locator('[data-cues]').check()
+  await picker.locator('[data-air]').fill('0.1')
+  await picker.locator('.channels button').first().click()
+  await picker.locator('[data-spatial]').uncheck()
+  const settings = await page.evaluate(() => probe().lab.a.environment)
+  assert.deepEqual(
+    [settings.hour, settings.weather, settings.zen, settings.move, settings.light, settings.cues],
+    [18, 'Snow', true, 0, false, true],
+  )
+  assert.equal(await page.evaluate(() => probe().lab.spatial), false)
+  await picker.locator('[data-motion]').click()
+  await picker.locator('[data-light]').click()
+  await picker.locator('[data-scene=Passthrough]').click()
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => probe().view.imm < 0.01 && !probe().lab.a.environment.zen)
+  assert.equal(await picker.isVisible(), false)
+  assert.equal(await page.evaluate(() => probe().lab.a.environment.ambient), 0)
+  assert.deepEqual((await state()).displays, before.displays)
   await tab('Images')
   await command('sample')
   await page.waitForFunction(() => probe().room.cards.size === 1)

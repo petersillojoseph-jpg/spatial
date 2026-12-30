@@ -1,3 +1,4 @@
+import { worldPicker } from './worldPicker.js'
 import { roomTools } from './roomTools.js'
 import { studio } from './studio.js'
 import { playStudy, sequence, length as duration, cues } from '../animations/expansion.js'
@@ -144,6 +145,8 @@ function interactive() {
   }
   const lab = studio({ r, canvas, aside, main, get: () => s, doIt, explore, voice, film: () => film, sync })
   r.room.options.immersive = embedded || previewRoom
+  r.room.options.energy = () => voice.energy
+  const picker = worldPicker(main, lab, () => s, r.room, embedded)
   const deck = roomTools({
     r,
     main,
@@ -220,6 +223,7 @@ function interactive() {
     tick = clamp(t, 0, duration)
     voice.close()
     lab.close()
+    lab.environment({ ambient: 0 })
     closeLab()
     reveal.cancel()
     film = true
@@ -353,7 +357,7 @@ function interactive() {
     if (id === 'recall') s.cam = [0.23, 0, 67, 0, 0, 0.196]
     if (capture && mirror) s.notice = 'Capture disabled while mirroring'
     if (capture && !mirror) {
-      r.render(s, view, runtime)
+      r.render(s, view, runtime, null, { environment: lab.a.environment })
       let a = document.createElement('a')
       a.href = canvas.toDataURL()
       a.download = 'workspace.png'
@@ -362,7 +366,9 @@ function interactive() {
     if (s.notice) toast(s.notice)
     s.press = id
     pressAt = runtime + 0.137
-    if (!s.mute) fx(id.startsWith('key:') ? 'key' : 'tap', s.vol / 60)
+    if (lab.a.environment.cues && /^(key|app):/.test(id))
+      lab.cue(s.active, id.startsWith('key:') ? 'key' : 'open')
+    else if (!s.mute) fx(id.startsWith('key:') ? 'key' : 'tap', s.vol / 60)
     sync()
   }
   aside.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => doIt(b.dataset.id)))
@@ -490,6 +496,7 @@ function interactive() {
     }
     if (id === 'screen') {
       s.active = +k[1]
+      if (lab.a.environment.cues) lab.cue(s.active)
       s.sel = true
       s.dock = s.entry = false
       s.tool = ''
@@ -642,6 +649,7 @@ function interactive() {
         if (tick === duration) playing = false
         sync()
       }
+      picker.close()
       deck.hide()
       frame(tick)
     } else {
@@ -666,7 +674,7 @@ function interactive() {
       reveal.update(dt)
       s.motion = lab.a.mass
       const fold = r.room.foldValue(s.reveal)
-      animate(view, fold === s.reveal ? s : { ...s, reveal: fold }, dt)
+      animate(view, { ...s, reveal: fold, zen: lab.a.environment.zen }, dt)
       r.render(
         s,
         view,
@@ -735,6 +743,8 @@ function interactive() {
         r.R.setAnimationLoop(loop)
       },
       stop() {
+        picker.close()
+        lab.environment({ ambient: 0 })
         deck.hide()
         canvas.onpointercancel()
         r.R.setAnimationLoop(null)

@@ -8,6 +8,7 @@ export function roomTools({ r, main, aside, voice, explore, embedded, previewRoo
   hud.innerHTML = `
     <div class="roomMenu">
       <button data-command="fold">Collapse</button>
+      <button data-command="worlds">Worlds</button>
       <button data-command="settings">Lighting</button>
       <button data-command="tools">Tools</button>
     </div>
@@ -77,6 +78,7 @@ export function roomTools({ r, main, aside, voice, explore, embedded, previewRoo
   }
   function toggle() {
     explore()
+    room.closeWorlds()
     active = !active
     entry.classList.toggle('on', active)
     select(-1)
@@ -113,6 +115,10 @@ export function roomTools({ r, main, aside, voice, explore, embedded, previewRoo
   const commands = {
     fold: () => fold.click(),
     tools: () => document.getElementById('clean').click(),
+    worlds: () => {
+      select(-1)
+      room.openWorlds()
+    },
     settings: () => select(tab === 5 ? -1 : 5),
     sample: () => show(),
     open: () => file.click(),

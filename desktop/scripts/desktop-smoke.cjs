@@ -268,6 +268,17 @@ app.on('browser-window-created', (_, w) => {
         )
         const roomClick = (text) =>
           js(`[...document.querySelectorAll('.roomBar button')].find(b => b.textContent==='${text}').click()`)
+        assert.equal(await js('testRoom.sets.filter(Boolean).length'), 5)
+        wc.send('jarvis:event', 'environment', { scene: 'Orbit', hour: 18, weather: 'Snow', zen: true })
+        await delay(1100)
+        await roomClick('Worlds')
+        const world = "document.querySelector('.roomFrame').contentDocument.querySelector('#worldPicker')"
+        assert.equal(await js(world + ".querySelector('[data-scene=Orbit]').ariaPressed"), 'true')
+        assert.equal(await js(world + ".querySelector('select').value"), 'Snow')
+        assert.equal(await js(world + ".querySelector('[data-zen]').ariaPressed"), 'true')
+        await shot('worlds')
+        await js(world + ".querySelector('[data-scene=Passthrough]').click()")
+        await roomClick('Worlds')
         await roomClick('Room controls')
         await roomClick('Try sample image')
         await shot('roomSample')
