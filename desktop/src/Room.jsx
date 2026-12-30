@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Blood from './Blood'
-import { MonitorUp, Square, X } from 'lucide-react'
+import { MousePointer2, MonitorUp, Square, X } from 'lucide-react'
 import { useMirror } from './useMirror'
 
 // The room gets pictures chosen in this app. Model selection, agent activity,
@@ -15,8 +15,67 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
   const share = useMirror(room, () => fold(false))
   const live = share.status === 'Live'
   const controls = !focus && !c.panel
+  const [arrange, setArrange] = useState(false)
+  const [hint, setHint] = useState(false)
+  const interactive = live && share.extended
+  function start(extended) {
+    help(false)
+    room.closeWorlds()
+    setArrange(false)
+    setHint(extended)
+    share.start(extended)
+  }
   const current = useRef()
-  current.current = { c, leaveRoom }
+  current.current = { c, leaveRoom, share }
+  useEffect(() => {
+    if (!interactive || !controls || guide || share.edgeOnly || (!share.flat && (arrange || folded))) return
+    const target = share.flat ? share.video.current : frame.current.contentDocument.querySelector('#view')
+    function point(e) {
+      if (!share.flat) return room.desktopPoint(e.clientX, e.clientY)
+      const { left, top, width, height } = target.getBoundingClientRect()
+      const scale = Math.min(width / target.videoWidth, height / target.videoHeight)
+      const uv = [
+        0.5 + (e.clientX - left - width / 2) / (target.videoWidth * scale),
+        0.5 + (e.clientY - top - height / 2) / (target.videoHeight * scale),
+      ]
+      if (uv.every((v) => v >= 0 && v <= 1)) return uv
+    }
+    // Consume just the entry click. Never warp during a drag or while a
+    // physical button is down. Right drag and modifiers still arrange the room.
+    let down
+    function press(e) {
+      if (e.buttons !== 1 || e.button || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || !point(e)) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      target.setPointerCapture(e.pointerId)
+      down = e
+    }
+    function release(e) {
+      if (down?.pointerId !== e.pointerId) return
+      const start = down
+      down = null
+      e.stopImmediatePropagation()
+      if (e.buttons || Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6) return
+      const uv = point(e)
+      if (!uv) return
+      current.current.share.enter(...uv)
+      setHint(false)
+    }
+    const cancel = () => {
+      down = null
+    }
+    target.addEventListener('pointerdown', press, true)
+    target.addEventListener('pointerup', release, true)
+    target.addEventListener('lostpointercapture', cancel)
+    return () => {
+      target.removeEventListener('pointerdown', press, true)
+      target.removeEventListener('pointerup', release, true)
+      target.removeEventListener('lostpointercapture', cancel)
+    }
+  }, [interactive, controls, guide, share.flat, share.edgeOnly, arrange, folded, room])
+  useEffect(() => {
+    if (share.edgeOnly) setHint(true)
+  }, [share.edgeOnly])
   useEffect(() => {
     if (!room) return
     const win = frame.current.contentWindow
@@ -85,7 +144,14 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
   }, [])
   return (
     <>
-      <video ref={share.video} hidden={!share.flat} muted playsInline className="desktopVideo" />
+      <video
+        ref={share.video}
+        hidden={!share.flat}
+        muted
+        playsInline
+        className="desktopVideo"
+        data-control={interactive && controls}
+      />
       <iframe
         className="roomFrame"
         title="3D workspace"
@@ -102,23 +168,34 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
               onClick={share.stop}
             >
               <Square size={12} fill="currentColor" />
-              {share.status} · {live ? 'Stop' : 'Cancel'}
+              {interactive ? 'Live desktop' : share.status} · {live ? 'Stop' : 'Cancel'}
             </button>
           ) : (
             room && (
-              <button
-                className="shareStart"
-                title="Share desktop"
-                onClick={() => {
-                  help(false)
-                  room.closeWorlds()
-                  share.start()
-                }}
-              >
-                <MonitorUp size={16} />
-                <span>Share desktop</span>
-              </button>
+              <>
+                <button className="shareStart" title="Control desktop" onClick={() => start(true)}>
+                  <MousePointer2 size={16} />
+                  <span>Control desktop</span>
+                </button>
+                <button className="shareStart" title="Share desktop" onClick={() => start(false)}>
+                  <MonitorUp size={16} />
+                  <span>View only</span>
+                </button>
+              </>
             )
+          )}
+          {interactive && controls && !share.flat && !share.edgeOnly && (
+            <button
+              className="entryMode"
+              aria-pressed={arrange}
+              onClick={() => {
+                setArrange(!arrange)
+                setHint(false)
+              }}
+              title={arrange ? 'Click the screen to enter the desktop' : 'Drag to reposition the monitor'}
+            >
+              {arrange ? 'Resume control' : 'Arrange'}
+            </button>
           )}
           {live && controls && (
             <button
@@ -172,10 +249,23 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
                 </button>
                 {guide && (
                   <div className="roomHelp">
-                    <strong>{live ? 'Live desktop · View only' : 'Simulated monitors'}</strong>
+                    <strong>
+                      {interactive
+                        ? 'Control desktop'
+                        : live
+                          ? 'Live desktop · View only'
+                          : 'Simulated monitors'}
+                    </strong>
                     <p>
-                      Share a single window or a different monitor to avoid a repeating mirror. Sharing stays
-                      local to this PC.
+                      {interactive && share.edgeOnly
+                        ? 'Move your mouse across the shared edge to enter the desktop or return. Click an app to type.'
+                        : interactive
+                          ? 'Click the display to move your cursor there, then click an app to type. Move back across the shared edge to return. Choose Arrange to drag the monitor.'
+                          : 'Control desktop adds a temporary GNOME display. View only mirrors one existing window or monitor. Stop sharing to switch modes.'}
+                    </p>
+                    <p>
+                      To move an app onto a display on the right, focus its window and press Super + Shift +
+                      →. Use ← for the left.
                     </p>
                     <p>
                       Drag to move. Shift-drag to resize, Alt-drag to turn and scroll for depth. Right-drag to
@@ -225,7 +315,23 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
           )}
           {controls && share.status && !live && (
             <div className="shareNotice" role="status">
-              Choose a window or another monitor in GNOME to avoid mirroring JARVIS itself.
+              {share.extended
+                ? 'Choose Virtual Monitor in GNOME. Allow pointer access to enter with a click. This adds a temporary display to your desktop.'
+                : 'Choose a window or another monitor in GNOME to avoid mirroring JARVIS itself.'}
+            </div>
+          )}
+          {interactive && controls && !guide && hint && (
+            <div className="shareNotice" role="status">
+              <span>
+                {share.edgeOnly
+                  ? 'Move your mouse across the shared display edge to enter.'
+                  : 'Click the screen to enter, then click an app to type.'}{' '}
+                Move back across the shared edge to return. Use Alt + Tab to focus another app, then Super +
+                Shift + → or ← to move it here.
+              </span>
+              <button aria-label="Dismiss desktop tip" onClick={() => setHint(false)}>
+                <X size={14} />
+              </button>
             </div>
           )}
         </div>

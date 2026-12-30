@@ -108,7 +108,7 @@ pub async fn run(options: Options, encoder: Encoder) -> Result<()> {
     let request = Arc::new(AtomicBool::new(false));
     let feed = Feed {
         frames: tx,
-        controlled: options.control,
+        controlled: options.control || options.command == crate::Command::Extend,
         keyframe: request.clone(),
     };
     let seconds = options.seconds;
@@ -139,6 +139,8 @@ pub async fn run(options: Options, encoder: Encoder) -> Result<()> {
     // and a local revocation go through the same portal cleanup.
     if let Some(ws) = controller {
         crate::control::share(ws, encoder, seconds, feed, network).await
+    } else if options.command == crate::Command::Extend {
+        crate::extend::share(encoder, feed, network).await
     } else if options.pattern {
         let source = Source::Pattern {
             frames: seconds * 60,

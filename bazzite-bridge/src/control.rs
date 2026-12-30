@@ -89,6 +89,7 @@ pub async fn share(
             fd: pipe.as_fd(),
             node,
             serial: stream.pipewire_serial(),
+            extended: false,
         };
         let mut input = Input {
             desktop: &desktop,

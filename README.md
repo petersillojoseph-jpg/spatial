@@ -4,7 +4,7 @@ A mixed-reality workspace for Meta Quest 3 and a wireless Bazzite GNOME desktop.
 
 **Jarvis showcase** · [Watch the highlights (47 seconds)](renders/Jarvis-Highlights.mp4) · [Full walkthrough (2 minutes 2 seconds)](renders/Jarvis-Showcase.mp4)
 
-The videos use a simulated desktop and caller with recorded Codex voice replies. Both include English captions. The [standalone Jarvis app](desktop/README.md) runs in its own Electron window. On Linux, open **JARVIS → 3D room → Share desktop** and choose one window or monitor in GNOME. Select **Worlds** to move the live view into a scene. The [standalone viewer and Mac connection](bazzite-bridge/README.md) are also available.
+The videos use a simulated desktop and caller with recorded Codex voice replies. Both include English captions. The [standalone Jarvis app](desktop/README.md) runs in its own Electron window. On Linux, open **JARVIS → 3D room → Control desktop** for a temporary second GNOME display with mouse and keyboard access. Choose **View only** to mirror an existing window or monitor. Select **Worlds** to move the live view into a scene. The [standalone viewer and Mac connection](bazzite-bridge/README.md) are also available.
 
 **[Phase 9 · Worlds](shared/worlds/README.md)** · Choose **3D room → Worlds** for five Bloodshot and Retina scenes, weather, time of day, Zen and spatial sound. Try “Take me to space” in desktop JARVIS.
 

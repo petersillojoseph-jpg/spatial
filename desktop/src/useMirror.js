@@ -8,6 +8,8 @@ export function useMirror(room, onLive) {
   const video = useRef(null)
   const [status, setStatus] = useState('')
   const [problem, setProblem] = useState('')
+  const [extended, extend] = useState(false)
+  const [edgeOnly, setEdgeOnly] = useState(false)
   const [flat, setFlat] = useState(false)
 
   function end(session, reason = '') {
@@ -23,12 +25,15 @@ export function useMirror(room, onLive) {
     setStatus('')
     setProblem(reason)
     setFlat(false)
+    extend(false)
+    setEdgeOnly(false)
   }
   // Detach the texture while the iframe is still mounted on Exit 3D.
   useLayoutEffect(() => {
     const off = api.events((type, data) => {
       const session = active.current
       if (!session) return
+      if (type === 'mirror-edge' && session.id === data.id) setEdgeOnly(true)
       if (type === 'suspend') end(session)
       if (type === 'mirror-ended' && data.id === session.id) end(session, data.reason)
     })
@@ -38,10 +43,11 @@ export function useMirror(room, onLive) {
     }
   }, [room])
 
-  async function start() {
+  async function start(interactive = false) {
     if (!room || !video.current || active.current) return
     const session = { id: crypto.randomUUID(), room, video: video.current }
     active.current = session
+    extend(interactive)
     setProblem('')
     setStatus('Connecting')
     const current = () => active.current === session
@@ -78,9 +84,9 @@ export function useMirror(room, onLive) {
       }
       await pc.setLocalDescription(await pc.createOffer())
       if (!current()) return
-      const sdp = await api.mirrorStart(session.id, pc.localDescription.sdp)
+      const sdp = await api.mirrorStart(session.id, pc.localDescription.sdp, interactive)
       if (!current()) return
-      setStatus('Choose a source')
+      setStatus(interactive ? 'Virtual monitor' : 'Choose a source')
       session.timeout = setTimeout(fail, 120000)
       await pc.setRemoteDescription({ type: 'answer', sdp })
     } catch (error) {
@@ -95,6 +101,16 @@ export function useMirror(room, onLive) {
   }
   return {
     video,
+    extended,
+    edgeOnly,
+    enter(x, y) {
+      if (extended && status === 'Live' && active.current && !edgeOnly) {
+        const session = active.current
+        api.mirrorPoint(session.id, x, y).catch(() => {
+          if (session === active.current) setEdgeOnly(true)
+        })
+      }
+    },
     status,
     problem,
     flat,

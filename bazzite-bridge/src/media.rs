@@ -42,6 +42,7 @@ pub enum Source<'a> {
         fd: BorrowedFd<'a>,
         node: u32,
         serial: Option<u64>,
+        extended: bool,
     },
 }
 
@@ -54,7 +55,18 @@ fn description(source: Source<'_>, encoder: Encoder, streaming: bool) -> String 
             ),
             "avdec_h264 max-threads=2 ! identity name=decoded silent=true !",
         ),
-        Source::Portal { fd, node, serial } => {
+        Source::Portal {
+            fd,
+            node,
+            serial,
+            extended,
+        } => {
+            // A GNOME virtual output gets its dimensions from the consumer.
+            let caps = if extended {
+                ",width=1920,height=1080"
+            } else {
+                ""
+            };
             // A portal node ID is not a PipeWire object serial. Older portals
             // only supply the numeric node ID accepted by the path property.
             let target = match serial {
@@ -63,7 +75,7 @@ fn description(source: Source<'_>, encoder: Encoder, streaming: bool) -> String 
             };
             (
                 format!(
-                    "pipewiresrc fd={} {target} do-timestamp=true ! video/x-raw",
+                    "pipewiresrc fd={} {target} do-timestamp=true ! video/x-raw{caps}",
                     fd.as_raw_fd()
                 ),
                 "",

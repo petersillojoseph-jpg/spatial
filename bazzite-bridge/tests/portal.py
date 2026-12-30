@@ -84,7 +84,7 @@ class Portal(dbus.service.Object):
     @dbus.service.method(CAST, in_signature="oa{sv}", out_signature="o")
     def SelectSources(self, session, options):
         assert not options["multiple"] and not options["persist_mode"]
-        assert options["types"] == (1 if self.mode.startswith("control") else 3) and options["cursor_mode"] == 2
+        assert options["types"] == (4 if self.mode == "--jarvis-extend" else 1 if self.mode.startswith("control") else 3) and options["cursor_mode"] == 2
         return self.respond(options, {})
 
     @dbus.service.method(CAST, in_signature="osa{sv}", out_signature="o")
@@ -130,10 +130,10 @@ class Portal(dbus.service.Object):
         stub = directory / "flatpak"
         stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$XDG_RUNTIME_DIR/viewer-args"\n')
         stub.chmod(0o700)
-        if mode == "--jarvis":
+        if mode in ("--jarvis", "--jarvis-extend"):
             desktop = BINARY.parents[3] / "desktop"
             cmd = ["node_modules/.bin/electron", "--ozone-platform=x11", "scripts/desktop-smoke.cjs"]
-            env = {**os.environ, "GIO_USE_VFS": "local", "TEST_ROOM": "1", "TEST_MIRROR": "1", "TEST_LOOPBACK": "1",
+            env = {**os.environ, "GIO_USE_VFS": "local", "TEST_ROOM": "1", "TEST_MIRROR": mode, "TEST_LOOPBACK": "1",
                    "FIXTURE_BUS": os.environ["DBUS_SESSION_BUS_ADDRESS"]}
             with process(cmd, cwd=desktop, env=env) as child:
                 deadline = time.monotonic() + 100
@@ -186,7 +186,7 @@ class ControlledPortal(Portal):
 
     @dbus.service.method(REMOTE, in_signature="oa{sv}", out_signature="o")
     def SelectDevices(self, session, options):
-        assert options["types"] == 3 and not options["persist_mode"]
+        assert options["types"] == (2 if self.mode == "--jarvis-extend" else 3) and not options["persist_mode"]
         return self.respond(options, {})
 
     @dbus.service.method(REMOTE, in_signature="osa{sv}", out_signature="o")
@@ -195,12 +195,17 @@ class ControlledPortal(Portal):
             return self.respond(options, {}, 1)
         props = {"pipewire-serial": dbus.UInt64(self.serial), "source_type": dbus.UInt32(1),
                  "size": dbus.Struct((960, 540), signature="ii")}
+        extend = self.mode == "--jarvis-extend"
+        if extend:
+            props["source_type"] = dbus.UInt32(4)
+            del props["size"]  # virtual output negotiated by PipeWire
         streams = dbus.Array([(self.node, props)], signature="(ua{sv})")
-        return self.respond(options, {"streams": streams, "devices": dbus.UInt32(3)})
+        return self.respond(options, {"streams": streams, "devices": dbus.UInt32(2 if extend else 3)})
 
     @dbus.service.method(REMOTE, in_signature="oa{sv}udd", out_signature="")
     def NotifyPointerMotionAbsolute(self, session, options, node, x, y):
-        assert node == self.node and 0 <= x < 960 and 0 <= y < 540
+        w, h = (1920, 1080) if self.mode == "--jarvis-extend" else (960, 540)
+        assert node == self.node and 0 <= x < w and 0 <= y < h
         self.events.append(("move", round(x), round(y)))
 
     @dbus.service.method(REMOTE, in_signature="oa{sv}iu", out_signature="")
@@ -221,6 +226,12 @@ class ControlledPortal(Portal):
         if self.mode == "control-denied":
             assert not self.events and not self.opened
             print("PASS denied control grant")
+            return
+        if self.mode == "--jarvis-extend":
+            assert len(self.events) == 2 and all(e[0] == "move" for e in self.events), self.events
+            assert 750 < self.events[0][1] < 1170 and 350 < self.events[0][2] < 730, self.events
+            assert self.events[1] == ("move", 960, 540), self.events
+            print("PASS private virtual desktop, curved and flat handoff, no injected buttons or keys")
             return
         assert ("move", 480, 270) in self.events, self.events
         actions = [e for e in self.events if e[0] != "move"]
@@ -274,7 +285,8 @@ def main():
         bus = dbus.bus.BusConnection(address)
         for name in (PORTAL + "Desktop", SAVER, "org.freedesktop.login1"):
             assert bus.request_name(name) == 1
-        portal = (ControlledPortal if len(sys.argv) == 2 and sys.argv[1].startswith("control") else Portal)(bus, DESKTOP)
+        extension = sys.argv[1:] == ["--jarvis-extend"]
+        portal = (ControlledPortal if extension or (len(sys.argv) == 2 and sys.argv[1].startswith("control")) else Portal)(bus, DESKTOP)
         portal.login = Login(bus, "/org/freedesktop/login1")
         portal.screen = Screen(bus, "/org/gnome/ScreenSaver")
         run("pipewire")
@@ -283,6 +295,7 @@ def main():
                 break
             time.sleep(0.02)
         run("gst-launch-1.0", "-q", "videotestsrc", "pattern=ball", "is-live=true", "!",
+            "video/x-raw,format=BGRx,width=1920,height=1080,framerate=30/1" if extension else
             "video/x-raw,format=BGRx,width=1280,height=720,framerate=30/1", "!", "pipewiresink",
             "mode=provide", "client-name=fixture", "stream-properties=props,node.name=fixture,media.class=Video/Source")
         for _ in range(50):

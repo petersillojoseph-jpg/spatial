@@ -1489,6 +1489,9 @@ nav:has(> [data-renderer='blood']) i {
   background:#020714;
   pointer-events:none;
 }
+.desktopVideo[data-control="true"] {pointer-events:auto}
+.roomBar button.entryMode {color:#a6e1ff}
+.roomBar button.entryMode[aria-pressed="true"] {background:#24628b80;border-radius:16px}
 .desktopVideo:not([hidden]) ~ .roomFrame {
   visibility:hidden;
 }
@@ -1509,8 +1512,12 @@ nav:has(> [data-renderer='blood']) i {
   border:1px solid #89c7ff50;
   border-radius:18px;
 }
+@media(max-width:810px) {
+  .roomBar {left:6px;max-width:calc(100vw - 12px);flex-wrap:wrap;border-radius:18px}
+  .roomBar button {padding:7px}
+}
 @media(max-width:560px) {
-  .shareStart span {display:none}
+  .shareStart svg {display:none}
   .roomBar {padding:2px;max-width:calc(100vw - 12px);flex-wrap:wrap}
   .roomBar button {padding:6px 5px}
 }

@@ -7,7 +7,7 @@ const mirror = require('../electron/mirror')
 
 const offer = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=recvonly\r\n'
 const answer = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=sendonly\r\n'
-function setup() {
+function setup(extend = false) {
   const ui = {},
     children = [],
     sockets = [],
@@ -17,12 +17,15 @@ function setup() {
       ui[name] = fn
     },
     paused: () => ui.locked,
+    focused: () => ui.focused,
     emit: (...args) => events.push(args),
-    launch(file, args) {
+    launch(file, args, { stdio }) {
       assert.ok(file.endsWith('/screen-bridge'))
-      assert.deepEqual(args, ['stream', '--bind', '127.0.0.1', '--port', '0'])
+      assert.equal(stdio[0], extend ? 'pipe' : 'ignore')
+      assert.deepEqual(args, extend ? ['extend'] : ['stream', '--bind', '127.0.0.1', '--port', '0'])
       const proc = Object.assign(new EventEmitter(), {
         pid: 123,
+        stdin: extend ? new PassThrough() : null,
         stdout: new PassThrough(),
         kill(signal) {
           this.signalCode = signal
@@ -64,6 +67,8 @@ test('desktop mirror pairs only its local helper and never forwards the code to 
   assert.equal(ws.sent[1], offer)
   ws.onmessage({ data: answer })
   assert.equal(await pending, answer)
+  ui.focused = true
+  assert.equal(ui.mirrorPoint(id, 0, 0), false)
   ui.mirrorStop(randomUUID())
   assert.equal(proc.signalCode, undefined)
   shutdown()
@@ -84,6 +89,7 @@ test('reject non-video, locked and non-local requests and allow retry after canc
     offer + offer,
   ])
     assert.throws(() => ui.mirrorStart(id, invalid))
+  assert.throws(() => ui.mirrorStart(id, offer, 'extend'))
   ui.locked = true
   assert.throws(() => ui.mirrorStart(id, offer))
   assert.equal(children.length, 0)
@@ -100,4 +106,42 @@ test('reject non-video, locked and non-local requests and allow retry after canc
   assert.equal(children[2].signalCode, undefined)
   children[2].emit('error', Error('Missing'))
   await assert.rejects(retry, /installation/)
+})
+
+test('entry only targets a paired virtual desktop with foreground focus and valid coordinates', async () => {
+  const { ui, children, sockets, events } = setup(true)
+  const id = randomUUID()
+  const pending = ui.mirrorStart(id, offer, true)
+  const proc = children[0]
+  const enter = () => ui.mirrorPoint(id, 0.5, 1)
+  ui.focused = true
+  assert.equal(enter(), false)
+  proc.stdout.write('Viewer http://127.0.0.1:8765/\nPairing code 01234567 · expires in 120s\n')
+  const ws = sockets[0]
+  ws.onopen()
+  ws.onmessage({ data: 'paired' })
+  ws.onmessage({ data: answer })
+  await pending
+  assert.equal(enter(), false)
+  proc.stdout.write('Virtual pointer ready\n')
+  ui.focused = false
+  assert.equal(enter(), false)
+  ui.focused = true
+  ui.locked = true
+  assert.equal(enter(), false)
+  ui.locked = false
+  assert.equal(ui.mirrorPoint(randomUUID(), 0, 0), false)
+  for (const v of [-0.1, 1.1, NaN, Infinity, null, '0']) assert.equal(ui.mirrorPoint(id, v, 1), false)
+  assert.equal(enter(), true)
+  assert.equal(enter(), false)
+  const point = proc.stdin.read()
+  assert.equal(point.length, 8)
+  assert.equal(point.readUInt32BE(), 500000)
+  assert.equal(point.readUInt32BE(4), 1000000)
+  assert.deepEqual(ws.sent, ['01234567', offer])
+  proc.stdout.write('Use desktop edge\n')
+  assert.deepEqual(events[0], ['mirror-edge', { id }])
+  ui.mirrorStop(id)
+  assert.equal(enter(), false)
+  proc.emit('exit')
 })

@@ -1,4 +1,5 @@
 mod control;
+mod extend;
 mod media;
 mod pairing;
 mod stream;
@@ -17,12 +18,14 @@ use tokio::signal::unix::{SignalKind, signal};
 const HELP: &str = "screen-bridge probe
 screen-bridge test [--encoder auto|nvenc|vaapi] [--seconds 1..300]
 screen-bridge capture [--encoder auto|nvenc|vaapi] [--seconds 1..300]
+screen-bridge extend
 screen-bridge mirror [--seconds N] [--encoder auto|nvenc|vaapi]
 screen-bridge preview [--seconds 1..300] [--encoder auto|nvenc|vaapi]
 screen-bridge stream [--pattern | --control] [--bind PRIVATE_IPV4] [--port 8477] [--seconds N] [--encoder auto|nvenc|vaapi]
 
 probe reads portal capabilities. test encodes and decodes a synthetic pattern (default 5s).
 capture opens GNOME's single-source picker, encodes locally for 30s by default, then stops.
+extend creates a temporary virtual monitor for local JARVIS (private pointer pipe on stdin).
 mirror opens the local 3D workspace, then asks you to choose a monitor or window after pairing.
 preview opens the browser receiver with a synthetic loopback stream.
 stream pairs one browser. Live shares run until stopped unless --seconds is set. Default 127.0.0.1, LAN requires an explicit private address.
@@ -38,6 +41,7 @@ enum Command {
     Capture,
     Stream,
     Mirror,
+    Extend,
     Preview,
 }
 
@@ -54,6 +58,7 @@ struct Options {
 fn parse(mut args: impl Iterator<Item = String>) -> Result<Options> {
     let command = match args.next().as_deref() {
         Some("probe") => Command::Probe,
+        Some("extend") => Command::Extend,
         Some("mirror") => Command::Mirror,
         Some("preview") => Command::Preview,
         Some("stream") => Command::Stream,
@@ -65,13 +70,16 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Options> {
     let mut seconds = match command {
         Command::Capture => 30,
         Command::Preview => 300,
-        Command::Stream | Command::Mirror => 0, // No automatic stop for live video.
+        Command::Stream | Command::Mirror | Command::Extend => 0, // No automatic stop for live video.
         _ => 5,
     };
     let mut bind = SocketAddrV4::new(std::net::Ipv4Addr::LOCALHOST, 8477);
     let mut control = false;
     let mut pattern = command == Command::Preview;
-    if matches!(command, Command::Mirror | Command::Preview) {
+    if matches!(
+        command,
+        Command::Mirror | Command::Preview | Command::Extend
+    ) {
         bind.set_port(0);
     }
     let mut encoder = None;
@@ -224,6 +232,7 @@ async fn capture(
                 fd: remote.as_fd(),
                 node: stream.pipe_wire_node_id(),
                 serial: stream.pipewire_serial(),
+                extended: false,
             },
             encoder,
             seconds,
@@ -343,7 +352,7 @@ async fn main() -> Result<()> {
         capture(encoder, args.seconds, None, std::future::pending()).await?
     } else if matches!(
         args.command,
-        Command::Stream | Command::Mirror | Command::Preview
+        Command::Stream | Command::Mirror | Command::Preview | Command::Extend
     ) {
         stream::run(args, encoder).await?;
     }
@@ -355,6 +364,22 @@ mod tests {
     use super::*;
     fn options(input: &str) -> Result<Options> {
         parse(input.split_whitespace().map(str::to_owned))
+    }
+    #[test]
+    fn extension_is_local_and_exclusive() {
+        let arg = options("extend").unwrap();
+        assert!(
+            arg.bind.ip().is_loopback() && arg.bind.port() == 0 && !arg.control && !arg.pattern
+        );
+        assert_eq!(arg.seconds, 0);
+        for bad in [
+            "extend --bind 192.168.1.1",
+            "extend --control",
+            "extend --pattern",
+            "extend --port 9000",
+        ] {
+            assert!(options(bad).is_err());
+        }
     }
     #[test]
     fn capture_is_explicit_and_bounded() {

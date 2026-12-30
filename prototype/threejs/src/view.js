@@ -274,12 +274,49 @@ export async function createView(canvas) {
     return point(k, (h.x + h.w * f) / sizes[k][0], (h.y + h.h * 0.5) / sizes[k][1])
   }
   const ray = new T.Raycaster()
-  function pick(x, y) {
+  // Mirror the vertex displacement in glass.js for pointer entry only.
+  // The render mesh itself stays flat so the shader applies the bend once.
+  let curved, bend
+  function hitMesh(o) {
+    if (!curved) {
+      curved = new T.Mesh(new T.PlaneGeometry(1, 1, 64, 1), o.mesh.material)
+      curved.name = 'm0'
+    }
+    if (bend !== o.u.curve.value) {
+      bend = o.u.curve.value
+      const p = curved.geometry.attributes.position
+      for (let i = 0; i < p.count; i++) p.setZ(i, 4 * bend * p.getX(i) ** 2)
+      curved.geometry.computeBoundingSphere()
+    }
+    curved.matrixWorld.copy(o.mesh.matrixWorld)
+    return curved
+  }
+  room.desktopPoint = (x, y) => {
+    const primary = pool.m0
+    if (!feed || !primary?.mesh.visible || primary.u.alpha.value < 0.95 || room.over(x, y)) return
+    const box = canvas.getBoundingClientRect()
+    const hit = pick((2 * (x - box.left)) / box.width - 1, 1 - (2 * (y - box.top)) / box.height, true)
+    if (hit?.k !== 'm0') return
+    const { dim, radius, videoAspect } = primary.u
+    const { x: w, y: h } = dim.value
+    const r = radius.value
+    const dx = hit.u - 0.5,
+      dy = hit.v - 0.5
+    if (
+      Math.hypot(Math.max(0, (Math.abs(dx) - 0.5) * w + r), Math.max(0, (Math.abs(dy) - 0.5) * h + r)) > r ||
+      !videoAspect.value
+    )
+      return
+    const ratio = w / (h * videoAspect.value)
+    const uv = [0.5 + dx * Math.max(1, ratio), 0.5 + dy * Math.max(1, 1 / ratio)]
+    if (uv.every((v) => v >= 0 && v <= 1)) return uv
+  }
+  function pick(x, y, desktop = false) {
     ray.setFromCamera({ x, y }, camera)
     let hits = ray.intersectObjects(
       Object.values(pool)
         .filter((o) => o.mesh.visible && o.u.alpha.value > 0.2)
-        .map((o) => o.mesh),
+        .map((o) => (desktop && o === pool.m0 ? hitMesh(o) : o.mesh)),
     )
     for (let r of hits) {
       let k = r.object.name,

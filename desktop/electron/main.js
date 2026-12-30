@@ -84,7 +84,12 @@ function boot() {
       backgroundThrottling: false,
     },
   })
-  const stopMirror = require('./mirror')({ action, emit, paused: () => host.paused })
+  const stopMirror = require('./mirror')({
+    action,
+    emit,
+    paused: () => host.paused,
+    focused: () => win.webContents.isFocused() && !win.isMinimized(),
+  })
   win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) stopMirror()
   })

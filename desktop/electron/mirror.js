@@ -6,7 +6,7 @@ const fs = require('node:fs')
 
 // The renderer gets a single video answer. The loopback endpoint and one-use
 // pairing code stay between this process and its own Screen Viewer child.
-function mirror({ action, emit, paused, launch = spawn, Socket = WebSocket }) {
+function mirror({ action, emit, paused, focused, launch = spawn, Socket = WebSocket }) {
   let current
   function end(session, reason) {
     if (!session || session !== current) return
@@ -25,7 +25,8 @@ function mirror({ action, emit, paused, launch = spawn, Socket = WebSocket }) {
     emit('mirror-ended', { id: session.id, reason })
   }
 
-  action('mirrorStart', (id, offer) => {
+  action('mirrorStart', (id, offer, extend = false) => {
+    if (typeof extend !== 'boolean') throw Error('Invalid sharing mode.')
     if (paused() || current) throw Error('Desktop sharing is unavailable right now.')
     if (
       typeof id !== 'string' ||
@@ -41,13 +42,20 @@ function mirror({ action, emit, paused, launch = spawn, Socket = WebSocket }) {
     const bundled = path.join(__dirname, '..', 'screen-bridge')
     const bridge = fs.existsSync(bundled) ? bundled : path.join(homedir(), '.local/bin/screen-bridge')
     return new Promise((resolve, reject) => {
-      const child = launch(bridge, ['stream', '--bind', '127.0.0.1', '--port', '0'], {
-        stdio: ['ignore', 'pipe', 'ignore'],
+      const child = launch(bridge, extend ? ['extend'] : ['stream', '--bind', '127.0.0.1', '--port', '0'], {
+        stdio: [extend ? 'pipe' : 'ignore', 'pipe', 'ignore'],
       })
       const lines = createInterface({ input: child.stdout })
-      const session = { id, child, lines, reject }
+      const session = { id, child, lines, reject, extend, ready: false, next: 0 }
       current = session
-      const fail = () => end(session, 'Screen sharing stopped. Choose a source again to reconnect.')
+      const fail = () =>
+        end(
+          session,
+          extend
+            ? 'Control ended. Choose Virtual Monitor in GNOME to reconnect.'
+            : 'Screen sharing stopped. Choose a source again to reconnect.',
+        )
+      if (extend) child.stdin.on('error', fail)
       session.timer = setTimeout(() => end(session, 'Screen Viewer did not connect.'), 20000)
       child.once('error', () =>
         end(session, 'Cannot start Screen Viewer. Check the screen-bridge installation.'),
@@ -55,7 +63,13 @@ function mirror({ action, emit, paused, launch = spawn, Socket = WebSocket }) {
       child.once('exit', fail)
       let port
       lines.on('line', (line) => {
-        if (session !== current || session.socket) return
+        if (session !== current) return
+        if (extend && line === 'Virtual pointer ready') session.ready = true
+        if (extend && line === 'Use desktop edge') {
+          session.ready = false
+          emit('mirror-edge', { id })
+        }
+        if (session.socket) return
         const address = /^Viewer http:\/\/127\.0\.0\.1:(\d{1,5})\/$/.exec(line)
         if (address) port = Number(address[1])
         const match = /^Pairing code (\d{8}) · /.exec(line)
@@ -84,6 +98,22 @@ function mirror({ action, emit, paused, launch = spawn, Socket = WebSocket }) {
         }
       })
     })
+  })
+  // One normalized destination per click, only to the owned extension's pipe.
+  // There is no keyboard, mouse button or general input API.
+  action('mirrorPoint', (id, x, y) => {
+    const session = current
+    if (!session?.extend || session.id !== id || !session.ready || paused() || !focused()) return false
+    if (![x, y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) return false
+    const pipe = session.child.stdin
+    const now = performance.now()
+    if (now < session.next || !pipe.writable || pipe.writableLength) return false
+    session.next = now + 250
+    const point = Buffer.alloc(8)
+    point.writeUInt32BE(Math.round(x * 1e6))
+    point.writeUInt32BE(Math.round(y * 1e6), 4)
+    pipe.write(point)
+    return true
   })
   action('mirrorStop', (id) => {
     if (current?.id === id) end(current, 'Stopped sharing.')

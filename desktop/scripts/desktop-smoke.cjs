@@ -312,7 +312,15 @@ app.on('browser-window-created', (_, w) => {
           'testRoom.setDesktop(null); idlePlayer.srcObject.getTracks()[0].stop(); idlePlayer.srcObject = null',
         )
         if (process.env.TEST_MIRROR) {
-          await click('Share desktop')
+          const extend = process.env.TEST_MIRROR === '--jarvis-extend'
+          // Offscreen windows never acquire OS focus. Mock it only inside the private fixture.
+          if (extend) wc.isFocused = () => true
+          const enter = async (x = width >> 1, y = height >> 1) => {
+            for (const type of ['mouseDown', 'mouseUp'])
+              wc.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 })
+            await delay(400)
+          }
+          await click(extend ? 'Control desktop' : 'Share desktop')
           const playing =
             "document.querySelector('.desktopVideo')?.videoWidth > 0 && document.querySelector('.shareStop')?.textContent.includes('Live')"
           for (let i = 0; i < 150 && !(await js(playing)); i++) await delay(100)
@@ -327,8 +335,25 @@ app.on('browser-window-created', (_, w) => {
           await delay(1500)
           assert.equal(await js('testRoom.mirroring'), true)
           await shot('desktopLive')
+          if (extend) {
+            const uv = await js('testRoom.desktopPoint(innerWidth/2,innerHeight/2)')
+            assert.ok(
+              uv?.every((v) => v > 0.3 && v < 0.7),
+              JSON.stringify(uv),
+            )
+            assert.equal(await js('testRoom.desktopPoint(1,1)'), undefined)
+            await enter()
+            await roomClick('Arrange')
+            await delay(200)
+            await enter()
+            await roomClick('Resume control')
+          }
           await roomClick('Flat')
           await shot('desktopFlat')
+          if (extend) {
+            await enter(width >> 1, 55) // letterbox
+            await enter()
+          }
           await roomClick('3D')
         }
         await roomClick('Room controls')

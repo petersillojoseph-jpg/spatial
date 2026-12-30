@@ -40,11 +40,18 @@ On the first request, allow JARVIS to take screenshots if GNOME asks. The portal
 
 ## 3D room
 
-**Live desktop on Linux.** Open **JARVIS → 3D room → Share desktop**. In GNOME select one window or monitor. Use a single app window or another monitor to avoid a repeating mirror. JARVIS launches Screen Viewer internally, pairs over loopback and displays the source on a curved monitor. No second launcher, manual code or extra voice call is needed.
+**Control desktop on Linux**
 
-Select **Worlds** to change the surroundings. **Flat** and **3D** keep the same stream. **Live · Stop** restores the sample layout and leaves any JARVIS voice call running. Exiting the room, locking, suspending, closing the app or revoking the portal grant ends capture. The live session has no fixed time limit.
+1. Open **JARVIS → 3D room → Control desktop**. Select **Virtual Monitor** in GNOME and allow pointer access. This adds a temporary 1920 × 1080 display to your current session. It can start empty. Keep JARVIS on your physical monitor.
+2. Use Alt + Tab to focus the app you want to use. Press Super + Shift + → to send it to a display on your right, or ← for the left. You can also drag its window across the display edge.
+3. Click the curved screen once to move the pointer there. Click an app to focus it and type, drag, scroll or right-click normally. Keyboard input always goes to the focused GNOME window. If click entry is unavailable, move the mouse across the adjoining display edge.
+4. Move back across that edge to return to JARVIS. Choose **Arrange** to drag the monitor itself and **Resume control** to restore click entry. **Stop** removes the extra display.
 
-The local monitor is view-only. Dragging moves the virtual screen. Use the original app for typing and clicking. The video stays on the PC and excludes system audio. JARVIS does not send a continuous video feed to Codex. Explicit screenshot requests are separate and can include everything visible on the desktop.
+**View only** mirrors one existing monitor or window. Pick an app or a different monitor to avoid a repeating mirror. Stop sharing to change modes. Both modes launch Screen Viewer internally and pair over loopback. The bridge needs the current build with the `extend` command for control.
+
+Select **Worlds** to change the surroundings. **Flat** and **3D** keep the same stream. **Stop** restores the sample layout and leaves any JARVIS voice call running. Exiting the room, locking, suspending, closing the app or revoking the portal grant ends capture. The live session has no fixed time limit.
+
+The video stays on the PC and excludes system audio. JARVIS does not send a continuous video feed to Codex. Explicit screenshot requests are separate and can include everything visible on the desktop.
 
 Open **3D room → Worlds** for Alpine lake, Penthouse, Japanese garden, Underwater or Orbit. Select the clock, weather, reactive light or Zen. **Spatial audio** controls local sound cues and ambience. **Room** returns to the simulated office. These settings last until you exit the room.
 
