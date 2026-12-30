@@ -48,6 +48,7 @@ This standalone app builds on Nazir Louis’s [ADA V2](https://github.com/nazirl
 - `npm test` runs offline session tests.
 - `/usr/bin/python3 tests/screenshot_portal.py` verifies full-screen screenshot requests on a private D-Bus with a simulated portal. Requires dbus-python, PyGObject and dbus-daemon.
 - `npm run build && npm run test:desktop` checks the actual UI, CLI sign-in and controls in an isolated profile.
+- `TEST_CANVAS=1 npm run test:desktop` blocks only the orb module in the test window and verifies visible Canvas output in full and compact modes.
 - `npm run test:voice` exercises a real online voice session and a text turn using synthetic audio from espeak-ng and ffmpeg, plus a fake camera. It uses account quota. It prints the temporary directory containing screenshots. The tests never need the user's mic or camera.
 
 Packaging uses `~/.local/share/jarvis-desktop/current` and `~/.local/share/applications/jarvis-desktop.desktop` unless XDG_DATA_HOME overrides this location. The Linux launcher uses XWayland for window pinning. It requires the host Codex CLI. Full-screen capture uses the desktop portal and system Python 3 with PyGObject. Set `TEST_SCENE=1` for the extra offscreen import, drag and pin tests.

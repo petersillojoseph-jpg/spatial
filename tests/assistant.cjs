@@ -1,5 +1,12 @@
 const { chromium } = require('playwright'),
   assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { resolve } = require('node:path')
+const asset = (dir, name) => readFileSync(resolve(__dirname, '..', dir, name))
+for (const dir of ['desktop/src', 'prototype/threejs/src']) {
+  assert.deepEqual(asset(dir, 'bloodOrb.js'), asset('shared/orb', 'bloodOrb.js'), 'Orb adapter drift in ' + dir)
+}
+assert.deepEqual(asset('desktop/src', 'orb.wasm'), asset('prototype/threejs/src', 'orb.wasm'), 'Orb modules differ')
 ;(async () => {
   const browser = await chromium.launch({
     executablePath: process.env.BROWSER || undefined,

@@ -2,6 +2,7 @@ import { studio } from './studio.js'
 import { playStudy, sequence, length as duration, cues } from '../animations/expansion.js'
 const expanded = !location.search.includes('export') || location.search.includes('expanded')
 import { assistant } from './assistant.js'
+import { preloadBloodOrb } from './bloodOrb.js'
 import { addReveal, gestureLab } from './unfold.js'
 import { createView, animate, V } from './view.js'
 import {
@@ -22,6 +23,10 @@ import { poses } from '../animations/hands.js'
 import { apps } from './desktop.js'
 import { enable, fx } from './audio.js'
 const mirror = window.parent !== window && location.search === '?mirror'
+// Screen Viewer closes its local asset listener at pairing. Start the optional
+// module request with the room assets, before the first voice HUD frame.
+// Loading never gates the workspace or video. Canvas covers slow or failed loads.
+if (mirror) preloadBloodOrb()
 const canvas = document.querySelector('#view'),
   main = document.querySelector('main')
 const r = await createView(canvas).catch((error) => {

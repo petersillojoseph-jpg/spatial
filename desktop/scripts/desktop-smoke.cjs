@@ -13,6 +13,7 @@ app.commandLine.appendSwitch('use-fake-device-for-media-stream')
 app.commandLine.appendSwitch('use-fake-ui-for-media-stream')
 app.commandLine.appendSwitch('mute-audio')
 app.commandLine.appendSwitch('disable-background-timer-throttling')
+const renderer = process.env.TEST_CANVAS === '1' ? 'canvas' : 'blood'
 const speech = path.join(root, 'hello.wav')
 if (process.env.TEST_VOICE) {
   const input = execFileSync('espeak-ng', [
@@ -46,10 +47,28 @@ app.on('browser-window-created', (_, w) => {
   w.show = () => {}
   const wc = w.webContents
   wc.setAudioMuted(true)
+  let blockedOrb = false
+  if (renderer === 'canvas') {
+    // Fail only the packaged orb request. Leave hand tracking and voice intact.
+    wc.session.webRequest.onBeforeRequest(({ url }, done) => {
+      const cancel = /^jarvis:\/\/app\/assets\/orb-[^/]+\.wasm$/.test(url)
+      if (cancel) blockedOrb = true
+      done({ cancel })
+    })
+  }
   wc.on('console-message', (e) => {
     if (e.level === 'error') console.log('Renderer:', e.message.slice(0, 250))
   })
   const js = (script) => wc.executeJavaScript(script, true)
+  const checkOrb = async () => {
+    const state = await js(`(() => {
+      const orb = document.querySelector('canvas.orb')
+      const pixels = orb.getContext('2d').getImageData(0, 0, orb.width, orb.height).data
+      return [orb.dataset.renderer, pixels.some((v, i) => i % 4 === 3 && v > 0)]
+    })()`)
+    if (renderer === 'canvas') assert.ok(blockedOrb, 'Expected a blocked orb module')
+    assert.deepEqual(state, [renderer, true], 'Expected visible ' + renderer + ' orb')
+  }
   const shot = async (name) => {
     console.log('Capture', name)
     wc.invalidate()
@@ -68,7 +87,7 @@ app.on('browser-window-created', (_, w) => {
       await shot('idle')
       await click('HUD only (Ctrl H)')
       await shot('hud')
-      assert.equal(await js(`document.querySelector('canvas.orb').dataset.renderer`), 'blood')
+      await checkOrb()
       await click('Show controls (Ctrl H)')
       assert.ok(await js("document.body.innerText.includes('Codex ready')"))
       await click('Settings')
@@ -105,6 +124,7 @@ app.on('browser-window-created', (_, w) => {
       await click('Back to HUD')
       await click('Compact view')
       await shot('compact')
+      await checkOrb()
       await click('Full window')
       await delay(350)
       if (process.env.TEST_SCENE) {

@@ -56,6 +56,11 @@ async function test() {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     page.setDefaultTimeout(5000);
     const errors = [];
+    const orbRequests = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith('/orb.wasm') || path.endsWith('/bloodOrb.js')) orbRequests.push(path);
+    });
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => assert.equal(new URL(request.url()).origin, new URL(url).origin));
     page.on('console', msg=>{ if(msg.type()==='error') console.error(msg.text()); });
@@ -89,11 +94,20 @@ async function test() {
         return dest.stream;
       };
     }, sample);
+    // Exercise the fallback inside the actual 3D iframe without disabling
+    // WebGL for the scene or changing the parent viewer.
+    if (mode === 'stream-lock') await page.addInitScript(() => {
+      if (self !== top) window.WebAssembly = undefined;
+    });
     await page.goto(url);
     if (spatial) {
       await page.waitForFunction(()=>!document.querySelector('#connect').disabled,null,{timeout:17000});
       assert(await page.locator('#stage iframe').count());
     }
+    // Assets must already be requested when Connect becomes available.
+    // Pairing closes the listener and a keep-alive connection may not survive.
+    const expectedOrb = spatial ? ['/workspace/src/bloodOrb.js', '/workspace/src/orb.wasm'] : [];
+    assert.deepEqual(orbRequests, expectedOrb);
     await page.click('#help');
     assert(await page.locator('#pairHelp').isVisible());
     await page.keyboard.press('Escape');
@@ -227,9 +241,12 @@ async function test() {
       await page.keyboard.press('a');
       await delay(100);
     }
+    if (spatial) {
+      const renderer = mode === 'stream-lock' ? 'canvas' : 'blood';
+      await page.frameLocator('#stage iframe').locator('#orb[data-renderer="' + renderer + '"]').waitFor({timeout:6000});
+    }
     if (mode==='stream-voice' || mode==='stream-disconnect') {
       const orb = page.frameLocator('#stage iframe').locator('#orb');
-      await page.frameLocator('#stage iframe').locator('#orb[data-renderer="blood"]').waitFor({timeout:6000});
       assert(await orb.isVisible());
       await orb.click();
       await page.click('#cancelVoice');
@@ -357,6 +374,7 @@ async function test() {
     assert(await page.locator('#restart').isVisible());
     assert(await page.locator('#player').isHidden());
     assert.equal(await page.locator("#stage iframe").count(),0);
+    assert.deepEqual(orbRequests, expectedOrb);
     assert.deepEqual(errors, []);
     if (!locked) assert(log.includes('Viewer disconnected'));
     if (mode) assert(log.includes('1280x720'));

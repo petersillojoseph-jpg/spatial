@@ -55,6 +55,12 @@ On the Bazzite host, Chromium connected through the private IPv4 interface with 
 
 Both Linux launcher entries were registered. The Mac application bundle still needs to be built and opened on macOS. These tests did not transmit a personal desktop, activate real input devices or verify a physical Mac-to-PC Wi-Fi path.
 
+### Shared orb integration
+
+The standalone source, desktop copy and 3D workspace use the same JavaScript adapter and WebAssembly bytes. The desktop checks verified nonempty orb pixels in the HUD and compact view with Blood and with the orb module blocked. The simulator checked the response to quiet and loud meter values at the same animation time on both paths.
+
+The isolated Screen Viewer test originally reached the pairing prompt before requesting the WebAssembly file. After moving the request into 3D startup, the test observed both orb assets before pairing, a Blood frame during the mirror test and a Canvas frame with WebAssembly disabled in the lock test. The flat viewer requested neither asset. These checks used synthetic media and did not open an online voice call.
+
 ## Missing and unverified
 
 No separate earlier development-plan or technical-specification files were located beyond the available briefs and prototype documentation. The current [plan](DEVELOPMENT_PLAN.md) and [architecture](ARCHITECTURE.md) consolidate those requirements. Private conversation material is excluded. No supplied reference image is missing.

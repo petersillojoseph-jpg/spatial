@@ -4,7 +4,7 @@ let kernel,
   pending,
   renderer,
   disabled = false
-function load() {
+export function preloadBloodOrb() {
   if (pending || disabled) return
   pending = fetch(new URL('./orb.wasm', import.meta.url))
     .then((r) => {
@@ -171,7 +171,7 @@ export function canDrawBlood() {
 export function bloodOrb(time, energy, compact, width) {
   if (disabled) return null
   if (!kernel) {
-    load()
+    preloadBloodOrb()
     return null
   }
   try {
