@@ -38,6 +38,12 @@ On the first request, allow JARVIS to take screenshots if GNOME asks. The portal
 
 **Troubleshooting.** Use the terminal command `codex login` with ChatGPT if signed out. If you unplug a microphone, choose System default in Settings and retry. Use headphones if echoes occur. Realtime is an experimental Codex feature dependent on your account, network and CLI. Set JARVIS_CODEX to override the executable path. JARVIS does not use a separate API key, local HTTP server or Gemini backend.
 
+## 3D room
+
+Select **3D room** at the top of JARVIS. **Room controls** → **Try sample image** works without a headset or an online request. The monitors are simulated. Use Screen Viewer for a live monitor. The Images, Settings, Agents and voice controls still use the same desktop session. New images open on floating surfaces.
+
+Drag to move, Shift-drag to resize, Alt-drag to turn and scroll for depth. Right-drag looks around. Click the room before using K for the desk or F1–F5 for simulated gestures. The toolbar stays available when the monitors collapse. **Exit 3D** restores the original HUD.
+
 ## Development
 
 This standalone app builds on Nazir Louis’s [ADA V2](https://github.com/nazirlouis/ada_v2) desktop shell. See the [MIT license](LICENSE). The upstream Python services are unused. You can build this directory independently. The existing Blood orb uses WebGL 2 and the Codex voice meter. It retains its Canvas fallback.
@@ -60,6 +66,7 @@ Normal builds use the committed `src/hud.wasm`. After editing the Blood sources 
 - `npm run build && npm run test:desktop` checks the actual UI, CLI sign-in and controls in an isolated profile.
 - `TEST_CANVAS=1 npm run test:desktop` blocks both drawing modules in the test window to exercise the original Canvas orb and native controls.
 - `TEST_SCENE=1 TEST_LOOPBACK=1 npm run test:desktop` checks full and compact HUDs, model selection, switches, a simulated generation event, image dragging, sample job states and local WebRTC audio with a fake microphone and test tone. The loopback test replaces voice signaling in the isolated test process. It does not start an online voice session.
+- `TEST_ROOM=1 TEST_LOOPBACK=1 npm run test:desktop` tests a room build with a sample, a simulated generated image and local return audio. The build finds the simulator in the Spatial repository or in the sibling spatial checkout inside JARVIS.
 - `npm run test:voice` exercises a real online voice session and a text turn using synthetic audio from espeak-ng and ffmpeg, plus a fake camera. It uses account quota. It prints the temporary directory containing screenshots. The tests never need the user's mic or camera.
 
 Packaging uses `~/.local/share/jarvis-desktop/current` and `~/.local/share/applications/jarvis-desktop.desktop` unless XDG_DATA_HOME overrides this location. The Linux launcher uses XWayland for window pinning. It requires the host Codex CLI. Full-screen capture uses the desktop portal and system Python 3 with PyGObject. Set `TEST_SCENE=1` for the extra offscreen import, drag and pin tests.

@@ -1,3 +1,4 @@
+import { space } from './space.js'
 import { worlds } from '../environments/worlds.js'
 import { inspector } from './inspection.js'
 import { overlay } from './overlay.js'
@@ -149,6 +150,7 @@ export async function createView(canvas) {
   R.shadowMap.type = T.PCFShadowMap
   const camera = new T.PerspectiveCamera(59, 16 / 9, 0.012, 110),
     postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
+  const room = space(camera, hands, canvas, maps[1].image)
   const displays = new T.Scene(),
     ui = new T.Scene(),
     post = new T.Scene()
@@ -281,11 +283,22 @@ export async function createView(canvas) {
     }
   }
   function render(s, view, t, perform, frame = {}) {
-    const sway = feed ? 0 : 1
+    const immersive = frame.interactive && room.options.immersive
+    const sway = feed || (immersive && !room.options.motion) ? 0 : 1
     // Preserve the default desktop framing in a narrow viewer.
-    camera.fov = feed && camera.aspect < 1.35
-      ? T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(view.cam2 / 2)) * 1.35 / camera.aspect))
-      : view.cam2
+    camera.fov =
+      immersive && camera.aspect < 1.78
+        ? Math.min(
+            94,
+            T.MathUtils.radToDeg(
+              2 * Math.atan((Math.tan(T.MathUtils.degToRad(view.cam2 / 2)) * 1.78) / camera.aspect),
+            ),
+          )
+        : feed && camera.aspect < 1.35
+          ? T.MathUtils.radToDeg(
+              2 * Math.atan((Math.tan(T.MathUtils.degToRad(view.cam2 / 2)) * 1.35) / camera.aspect),
+            )
+          : view.cam2
     camera.position.set(
       view.cam3 + Math.sin(t * 0.79) * 0.003 * sway,
       1.295 + view.cam4 + sway * 0.0027 * Math.sin(t * 1.2),
@@ -328,7 +341,7 @@ export async function createView(canvas) {
       if (id === 'm0' && feed) {
         u.ui.value = feed
         u.videoAspect.value = feed.image.videoWidth / feed.image.videoHeight || 16 / 9
-        u.dim.value.set(800 * d.w / d.h, 800)
+        u.dim.value.set((800 * d.w) / d.h, 800)
       } else if (screen) {
         let ratio = Math.round(clamp(d.w / d.h, 0.56, 3.65) * 40) / 40
         let key = [
@@ -371,6 +384,9 @@ export async function createView(canvas) {
       )
     }
     perform?.({ hands: hands.all, point, locate, camera })
+    // Movie frames retain their authored lighting and original surfaces.
+    if (frame.interactive) room.update(pool, s, frame.dt, frame.drag, s.motion === 'Reduced motion')
+    else room.hide()
     R.autoClear = true
     function world(i, rt) {
       R.setRenderTarget(rt)
@@ -394,11 +410,13 @@ export async function createView(canvas) {
       mix.f.value = imm
     }
     mix.lighting.value.set(...(frame.lighting || [0, 0]))
+    if (immersive) mix.lighting.value.x = 0.67 + 0.33 * mix.lighting.value.x
     let panels = ui.children.some((o) => o.visible)
     R.setRenderTarget(panels ? back : null)
     R.render(post, postCam)
     R.autoClear = false
     R.render(displays, camera)
+    if (frame.interactive) room.paint(R)
     if (panels) {
       R.setRenderTarget(null)
       R.setViewport(0, 0, res.x, res.y)
@@ -425,6 +443,7 @@ export async function createView(canvas) {
       R.render(hud, postCam)
     }
     if (!frame.wrist) R.render(hands.scene, camera)
+    if (frame.interactive) room.feedback(R)
   }
   function isolate(model) {
     const target = new T.WebGLRenderTarget(1280, 1280, { colorSpace: T.SRGBColorSpace })
@@ -459,5 +478,5 @@ export async function createView(canvas) {
     g.putImageData(pixels, 0, 0)
     return c.toDataURL()
   }
-  return { setVideo, resize, render, pick, camera, point, locate, pool, R, inspection, isolate }
+  return { room, setVideo, resize, render, pick, camera, point, locate, pool, R, inspection, isolate }
 }

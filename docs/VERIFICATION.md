@@ -61,6 +61,10 @@ The standalone source, desktop copy and 3D workspace use the same JavaScript ada
 
 The isolated Screen Viewer test originally reached the pairing prompt before requesting the WebAssembly file. After moving the request into 3D startup, the test observed both orb assets before pairing, a Blood frame during the mirror test and a Canvas frame with WebAssembly disabled in the lock test. The flat viewer requested neither asset. These checks used synthetic media and did not open an online voice call.
 
+### Phase 8 room
+
+The laptop tests exercise a three-display room, curved edge lights, mouse pinch, the sample photo and its transforms, collapse and unfold, desk reach and the simulated agent constellation. The static page was checked with the workspace module enabled and blocked. The desktop smoke test used an image event with bundled pixels and a local WebRTC peer to check return audio, mute, silence and hang-up. The isolated bridge fixtures decoded synthetic 1080p H.264 in flat and 3D modes and verified the workspace request before pairing, fallback, lock and disconnect. No personal desktop capture, online image generation, live Codex audio or physical headset was used for this pass.
+
 ## Missing and unverified
 
 No separate earlier development-plan or technical-specification files were located beyond the available briefs and prototype documentation. The current [plan](DEVELOPMENT_PLAN.md) and [architecture](ARCHITECTURE.md) consolidate those requirements. Private conversation material is excluded. No supplied reference image is missing.

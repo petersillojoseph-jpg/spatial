@@ -5,16 +5,64 @@ import { clamp, step } from './spatial.mjs'
 import { ArrowUpRight, Copy, Download, Scan, RotateCcw, X } from 'lucide-react'
 import { api } from './useCall'
 
+function PhotoTools({ image, edit, reset, hide, fail, expand }) {
+  const [note, setNote] = useState('')
+  const timer = useRef()
+  useEffect(() => () => clearTimeout(timer.current), [])
+  function flash(s) {
+    setNote(s)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setNote(''), 1500)
+  }
+  return (
+    <div className="photoTools">
+      <Blood />
+      <button
+        title="Copy"
+        onClick={() =>
+          api
+            .copy(image.id)
+            .then(() => flash('Copied'))
+            .catch(fail)
+        }
+      >
+        <Copy />
+      </button>
+      <button
+        title="Save as PNG"
+        onClick={() =>
+          api
+            .save(image.id)
+            .then((ok) => ok && flash('Saved'))
+            .catch(fail)
+        }
+      >
+        <Download />
+      </button>
+      <button title="Edit image" onClick={edit}>
+        {note || 'Edit'} <ArrowUpRight />
+      </button>
+      <button title="Expand image" onClick={expand}>
+        <Scan />
+      </button>
+      <button title="Recenter" onClick={reset}>
+        <RotateCcw />
+      </button>
+      <button title="Put away" onClick={hide}>
+        <X />
+      </button>
+    </div>
+  )
+}
+
 // Both the optical cursor and the mouse use viewport coordinates and one grip.
 function Picture({ image, selected, select, index, registry, still, edit, fail, hide }) {
   const source = useRef(),
     card = useRef(),
     drag = useRef(),
-    [note, setNote] = useState(''),
     [zoom, setZoom] = useState(false)
   const body = useRef({ x: 0, y: 0, vx: 0, vy: 0, z: 0 }).current
-  const raf = useRef(),
-    timer = useRef()
+  const raf = useRef()
   const limits = () => {
     const el = card.current,
       area = el.parentElement
@@ -99,15 +147,9 @@ function Picture({ image, selected, select, index, registry, still, edit, fail, 
     resize.observe(card.current)
     return () => {
       resize.disconnect()
-      clearTimeout(timer.current)
       cancelAnimationFrame(raf.current)
     }
   }, [image.id, still])
-  function flash(s) {
-    setNote(s)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setNote(''), 1500)
-  }
   return (
     <>
       <div
@@ -155,45 +197,7 @@ function Picture({ image, selected, select, index, registry, still, edit, fail, 
             />
             <Blood kind="image" args={[+selected]} source={source} picture={image} />
           </div>
-          {selected && (
-            <div className="photoTools">
-              <Blood />
-              <button
-                title="Copy"
-                onClick={() =>
-                  api
-                    .copy(image.id)
-                    .then(() => flash('Copied'))
-                    .catch(fail)
-                }
-              >
-                <Copy />
-              </button>
-              <button
-                title="Save as PNG"
-                onClick={() =>
-                  api
-                    .save(image.id)
-                    .then((ok) => ok && flash('Saved'))
-                    .catch(fail)
-                }
-              >
-                <Download />
-              </button>
-              <button title="Edit image" onClick={edit}>
-                {note || 'Edit'} <ArrowUpRight />
-              </button>
-              <button title="Expand image" onClick={() => setZoom(true)}>
-                <Scan />
-              </button>
-              <button title="Recenter" onClick={reset}>
-                <RotateCcw />
-              </button>
-              <button title="Put away" onClick={hide}>
-                <X />
-              </button>
-            </div>
-          )}
+          {selected && <PhotoTools {...{ image, edit, reset, hide, fail }} expand={() => setZoom(true)} />}
         </div>
       </div>
       {zoom &&
@@ -206,10 +210,12 @@ function Picture({ image, selected, select, index, registry, still, edit, fail, 
     </>
   )
 }
-export default function Stage({ c, grab, still, edit }) {
+export default function Stage({ c, grab, still, edit, room }) {
   const registry = useRef(new Map()).current
+  const [expanded, expand] = useState(null)
   const [hidden, hide] = useState([])
   useEffect(() => {
+    if (room) return
     let current
     grab.current = {
       start(x, y) {
@@ -223,10 +229,36 @@ export default function Stage({ c, grab, still, edit }) {
     return () => {
       grab.current = null
     }
-  }, [])
+  }, [room])
   useEffect(() => {
     if (c.selected) hide((old) => old.filter((id) => id !== c.selected.id))
   }, [c.selected])
+  if (room)
+    return (
+      <div className="stage roomStage">
+        {c.selected && (
+          <PhotoTools
+            key={c.selected.id}
+            image={c.selected}
+            edit={edit}
+            fail={c.fail}
+            reset={() => room.reset()}
+            expand={() => expand(c.selected)}
+            hide={() => {
+              room.remove(c.selected.id)
+              c.setSelected(c.images.findLast((im) => room.cards.has(im.id)) || null)
+            }}
+          />
+        )}
+        {expanded &&
+          createPortal(
+            <button className="zoom" title="Close preview" onClick={() => expand(null)}>
+              <img src={expanded.url} alt="Preview" />
+            </button>,
+            document.body,
+          )}
+      </div>
+    )
   const list = c.images.filter((i) => !hidden.includes(i.id)).reverse()
   return (
     <div className="stage">

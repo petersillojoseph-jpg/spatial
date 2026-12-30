@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  Box,
   Scan,
   AudioLines,
   Settings2,
@@ -34,6 +35,7 @@ import {
 import { api, label, useCall } from './useCall'
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react'
 import Stage from './Stage'
+import Room from './Room'
 import Network from './Network'
 import Hud from './Hud'
 import Blood, { Still } from './Blood'
@@ -348,6 +350,8 @@ export default function Desktop() {
     { panel, setPanel } = c
   const [still, setStill] = useState(() => localStorage.still === 'true'),
     reduced = useReducedMotion() || still
+  const [inRoom, enterRoom] = useState(false)
+  const [room, setRoom] = useState(null)
   const [focus, setFocus] = useState(() => localStorage.focusMode === 'true')
   const [compact, setCompact] = useState(false),
     [pinned, pin] = useState(true)
@@ -492,6 +496,11 @@ export default function Desktop() {
   const disabled = busy || (!c.active && ((!c.connected && c.link !== 'Offline') || !!c.work))
   const [hover, highlight] = useState(-1)
   const slot = (id) => ['chat', 'history', '', 'images', 'agents'].indexOf(id)
+  const roomView = inRoom && !split
+  const leaveRoom = () => {
+    enterRoom(false)
+    setRoom(null)
+  }
   const item = ([id, Icon]) => (
     <motion.button
       type="button"
@@ -511,7 +520,12 @@ export default function Desktop() {
   return (
     <HudMotion reduced={reduced}>
       <main
-        className={[focus ? 'focused' : '', panel ? 'mode ' + panel : '', reduced ? 'still' : ''].join(' ')}
+        className={[
+          inRoom ? 'spatial' : '',
+          focus ? 'focused' : '',
+          panel ? 'mode ' + panel : '',
+          reduced ? 'still' : '',
+        ].join(' ')}
         onPointerMove={(e) => {
           if (reduced) return
           const s = scene.current.style
@@ -520,6 +534,7 @@ export default function Desktop() {
         }}
       >
         <div className="room" ref={scene} />
+        {inRoom && <Room {...{ room, setRoom, grab, c, focus, reduced, leaveRoom }} />}
         <div className="mist" />
         <header>
           <div className="connection">
@@ -532,6 +547,24 @@ export default function Desktop() {
               {live && !c.muted ? 'Mic on' : c.state === 'connecting' ? 'Connecting' : 'Mic off'}
             </span>
           </div>
+          {__WORKSPACE__ && (
+            <button
+              className="roomButton"
+              aria-pressed={inRoom}
+              title={inRoom ? 'Leave 3D workspace' : 'Open 3D workspace'}
+              onClick={() => {
+                if (inRoom) leaveRoom()
+                else {
+                  setPanel('')
+                  setFocus(false)
+                  enterRoom(true)
+                }
+              }}
+            >
+              <Box />
+              <span>{inRoom ? 'Exit 3D' : '3D room'}</span>
+            </button>
+          )}
           <div className="tools">
             <Blood kind="tools" args={[+pinned, +(panel === 'settings')]} />
             <Button
@@ -561,13 +594,13 @@ export default function Desktop() {
             <Button icon={X} title="Close JARVIS" action={() => api.close()} />
           </div>
         </header>
-        <section className="scene">
+        <section className={roomView ? 'scene roomOrb' : 'scene'}>
           <motion.div
             className="display"
             animate={{
-              x: panel ? shift + 'vw' : pos.x + 'px',
-              y: panel ? 0 : pos.y,
-              scale,
+              x: roomView ? 0 : panel ? shift + 'vw' : pos.x + 'px',
+              y: roomView || panel ? 0 : pos.y,
+              scale: roomView ? 1 : scale,
               opacity: narrow && (split || showArt) ? 0 : 1,
             }}
             transition={spring}
@@ -707,7 +740,7 @@ export default function Desktop() {
                     </div>
                   )}
                   <Stage
-                    {...{ c, grab, still: reduced }}
+                    {...{ c, grab, still: reduced, room }}
                     edit={() => {
                       setEdit(c.selected.id)
                       input.current?.focus()
@@ -719,7 +752,10 @@ export default function Desktop() {
                         key={im.id}
                         title="Select image"
                         aria-pressed={im === c.selected}
-                        onClick={() => c.setSelected(im)}
+                        onClick={() => {
+                          if (room && im === c.selected) room.reset()
+                          c.setSelected(im)
+                        }}
                       >
                         <img src={im.url} alt="Thumbnail" />
                       </button>

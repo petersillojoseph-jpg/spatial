@@ -1179,6 +1179,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     } else if (m && tab === 'model') drag = { kind: 'model', m: { ...m }, x, y, translate: e.shiftKey }
     else {
       const h = hit(x, y)
+      if (r.room.over(e.clientX,e.clientY)) return
       if (h?.id === 'screen' && !e.shiftKey && !e.altKey && e.button === 0 && !(h.u > 0.93 && h.v > 0.88))
         drag = { kind: 'release', t: now(), last: [x, y], v: [0, 0], display: get().displays[+h.k[1]] }
       return

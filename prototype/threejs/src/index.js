@@ -1,3 +1,4 @@
+import { roomTools } from './roomTools.js'
 import { studio } from './studio.js'
 import { playStudy, sequence, length as duration, cues } from '../animations/expansion.js'
 const expanded = !location.search.includes('export') || location.search.includes('expanded')
@@ -22,6 +23,8 @@ import { player, sounds } from '../animations/score.js'
 import { poses } from '../animations/hands.js'
 import { apps } from './desktop.js'
 import { enable, fx } from './audio.js'
+const embedded = window.parent !== window && location.search === '?desktop'
+const previewRoom = new URLSearchParams(location.search).has('workspace')
 const mirror = window.parent !== window && location.search === '?mirror'
 // Screen Viewer closes its local asset listener at pairing. Start the optional
 // module request with the room assets, before the first voice HUD frame.
@@ -30,6 +33,10 @@ if (mirror) preloadBloodOrb()
 const canvas = document.querySelector('#view'),
   main = document.querySelector('main')
 const r = await createView(canvas).catch((error) => {
+    if (embedded) {
+      window.roomFailed = true
+      return null
+    }
     if (!mirror) throw error
     window.parent.dispatchEvent(new Event('workspace-failed'))
     return null
@@ -80,10 +87,10 @@ function interactive() {
     '<button id="play">Play</button><button id="reset">Reset</button><select id="chapter" aria-label="Feature demonstration">' +
     sequence.map(([t, l]) => '<option value="' + t + '">' + clock(t) + '   ' + l + '</option>').join('') +
     '</select><input id="seek" type="range" min="0" max="410" step=".01666667" value="0" aria-label="Time"><span id="time">00:00 / 06:50</span><button id="live">Explore</button><button id="clean">Hide controls</button>'
-  aside.hidden = bar.hidden = mirror
+  aside.hidden = bar.hidden = mirror || embedded || previewRoom
   const help = document.createElement('dialog')
   help.innerHTML =
-    '<h2>Explore the workspace</h2><p>Click a monitor to select it. Drag to move, Shift-drag to resize, Alt-drag to rotate, or scroll over it to adjust distance. Right-drag anywhere to look around. Double-click empty space to centre the camera.</p><p>Desk opens the keyboard and trackpad. Drag an edge to move either surface, or hold Shift while dragging. Use the sliders above the keyboard to resize them. Drag the Quick Actions title to move the pad. Use the pencil to edit its keys.</p><p>Press D for the dock, K for the desk, Q for Quick Actions, N to receive a notification, or 1–4 for workspaces. G opens gesture settings. F1–F5 simulate the five gestures for the chosen hand. J opens the assistant demo as a visual study. Use Commands to search tools or press Ctrl/Command K. The microphone stays off. Drag the orb and select Pin to keep your preferred position. Drag the Unfold slider to rehearse a two-hand reveal. Space pauses playback. Escape closes panels and restores hidden controls.</p><p>Play follows the film. Explore takes control at the current frame. Press H to hide or show the controls.</p><button>Close</button>'
+    '<h2>Explore the workspace</h2><p>Click a monitor to select it. Drag to move, Shift-drag to resize, Alt-drag to rotate, or scroll over it to adjust distance. Right-drag anywhere to look around. Double-click empty space to centre the camera.</p><p>Desk opens the keyboard and trackpad. Drag an edge to move either surface, or hold Shift while dragging. Use the sliders above the keyboard to resize them. Drag the Quick Actions title to move the pad. Use the pencil to edit its keys.</p><p>Press B for the room HUD, D for the dock, K for the desk, Q for Quick Actions, N to receive a notification, or 1–4 for workspaces. G opens gesture settings. F1–F5 simulate the five gestures for the chosen hand. J opens the assistant demo as a visual study. Use Commands to search tools or press Ctrl/Command K. The microphone stays off. Drag the orb and select Pin to keep your preferred position. Drag the Unfold slider to rehearse a two-hand reveal. Space pauses playback. Escape closes panels and restores hidden controls.</p><p>Play follows the film. Explore takes control at the current frame. Press H to hide or show the controls.</p><button>Close</button>'
   if (mirror) {
     help.querySelector('p:last-of-type').textContent =
       'The first monitor shows your shared source. Other monitors and app controls are simulated. Use H to toggle tools and the crosshair to recenter.'
@@ -136,10 +143,40 @@ function interactive() {
     }
   }
   const lab = studio({ r, canvas, aside, main, get: () => s, doIt, explore, voice, film: () => film, sync })
+  r.room.options.immersive = embedded || previewRoom
+  const deck = roomTools({
+    r,
+    main,
+    aside,
+    voice,
+    explore,
+    embedded,
+    previewRoom,
+    get: () => s,
+    resetView: () => {
+      s.cam = wide
+      s.tool = ''
+      s.sel = false
+      r.room.reset()
+    },
+  })
+  if (embedded) {
+    window.room = r.room
+    r.room.fold = () => find('fold').click()
+    r.room.center = () => {
+      s.cam = wide
+      s.tool = ''
+      s.sel = false
+      r.room.reset()
+    }
+  }
   function resize() {
     if (!main.clientHeight || !main.clientWidth) return
-    let w = mirror ? main.clientWidth : Math.min(main.clientWidth, (main.clientHeight * 16) / 9),
-      h = mirror ? main.clientHeight : (w * 9) / 16
+    let w =
+        mirror || embedded || previewRoom
+          ? main.clientWidth
+          : Math.min(main.clientWidth, (main.clientHeight * 16) / 9),
+      h = mirror || embedded || previewRoom ? main.clientHeight : (w * 9) / 16
     let factor = Math.min(window.devicePixelRatio || 1, 2160 / w)
     canvas.style.width = w + 'px'
     canvas.style.height = h + 'px'
@@ -190,7 +227,7 @@ function interactive() {
     sync()
   }
   function play() {
-    if (mirror) return
+    if (mirror || embedded) return
     enable()
     if (tick >= duration) tick = 0
     playing = !playing
@@ -348,12 +385,26 @@ function interactive() {
     }, delay)
   }
   window.addEventListener('keydown', (e) => {
+    if (deck.key(e) || e.target.closest?.('#roomHud')) return
+    if (
+      e.target === canvas &&
+      !s.desk &&
+      !film &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      r.room.nudge(e.key)
+    ) {
+      e.preventDefault()
+      return
+    }
+    if (embedded && ['h', 'j', ' '].includes(e.key.toLowerCase()) && !s.desk) return
     if (e.target.closest?.('#studio') || help.open || e.metaKey || e.ctrlKey || e.altKey) return
     let k = e.key
     if (k === 'Escape') {
       voice.close()
       closeLab()
-      if (!mirror && bar.hidden) clean()
+      if (!mirror && !embedded && !previewRoom && bar.hidden) clean()
       explore()
       s.sel = s.dock = s.edit = s.deskTools = false
       s.tool = ''
@@ -420,6 +471,13 @@ function interactive() {
     explore()
     canvas.focus()
     canvas.setPointerCapture(e.pointerId)
+    if (
+      e.button === 0 &&
+      r.room.hold(e.clientX, e.clientY, e.shiftKey ? 'size' : e.altKey ? 'rotate' : 'move')
+    ) {
+      drag = { id: 'photo' }
+      return
+    }
     let h = hit(e),
       id = h?.id || 'look',
       k = h?.k
@@ -472,8 +530,18 @@ function interactive() {
     }
   }
   canvas.onpointermove = (e) => {
+    if (drag?.id === 'photo') {
+      r.room.move(e.clientX, e.clientY)
+      return
+    }
     let h = hit(e)
-    canvas.style.cursor = h ? 'pointer' : 'grab'
+    canvas.style.cursor = r.room.dragging
+      ? 'grabbing'
+      : r.room.over(e.clientX, e.clientY)
+        ? 'grab'
+        : h
+          ? 'pointer'
+          : 'grab'
     if (!film) {
       s.hover = h?.id || ''
       if (h?.k === 'dock') hideAt = runtime + 2.6
@@ -531,6 +599,7 @@ function interactive() {
     }
   }
   canvas.onpointerup = () => {
+    r.room.release(false)
     if (drag?.id === 'swipe') {
       if (Math.abs(s.swipe) > 0.14) doIt('dismiss')
       else s.open = !s.open
@@ -538,10 +607,15 @@ function interactive() {
     }
     drag = null
   }
-  canvas.onpointercancel = () => (drag = null)
+  canvas.onpointercancel = () => {
+    r.room.release(true)
+    drag = hand = null
+  }
+  window.addEventListener('blur', canvas.onpointercancel)
   canvas.onwheel = (e) => {
     e.preventDefault()
     explore()
+    if (r.room.wheel(e.clientX, e.clientY, e.deltaY)) return
     let h = hit(e),
       d = s.displays[s.active]
     if (h?.k === 'pad' || e.shiftKey) {
@@ -568,6 +642,7 @@ function interactive() {
         if (tick === duration) playing = false
         sync()
       }
+      deck.hide()
       frame(tick)
     } else {
       if (connectAt && runtime > connectAt) {
@@ -587,9 +662,11 @@ function interactive() {
         s.dock = false
         sync()
       }
+      deck.update(runtime)
       reveal.update(dt)
       s.motion = lab.a.mass
-      animate(view, s, dt)
+      const fold = r.room.foldValue(s.reveal)
+      animate(view, fold === s.reveal ? s : { ...s, reveal: fold }, dt)
       r.render(
         s,
         view,
@@ -597,6 +674,13 @@ function interactive() {
         ({ camera, hands }) => {
           lab.hands({ hands })
           reveal.hands(hands, V)
+          if (r.room.dragging) {
+            const pt = r.room.gripPoint
+            pt.lerp(camera.position, Math.max(0, 1 - 0.59 / pt.distanceTo(camera.position)))
+            hands[pt.x < 0 ? 0 : 1].show(pt, 'pinch', 1, 0.95, runtime)
+            return
+          }
+          if (drag?.id === 'screen' && hand) hand.end = runtime + 0.25
           if (!hand || hand.end < runtime) return
           let pt = hand.pt.clone(),
             d = pt.distanceTo(camera.position)
@@ -604,9 +688,9 @@ function interactive() {
           pt.y -= Math.pow(1 - clamp((hand.end - runtime) / 0.191), 2) * 0.59
           hands[hand.side].show(pt, hand.kind, 1, 0.95, runtime)
         },
-        lab.render(),
+        { ...lab.render(), interactive: true, dt, drag },
       )
-      voice.update(dt, bar.hidden)
+      if (!embedded) voice.update(dt, bar.hidden && !previewRoom)
     }
   }
   if (mirror) {
@@ -622,7 +706,14 @@ function interactive() {
       s.tool = ''
       s.active = 0
       Object.assign(s.displays[0], {
-        x: 0, y: 1.26, z: -1.32, w: 1.54, h: (1.54 * 9) / 16, ry: 0, bend: 0.065, min: false,
+        x: 0,
+        y: 1.26,
+        z: -1.32,
+        w: 1.54,
+        h: (1.54 * 9) / 16,
+        ry: 0,
+        bend: 0.065,
+        min: false,
       })
       s.cam = [0.067, 0, 51, 0, 0, 0.12]
       s.reveal = 1
@@ -635,7 +726,7 @@ function interactive() {
       bindVoice(source) {
         voice.bindLive(source)
         help.querySelector('p:nth-of-type(3)').textContent =
-          'Press J or select Jarvis to open voice controls. Drag the orb to move it. Microphone use starts only after you choose Start voice. Press G for gesture settings or D for the dock.'
+          'Press B for the room HUD. Press J or select Jarvis to open voice controls. Drag the orb to move it. Microphone use starts only after you choose Start voice. Press G for gesture settings or D for the dock.'
       },
       start(video) {
         r.setVideo(video)
@@ -644,6 +735,8 @@ function interactive() {
         r.R.setAnimationLoop(loop)
       },
       stop() {
+        deck.hide()
+        canvas.onpointercancel()
         r.R.setAnimationLoop(null)
         r.setVideo(null)
         r.R.setRenderTarget(null)
@@ -663,6 +756,7 @@ function interactive() {
       film,
       tick,
       lab,
+      room: r.room,
       locate(id) {
         let p = id.startsWith('@') ? r.point(id.slice(1)) : r.locate(id)
         if (!p) return null

@@ -1,0 +1,68 @@
+namespace hud
+
+// The shared HUD package supplies Ink. Numbers only, no device or scene access.
+@export("hud_fold")
+pub fn hud_fold(progress: f64) -> f64 {
+    let p = limit(progress)
+    p*p*(3.0-2.0*p)
+}
+
+// Envelope for the moving reflection on the raised edge of each pane.
+@export("hud_light")
+pub fn hud_light(t: f64,slot: f64) -> f64 {
+    0.5+0.58*sin(t*0.61+slot*1.93)
+}
+
+@export("hud_frame")
+pub fn hud_frame(w: f64,h: f64,t: f64,active: i32,grab: i32,progress: f64) {
+    provide { Ink } {
+        let tint = if grab == 1 { 0x76ffda } else { 0x6adfff }
+        let power = if grab == 1 { 1.0 } else if active == 1 { 0.8 } else { 0.46 }
+        let pad = 19.0
+        let x = w*0.5
+        let depth = 4.0+sin(progress*3.14159)*6.0
+        Ink.pen(0x006bff,power*0.62,11.0)
+        Ink.rect(pad,pad,w-pad*2.0,h-pad*2.0,13.0,5.0)
+        Ink.pen(tint,power*0.6,0.0)
+        Ink.rect(pad-depth,pad-depth,w-pad*2.0+depth*2.0,h-pad*2.0+depth*2.0,16.0,1.25)
+        Ink.pen(0xcfedff,power,2.0)
+        Ink.rect(pad,pad,w-pad*2.0,h-pad*2.0,12.0,2.0)
+        let size = if grab == 1 { 74.0 } else { 42.0 }
+        for j in 0..4 {
+            let dx = if j%2 == 0 { 1.0 } else { -1.0 }
+            let dy = if j < 2 { 1.0 } else { -1.0 }
+            let u = if dx > 0.0 { pad } else { w-pad }
+            let v = if dy > 0.0 { pad } else { h-pad }
+            Ink.pen(tint,power,6.0)
+            Ink.line(u+dx*14.0,v,u+dx*size,v,3.6)
+            Ink.line(u,v+dy*14.0,u,v+dy*size*0.66,3.6)
+        }
+        if active == 1 || grab == 1 {
+            Ink.pen(tint,0.94,6.0)
+            Ink.line(x-34.0,h-10.0,x+34.0,h-10.0,3.0)
+            for j in 0..2 {
+                let u = x+sin(t*1.65+j.to_f64()*3.14159)*38.0
+                dot(u,pad-4.0,2.5)
+            }
+        }
+    }
+}
+
+@export("hud_tip")
+pub fn hud_tip(w: f64,h: f64,t: f64,pinched: i32) {
+    provide { Ink } {
+        let x = w*0.5
+        let y = h*0.5
+        let r = if pinched == 1 { 29.0 } else { 38.0+sin(t*3.0)*3.0 }
+        let tint = if pinched == 1 { 0x5fffd6 } else { 0x4dcaff }
+        Ink.pen(tint,0.48,12.0)
+        dot(x,y,14.0)
+        Ink.pen(tint,0.72,7.0)
+        ring(x,y,r,3.0)
+        Ink.pen(0xe9ffff,1.0,4.0)
+        dot(x,y,6.0)
+        for i in 0..3 {
+            Ink.arc(x,y,r+8.0,t*2.2+i.to_f64()*2.094,0.93,4.0)
+        }
+    }
+}

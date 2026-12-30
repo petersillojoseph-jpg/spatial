@@ -68,10 +68,14 @@ export async function rigs() {
     const joint = new T.Mesh(new T.SphereGeometry(0.034, 24, 16), material)
     joint.scale.set(0.93, 0.67, 0.95)
     return {
+      tips: [fingers[1].at(-1), fingers[0].at(-1)],
+      get visible() { return hand.visible },
+      pinched: false,
       hide() {
         hand.visible = arm.visible = false
       },
       show(point, kind, curl = 1, scale = 1, t = 0, angle = 0) {
+        this.pinched = kind === 'pinch' || kind === 'grab'
         hand.visible = true
         arm.visible = i < 2
         bones.forEach((b, j) => b.quaternion.copy(rest[j]))

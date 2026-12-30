@@ -56,9 +56,10 @@ async function test() {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     page.setDefaultTimeout(5000);
     const errors = [];
-    const orbRequests = [];
+    const orbRequests = [], workspaceRequests = [];
     page.on('request', request => {
       const path = new URL(request.url()).pathname;
+      if (path.endsWith('/workspace.wasm')) workspaceRequests.push(path);
       if (path.endsWith('/orb.wasm') || path.endsWith('/bloodOrb.js')) orbRequests.push(path);
     });
     page.on('pageerror', error => errors.push(error.message));
@@ -108,6 +109,7 @@ async function test() {
     // Pairing closes the listener and a keep-alive connection may not survive.
     const expectedOrb = spatial ? ['/workspace/src/bloodOrb.js', '/workspace/src/orb.wasm'] : [];
     assert.deepEqual(orbRequests, expectedOrb);
+    assert.deepEqual(workspaceRequests, spatial ? ['/workspace/src/workspace.wasm'] : []);
     await page.click('#help');
     assert(await page.locator('#pairHelp').isVisible());
     await page.keyboard.press('Escape');
@@ -243,6 +245,8 @@ async function test() {
     }
     if (spatial) {
       const renderer = mode === 'stream-lock' ? 'canvas' : 'blood';
+      const roomRenderer = renderer === 'canvas' ? 'fallback' : 'blood';
+      await page.frameLocator('#stage iframe').locator('html[data-workspace="' + roomRenderer + '"]').waitFor({timeout:6000});
       await page.frameLocator('#stage iframe').locator('#orb[data-renderer="' + renderer + '"]').waitFor({timeout:6000});
     }
     if (mode==='stream-voice' || mode==='stream-disconnect') {
@@ -375,6 +379,7 @@ async function test() {
     assert(await page.locator('#player').isHidden());
     assert.equal(await page.locator("#stage iframe").count(),0);
     assert.deepEqual(orbRequests, expectedOrb);
+    assert.deepEqual(workspaceRequests, spatial ? ['/workspace/src/workspace.wasm'] : []);
     assert.deepEqual(errors, []);
     if (!locked) assert(log.includes('Viewer disconnected'));
     if (mode) assert(log.includes('1280x720'));

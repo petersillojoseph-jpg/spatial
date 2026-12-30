@@ -118,3 +118,9 @@ Still pending are off-device Wi-Fi testing, native disconnect/reconnect, sustain
 ### Shared assistant renderer
 
 The [orb build notes](../shared/orb/README.md) cover regenerating the two client copies. Run the browser suite above, then build and test the standalone desktop with the commands in [desktop](../desktop/README.md). For the local viewer, rebuild the bridge and run its [synthetic streaming tests](../bazzite-bridge/README.md). In the 3D mirror the assistant canvas should report the Blood renderer before voice is enabled. No online voice test is needed for a rendering change.
+
+### Phase 8 desktop and room
+
+The [room guide](../shared/workspace/README.md) includes mouse, keyboard and launcher instructions. With the preview running, `node tests/workspace.cjs` exercises Blood and a blocked module in separate pages. Set `CAPTURE` to a scratch directory to inspect pinch, desk and agent preview frames. Run `npm test` for the full simulator suite.
+
+In `desktop` run `npm run build` then `TEST_ROOM=1 TEST_SCENE=1 TEST_LOOPBACK=1 npm run test:desktop`. Repeat with `TEST_CANVAS=1` to exercise native and Three.js fallbacks. These tests reuse the signed-in CLI startup check, inject local picture events and replace call signaling with an isolated WebRTC peer. The [bridge checks](../bazzite-bridge/README.md) cover the independent local mirror.

@@ -52,7 +52,9 @@ app.on('browser-window-created', (_, w) => {
   if (renderer === 'canvas') {
     // Fail both packaged drawing modules. Leave hand tracking and voice intact.
     wc.session.webRequest.onBeforeRequest(({ url }, done) => {
-      const cancel = /^jarvis:\/\/app\/assets\/(orb|hud)-[^/]+\.wasm$/.test(url)
+      const cancel =
+        url === 'jarvis://app/room/src/workspace.wasm' ||
+        /^jarvis:\/\/app\/assets\/(orb|hud)-[^/]+\.wasm$/.test(url)
       if (cancel && url.includes('orb-')) blockedOrb = true
       if (cancel && url.includes('hud-')) blockedHud = true
       done({ cancel })
@@ -252,6 +254,53 @@ app.on('browser-window-created', (_, w) => {
         await delay(100)
         assert.equal(w.isAlwaysOnTop(), true)
         dialog.showOpenDialog = original
+      }
+      if (process.env.TEST_ROOM) {
+        await click('Open 3D workspace')
+        const loaded = "!!document.querySelector('.roomFrame')?.contentWindow.room"
+        for (let i = 0; i < 170 && !(await js(loaded)); i++) await delay(100)
+        assert.ok(await js(loaded), 'Room failed to load')
+        await js("window.testRoom = document.querySelector('.roomFrame').contentWindow.room; void 0")
+        await shot('room')
+        assert.equal(
+          await js("document.querySelector('.roomFrame').contentDocument.documentElement.dataset.workspace"),
+          renderer === 'canvas' ? 'fallback' : 'blood',
+        )
+        const roomClick = (text) =>
+          js(`[...document.querySelectorAll('.roomBar button')].find(b => b.textContent==='${text}').click()`)
+        await roomClick('Room controls')
+        await roomClick('Try sample image')
+        await shot('roomSample')
+        assert.ok(await js("testRoom.cards.has('sample')"))
+        await roomClick('Collapse')
+        await delay(1200)
+        await roomClick('Unfold')
+        await delay(1300)
+        await click('Agents')
+        await shot('roomAgents')
+        await click('Back to HUD')
+        await delay(450)
+        await roomClick('Room controls')
+        await roomClick('Remove sample')
+        await click('Images')
+        await delay(400)
+        wc.send('jarvis:event', 'work', 'Creating image')
+        await delay(400)
+        const url =
+          'data:image/png;base64,' + fs.readFileSync(path.resolve('public/studio.png')).toString('base64')
+        wc.send('jarvis:event', 'image', { id: 'room-fixture', url })
+        wc.send('jarvis:event', 'work', '')
+        await delay(1200)
+        await shot('roomImage')
+        assert.equal(await js('testRoom.selected'), 'room-fixture')
+        assert.equal(await js("testRoom.cards.get('room-fixture').mesh.visible"), true)
+        await click('Expand image')
+        await click('Close preview')
+        await click('Put away')
+        await delay(300)
+        assert.equal(await js("testRoom.cards.has('room-fixture')"), false)
+        await click('Back to HUD')
+        await delay(400)
       }
       if (process.env.TEST_LOOPBACK) {
         // Replace signaling only in this isolated test process. Chromium still
