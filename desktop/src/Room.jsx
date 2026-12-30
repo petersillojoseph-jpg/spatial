@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Blood from './Blood'
+import { MonitorUp, Square, X } from 'lucide-react'
+import { useMirror } from './useMirror'
 
 // The room gets pictures chosen in this app. Model selection, agent activity,
 // permissions and the one Codex voice session stay in the parent window.
@@ -10,6 +12,9 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
   const [light, setLight] = useState(85)
   const [tips, showTips] = useState(true)
   const [sample, showSample] = useState(false)
+  const share = useMirror(room, () => fold(false))
+  const live = share.status === 'Live'
+  const controls = !focus && !c.panel
   const current = useRef()
   current.current = { c, leaveRoom }
   useEffect(() => {
@@ -80,6 +85,7 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
   }, [])
   return (
     <>
+      <video ref={share.video} hidden={!share.flat} muted playsInline className="desktopVideo" />
       <iframe
         className="roomFrame"
         title="3D workspace"
@@ -87,78 +93,140 @@ export default function Room({ room, setRoom, grab, c, reduced, focus, leaveRoom
         src="./room/index.html?desktop"
         allow="camera 'none'; microphone 'none'; display-capture 'none'"
       />
-      {!focus && !c.panel && (
+      {(controls || share.status) && (
         <div className="roomBar">
-          {!room ? (
-            <span>Preparing the room…</span>
+          {share.status ? (
+            <button
+              className="shareStop"
+              title={live ? 'Stop sharing' : 'Cancel sharing'}
+              onClick={share.stop}
+            >
+              <Square size={12} fill="currentColor" />
+              {share.status} · {live ? 'Stop' : 'Cancel'}
+            </button>
           ) : (
-            <>
+            room && (
               <button
-                onClick={() => {
-                  room.fold()
-                  fold(!folded)
-                }}
-              >
-                {folded ? 'Unfold' : 'Collapse'}
-              </button>
-              <button onClick={() => room.center()}>Recenter</button>
-              <button
+                className="shareStart"
+                title="Share desktop"
                 onClick={() => {
                   help(false)
-                  room.openWorlds()
-                }}
-              >
-                Worlds
-              </button>
-              <button
-                aria-pressed={guide}
-                onClick={() => {
                   room.closeWorlds()
-                  help(!guide)
+                  share.start()
                 }}
               >
-                Room controls
+                <MonitorUp size={16} />
+                <span>Share desktop</span>
               </button>
-              {guide && (
-                <div className="roomHelp">
-                  <strong>Simulated monitors</strong>
-                  <p>
-                    Drag to move. Shift-drag to resize, Alt-drag to turn and scroll for depth. Right-drag to
-                    look around. Press K for the desk or F1–F5 to try gestures.
-                  </p>
-                  <label>
-                    Edge light
-                    <span className="rail">
-                      <Blood kind="rail" args={[light / 100, 10]} />
-                      <input type="range" value={light} onChange={(e) => setLight(+e.target.value)} />
-                    </span>
-                  </label>
-                  <label>
-                    Fingertip feedback
-                    <input type="checkbox" checked={tips} onChange={() => showTips(!tips)} />
-                  </label>
-                  <button
-                    onClick={async () => {
-                      if (sample) {
-                        room.remove('sample')
-                        c.setSelected(c.images.find((im) => im.id === room.selected) || null)
-                      } else {
-                        if (folded) {
-                          room.fold()
-                          fold(false)
+            )
+          )}
+          {live && controls && (
+            <button
+              onClick={() => {
+                help(false)
+                room.closeWorlds()
+                share.setFlat(!share.flat)
+              }}
+            >
+              {share.flat ? '3D' : 'Flat'}
+            </button>
+          )}
+          {controls &&
+            !share.flat &&
+            (!room ? (
+              <span>Preparing the room…</span>
+            ) : (
+              <>
+                <button
+                  onClick={() => {
+                    room.fold()
+                    fold(!folded)
+                  }}
+                >
+                  {folded ? 'Unfold' : 'Collapse'}
+                </button>
+                <button
+                  onClick={() => {
+                    room.center()
+                    if (live) fold(false)
+                  }}
+                >
+                  Recenter
+                </button>
+                <button
+                  onClick={() => {
+                    help(false)
+                    room.openWorlds()
+                  }}
+                >
+                  Worlds
+                </button>
+                <button
+                  aria-pressed={guide}
+                  onClick={() => {
+                    room.closeWorlds()
+                    help(!guide)
+                  }}
+                >
+                  Room controls
+                </button>
+                {guide && (
+                  <div className="roomHelp">
+                    <strong>{live ? 'Live desktop · View only' : 'Simulated monitors'}</strong>
+                    <p>
+                      Share a single window or a different monitor to avoid a repeating mirror. Sharing stays
+                      local to this PC.
+                    </p>
+                    <p>
+                      Drag to move. Shift-drag to resize, Alt-drag to turn and scroll for depth. Right-drag to
+                      look around. Press K for the desk or F1–F5 to try gestures.
+                    </p>
+                    <label>
+                      Edge light
+                      <span className="rail">
+                        <Blood kind="rail" args={[light / 100, 10]} />
+                        <input type="range" value={light} onChange={(e) => setLight(+e.target.value)} />
+                      </span>
+                    </label>
+                    <label>
+                      Fingertip feedback
+                      <input type="checkbox" checked={tips} onChange={() => showTips(!tips)} />
+                    </label>
+                    <button
+                      onClick={async () => {
+                        if (sample) {
+                          room.remove('sample')
+                          c.setSelected(c.images.find((im) => im.id === room.selected) || null)
+                        } else {
+                          if (folded) {
+                            room.fold()
+                            fold(false)
+                          }
+                          await room.add('sample')
+                          c.setSelected(null)
                         }
-                        await room.add('sample')
-                        c.setSelected(null)
-                      }
-                      showSample(!sample)
-                      help(false)
-                    }}
-                  >
-                    {sample ? 'Remove sample' : 'Try sample image'}
-                  </button>
-                </div>
-              )}
-            </>
+                        showSample(!sample)
+                        help(false)
+                      }}
+                    >
+                      {sample ? 'Remove sample' : 'Try sample image'}
+                    </button>
+                  </div>
+                )}
+              </>
+            ))}
+          {controls && share.problem && (
+            <div className="shareNotice" role="status">
+              {share.problem}
+              <button aria-label="Dismiss sharing message" onClick={share.dismiss}>
+                <X size={14} />
+              </button>
+            </div>
+          )}
+          {controls && share.status && !live && (
+            <div className="shareNotice" role="status">
+              Choose a window or another monitor in GNOME to avoid mirroring JARVIS itself.
+            </div>
           )}
         </div>
       )}

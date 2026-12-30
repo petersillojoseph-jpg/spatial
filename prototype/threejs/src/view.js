@@ -198,6 +198,9 @@ export async function createView(canvas) {
   function setVideo(video) {
     feed?.dispose()
     feed = video ? new T.VideoTexture(video) : null
+    // The player may already hold the only frame of an idle window. Three
+    // schedules subsequent uploads on new frames, so seed the first one now.
+    if (feed && video.readyState >= video.HAVE_CURRENT_DATA) feed.needsUpdate = true
     const primary = pool.m0
     if (primary) {
       primary.u.ui.value = feed || primary.tex

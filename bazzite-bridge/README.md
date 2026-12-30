@@ -2,6 +2,8 @@
 
 The bridge runs in the foreground on Bazzite GNOME Wayland. The local Phase 1 commands keep all frames on the laptop. Phase 2 adds an opt-in, view-only stream to one browser. Phase 3 provides the browser receiver and laptop preview. Remote control is available only through the explicit Phase 6 host mode. There is no desktop audio, recording, background service or automatic restart.
 
+For the full desktop assistant, use [JARVIS → 3D room → Share desktop](../desktop/README.md#3d-room). It starts this bridge as a local child, redeems its single-use challenge and waits for your GNOME source selection. The viewer and Mac launchers remain available separately.
+
 In the local 3D mirror, press **B** with the room focused or choose **Tools** → **Room HUD**. The [Phase 8 guide](../shared/workspace/README.md) describes photo manipulation, simulated agent states and lighting controls. Voice still requires explicit activation.
 
 ## Phase 6 · Control your PC from a Mac

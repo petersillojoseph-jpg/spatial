@@ -8,6 +8,8 @@ const actions = [
   'pin',
   'importPhoto',
   'capture',
+  'mirrorStart',
+  'mirrorStop',
   'connect',
   'voice',
   'end',

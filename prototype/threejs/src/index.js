@@ -164,9 +164,54 @@ function interactive() {
     },
   })
   if (embedded) {
+    // Only the local desktop parent can supply a video. Keep the live
+    // element outside snapshots and restore the user's sample layout on stop.
+    let saved
+    r.room.setDesktop = (video) => {
+      if (!!video === !!saved) return
+      canvas.onpointercancel()
+      r.setVideo(video)
+      r.room.mirroring = !!video
+      if (video) {
+        const fields = [
+          'displays',
+          'active',
+          'layout',
+          'auto',
+          'sel',
+          'cam',
+          'space',
+          'desk',
+          'deskTools',
+          'tool',
+          'entry',
+          'dock',
+          'qa',
+          'leave',
+          'online',
+          'link',
+          'beforeMax',
+          'note',
+        ]
+        saved = Object.fromEntries(fields.map((key) => [key, s[key]]))
+        single(s)
+        s.beforeMax = null
+        s.desk = s.note = s.qa = false
+        centerDisplay()
+      } else {
+        Object.assign(s, saved)
+        saved = null
+        sync()
+      }
+    }
     window.room = r.room
     r.room.fold = () => find('fold').click()
     r.room.center = () => {
+      if (saved) {
+        centerDisplay()
+        r.room.reset()
+        return
+      }
       s.cam = wide
       s.tool = ''
       s.sel = false
@@ -355,8 +400,8 @@ function interactive() {
       s.cam = wide
     }
     if (id === 'recall') s.cam = [0.23, 0, 67, 0, 0, 0.196]
-    if (capture && mirror) s.notice = 'Capture disabled while mirroring'
-    if (capture && !mirror) {
+    if (capture && (mirror || r.room.mirroring)) s.notice = 'Capture disabled while mirroring'
+    if (capture && !mirror && !r.room.mirroring) {
       r.render(s, view, runtime, null, { environment: lab.a.environment })
       let a = document.createElement('a')
       a.href = canvas.toDataURL()
@@ -701,35 +746,34 @@ function interactive() {
       if (!embedded) voice.update(dt, bar.hidden && !previewRoom)
     }
   }
+  function centerDisplay() {
+    lab.close()
+    if (mirror) voice.close()
+    reveal.cancel()
+    s.leave = s.sel = s.dock = s.entry = s.deskTools = false
+    s.online = true
+    s.link = 3
+    s.tool = ''
+    s.active = 0
+    Object.assign(s.displays[0], {
+      x: 0,
+      y: 1.26,
+      z: -1.32,
+      w: 1.54,
+      h: (1.54 * 9) / 16,
+      ry: 0,
+      bend: 0.065,
+      min: false,
+    })
+    s.cam = [0.067, 0, 51, 0, 0, 0.12]
+    s.reveal = 1
+    sync()
+  }
   if (mirror) {
-    // The same simulator powers the viewer. Pause it when the user switches
-    // to flat video, without changing their layout, curvature or reveal state.
-    function center() {
-      lab.close()
-      voice.close()
-      reveal.cancel()
-      s.leave = s.sel = s.dock = s.entry = s.deskTools = false
-      s.online = true
-      s.link = 3
-      s.tool = ''
-      s.active = 0
-      Object.assign(s.displays[0], {
-        x: 0,
-        y: 1.26,
-        z: -1.32,
-        w: 1.54,
-        h: (1.54 * 9) / 16,
-        ry: 0,
-        bend: 0.065,
-        min: false,
-      })
-      s.cam = [0.067, 0, 51, 0, 0, 0.12]
-      s.reveal = 1
-      sync()
-    }
+    // Pause the simulator in flat video without changing the layout.
     document.body.classList.add('mirroring')
     single(s)
-    center()
+    centerDisplay()
     window.workspace = {
       bindVoice(source) {
         voice.bindLive(source)
@@ -752,7 +796,7 @@ function interactive() {
         r.R.setRenderTarget(null)
         r.R.clear()
       },
-      center,
+      center: centerDisplay,
       controls: clean,
     }
     window.parent.dispatchEvent(new Event('workspace-ready'))

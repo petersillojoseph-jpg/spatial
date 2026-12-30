@@ -36,15 +36,21 @@ On the first request, allow JARVIS to take screenshots if GNOME asks. The portal
 
 **Privacy.** The main Codex thread and agent threads are ephemeral and read-only. Configured MCP servers and app connections are disabled for JARVIS work. Read-only file access can extend beyond the selected folder. Context, including relevant prior chat content and memory, can be sent to Codex. Use trusted folders. The main transcript and last six images are held in app memory. Codex may independently retain data, including messages sent into existing chats and generated images.
 
-**Troubleshooting.** Use the terminal command `codex login` with ChatGPT if signed out. If you unplug a microphone, choose System default in Settings and retry. Use headphones if echoes occur. Realtime is an experimental Codex feature dependent on your account, network and CLI. Set JARVIS_CODEX to override the executable path. JARVIS does not use a separate API key, local HTTP server or Gemini backend.
+**Troubleshooting.** Use the terminal command `codex login` with ChatGPT if signed out. If you unplug a microphone, choose System default in Settings and retry. Use headphones if echoes occur. Realtime is an experimental Codex feature dependent on your account, network and CLI. Set JARVIS_CODEX to override the executable path. JARVIS uses Codex authentication. The optional Screen Viewer helper opens a temporary loopback listener for local pairing.
 
 ## 3D room
+
+**Live desktop on Linux.** Open **JARVIS → 3D room → Share desktop**. In GNOME select one window or monitor. Use a single app window or another monitor to avoid a repeating mirror. JARVIS launches Screen Viewer internally, pairs over loopback and displays the source on a curved monitor. No second launcher, manual code or extra voice call is needed.
+
+Select **Worlds** to change the surroundings. **Flat** and **3D** keep the same stream. **Live · Stop** restores the sample layout and leaves any JARVIS voice call running. Exiting the room, locking, suspending, closing the app or revoking the portal grant ends capture. The live session has no fixed time limit.
+
+The local monitor is view-only. Dragging moves the virtual screen. Use the original app for typing and clicking. The video stays on the PC and excludes system audio. JARVIS does not send a continuous video feed to Codex. Explicit screenshot requests are separate and can include everything visible on the desktop.
 
 Open **3D room → Worlds** for Alpine lake, Penthouse, Japanese garden, Underwater or Orbit. Select the clock, weather, reactive light or Zen. **Spatial audio** controls local sound cues and ambience. **Room** returns to the simulated office. These settings last until you exit the room.
 
 Ask by voice or type “Take me to space” or “Switch to the Japanese garden at sunrise.” The foreground Codex task can request a built-in world, time, weather and Zen. Scene creation is unavailable. Manual changes need no Codex call.
 
-Select **3D room** at the top of JARVIS. **Room controls** → **Try sample image** works without a headset or an online request. The monitors are simulated. Use Screen Viewer for a live monitor. The Images, Settings, Agents and voice controls still use the same desktop session. New images open on floating surfaces.
+Select **3D room** at the top of JARVIS. **Room controls** → **Try sample image** works without a headset or an online request. The room starts with sample displays until you share a source. The Images, Settings, Agents and voice controls still use the same desktop session. New images open on floating surfaces.
 
 Drag to move, Shift-drag to resize, Alt-drag to turn and scroll for depth. Right-drag looks around. Click the room before using K for the desk or F1–F5 for simulated gestures. The toolbar stays available when the monitors collapse. **Exit 3D** restores the original HUD.
 
@@ -64,6 +70,7 @@ Normal builds use the committed `src/hud.wasm`. After editing the Blood sources 
 
 - `npm ci` restores JavaScript dependencies. Use Node 22 or later and the signed-in Codex CLI.
 - `npm start` builds the renderer and starts Electron.
+- On Bazzite, build Screen Viewer with `./cargo-host build --locked --release` in the spatial repository’s `bazzite-bridge` directory before installing JARVIS. The installer bundles that release if present. Development builds and installations without a bundle look for `~/.local/bin/screen-bridge`. WebGL 2, GNOME screen sharing, PipeWire and the bridge’s H.264 dependencies are required for the live room.
 - `npm run install:linux` builds a standalone per-user launcher with a bundled Electron runtime. Requires desktop-file-utils. Quit an older window before relaunching.
 - `npm test` runs offline session, input and Blood drawing tests.
 - `/usr/bin/python3 tests/screenshot_portal.py` verifies full-screen screenshot requests on a private D-Bus with a simulated portal. Requires dbus-python, PyGObject and dbus-daemon.

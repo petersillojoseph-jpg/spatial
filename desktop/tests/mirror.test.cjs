@@ -1,0 +1,103 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { EventEmitter } = require('node:events')
+const { PassThrough } = require('node:stream')
+const { randomUUID } = require('node:crypto')
+const mirror = require('../electron/mirror')
+
+const offer = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=recvonly\r\n'
+const answer = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=sendonly\r\n'
+function setup() {
+  const ui = {},
+    children = [],
+    sockets = [],
+    events = []
+  const shutdown = mirror({
+    action(name, fn) {
+      ui[name] = fn
+    },
+    paused: () => ui.locked,
+    emit: (...args) => events.push(args),
+    launch(file, args) {
+      assert.ok(file.endsWith('/screen-bridge'))
+      assert.deepEqual(args, ['stream', '--bind', '127.0.0.1', '--port', '0'])
+      const proc = Object.assign(new EventEmitter(), {
+        pid: 123,
+        stdout: new PassThrough(),
+        kill(signal) {
+          this.signalCode = signal
+        },
+      })
+      children.push(proc)
+      return proc
+    },
+    Socket: class {
+      sent = []
+      constructor(url, opts) {
+        assert.equal(url, 'ws://127.0.0.1:8765/session')
+        assert.equal(opts.headers.Origin, 'http://127.0.0.1:8765')
+        sockets.push(this)
+      }
+      send(value) {
+        this.sent.push(value)
+      }
+      close() {
+        this.closed = true
+      }
+    },
+  })
+  return { ui, children, sockets, events, shutdown }
+}
+
+test('desktop mirror pairs only its local helper and never forwards the code to the UI', async () => {
+  const { ui, children, sockets, events, shutdown } = setup()
+  const id = randomUUID()
+  const pending = ui.mirrorStart(id, offer)
+  assert.throws(() => ui.mirrorStart(randomUUID(), offer))
+  const proc = children[0]
+  proc.stdout.write('Viewer http://127.0.0.1:8765/\nPairing code 0123')
+  proc.stdout.write('4567 · expires in 120s\n')
+  const ws = sockets[0]
+  ws.onopen()
+  assert.deepEqual(ws.sent, ['01234567'])
+  ws.onmessage({ data: 'paired' })
+  assert.equal(ws.sent[1], offer)
+  ws.onmessage({ data: answer })
+  assert.equal(await pending, answer)
+  ui.mirrorStop(randomUUID())
+  assert.equal(proc.signalCode, undefined)
+  shutdown()
+  assert.ok(ws.closed)
+  assert.equal(proc.signalCode, 'SIGINT')
+  proc.emit('exit')
+  assert.equal(events.length, 1)
+  assert.equal(events[0][1].id, id)
+  assert.ok(!JSON.stringify(events).includes('01234567'))
+})
+
+test('reject non-video, locked and non-local requests and allow retry after cancellation', async () => {
+  const { ui, children, sockets } = setup()
+  const id = randomUUID()
+  for (const invalid of [
+    offer.replace('video', 'audio'),
+    offer.replace('recvonly', 'sendrecv'),
+    offer + offer,
+  ])
+    assert.throws(() => ui.mirrorStart(id, invalid))
+  ui.locked = true
+  assert.throws(() => ui.mirrorStart(id, offer))
+  assert.equal(children.length, 0)
+  ui.locked = false
+  const bad = ui.mirrorStart(id, offer)
+  children[0].stdout.write('Viewer http://192.168.1.2:8765/\nPairing code 12345678 · expires\n')
+  await assert.rejects(bad)
+  assert.equal(sockets.length, 0)
+  const pending = ui.mirrorStart(id, offer)
+  ui.mirrorStop(id)
+  await assert.rejects(pending)
+  const retry = ui.mirrorStart(randomUUID(), offer)
+  children[1].emit('exit')
+  assert.equal(children[2].signalCode, undefined)
+  children[2].emit('error', Error('Missing'))
+  await assert.rejects(retry, /installation/)
+})

@@ -1018,7 +1018,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     link.click()
   }
   function capture() {
-    if (window.workspace) {
+    if (window.workspace || r.room.mirroring) {
       el('p', sheet, 'Screenshots are disabled while mirroring a desktop.')
       return
     }
@@ -1053,7 +1053,7 @@ export function studio({ r, canvas, aside, main, get, doIt, explore, voice, film
     preview.hidden = true
     let actions = row()
     function snap() {
-      if (tab !== 'capture' || film()) return
+      if (tab !== 'capture' || film() || r.room.mirroring) return
       const s = structuredClone(get()),
         v = { items: {} }
       if (kind === 'Model') {

@@ -128,3 +128,9 @@ In `desktop` run `npm run build` then `TEST_ROOM=1 TEST_SCENE=1 TEST_LOOPBACK=1 
 ### Phase 9 worlds
 
 Use the [asset build](../shared/worlds/README.md) to regenerate the five GLBs and Retina light plates. A second local build on the same Vulkan device reproduced all ten files byte for byte. The simulator workspace test visits each world, switches weather, toggles Zen and local audio, restores the layout and exercises a missing garden asset. The desktop room smoke test injects an Orbit request into the renderer. The session unit test checks tool validation including stale turns and worker threads. These tests use synthetic inputs. Live Codex interpretation, headset rendering and host application audio routing are outside their scope.
+
+### Integrated desktop viewing
+
+Build the bridge release, install it at `~/.local/bin/screen-bridge` for development and build the desktop app with `npm run build` from `desktop`. Run `/usr/bin/python3 tests/portal.py --jarvis` from `bazzite-bridge` in a graphical session. To check the installed Electron bundle set `TEST_ENTRY="$HOME/.local/share/jarvis-desktop/current/resources/app/electron/main.js"`. The desktop checks require a signed-in CLI. Use the private fixture to keep the real desktop, camera and microphone out of the test.
+
+The room test first verifies the rendered pixels of a paused single-frame video. The fixture then supplies a synthetic PipeWire video through a private portal, exercises the integrated WebRTC receiver in 3D and flat views, changes worlds, folds and unfolds the display, opens images and agents, and checks that ending video leaves the local voice loopback connected. Confirm the portal closes. Run the independent bridge stream and lock checks as well. Real source selection and Quest hardware still need manual verification.

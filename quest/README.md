@@ -2,6 +2,18 @@
 
 There is no Unity project or APK yet. [Foundation](https://github.com/petersillojoseph-jpg/spatial/issues/1) is the first device milestone. Use Quest 3 on the normal Horizon OS runtime.
 
+## First Quest 3 session after the desktop worlds
+
+Phase 9 on the desktop delivered five worlds. The headset version of **Stage 9** brings the worlds, lighting, weather, Zen and spatial audio into stereo around the live desktop. First prove the foundation and streaming stages of the [device roadmap](../docs/ROADMAP.md). Stage 10 is reserved for room memory and capture.
+
+1. Verify a synthetic feed in the headset browser on a trusted LAN. Then share one approved window, check the corners, read small text and measure delay. Revoke the grant and confirm playback stops.
+2. Build a standalone OpenXR client with one stereo screen at a comfortable distance. Test passthrough, recentering, pinch to move, two-hand resizing and safe release on tracking loss. Start with a single built-in world and measure frame time, decoder load and heat before adding the others.
+3. Connect the headset to the PC's existing assistant session with explicit microphone permission. Keep the desk usable when voice is off. Verify separate stop controls for voice and display sharing, then test reconnect and return to passthrough.
+
+4. For the headset world trials, inspect the Bloodshot sets with both eyes while leaning and turning. Check the Retina light projections at different viewpoints, smooth weather and daylight changes, directional sound when moving a screen, and legibility in Zen. Reduce effect density if needed and verify a comfortable return to passthrough.
+
+The current LAN receiver shows flat video. Running it in the headset browser does not install the native room.
+
 ## Browser receiver trial
 
 The [Phase 3 receiver](../bazzite-bridge/README.md) runs on the laptop today. A headset is optional for development. When available, use its browser to try the private LAN test pattern after verifying the host certificate. Follow the [receiver checks](../docs/TESTING.md). Fullscreen browser playback and native OpenXR deployment have separate acceptance tests.

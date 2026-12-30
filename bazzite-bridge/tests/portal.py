@@ -130,6 +130,20 @@ class Portal(dbus.service.Object):
         stub = directory / "flatpak"
         stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$XDG_RUNTIME_DIR/viewer-args"\n')
         stub.chmod(0o700)
+        if mode == "--jarvis":
+            desktop = BINARY.parents[3] / "desktop"
+            cmd = ["node_modules/.bin/electron", "--ozone-platform=x11", "scripts/desktop-smoke.cjs"]
+            env = {**os.environ, "GIO_USE_VFS": "local", "TEST_ROOM": "1", "TEST_MIRROR": "1", "TEST_LOOPBACK": "1",
+                   "FIXTURE_BUS": os.environ["DBUS_SESSION_BUS_ADDRESS"]}
+            with process(cmd, cwd=desktop, env=env) as child:
+                deadline = time.monotonic() + 100
+                while child.poll() is None:
+                    GLib.MainContext.default().iteration(False)
+                    time.sleep(0.003)
+                    assert time.monotonic() < deadline, "Desktop did not stop"
+                assert child.returncode == 0 and self.opened and self.session.closed
+            print("PASS private desktop portal opened and released")
+            return
         with process(["node", "tests/stream.cjs", mode], cwd=BINARY.parents[2],
                      env={**os.environ, "GIO_USE_VFS": "local", "BRIDGE": str(BINARY), "TEST_BIND": os.environ["TEST_BIND"] if mode.startswith("control") else "",
                           "PATH": str(directory) + os.pathsep + os.environ["PATH"],

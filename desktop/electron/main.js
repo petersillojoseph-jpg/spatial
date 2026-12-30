@@ -16,6 +16,9 @@ const { pathToFileURL } = require('node:url')
 const Session = require('./session')
 const dist = path.resolve(__dirname, '../dist')
 const origin = 'jarvis://app/'
+// Screen Viewer accepts packets only from its paired loopback peer.
+// Chromium otherwise sends the ICE probes from a LAN interface on Linux.
+if (process.platform === 'linux') app.commandLine.appendSwitch('allow-loopback-in-peer-connection')
 app.setName('JARVIS')
 app.setDesktopName('jarvis-desktop.desktop')
 protocol.registerSchemesAsPrivileged([
@@ -81,9 +84,16 @@ function boot() {
       backgroundThrottling: false,
     },
   })
+  const stopMirror = require('./mirror')({ action, emit, paused: () => host.paused })
+  win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
+    if (isMainFrame && !isSameDocument) stopMirror()
+  })
+  win.on('closed', stopMirror)
+  app.on('before-quit', stopMirror)
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.webContents.on('render-process-gone', () => {
+    stopMirror()
     host.shutdown()
     app.quit()
   })
@@ -144,6 +154,7 @@ function boot() {
   action('close', () => win.close())
   function pause() {
     host.paused = true
+    stopMirror()
     emit('suspend')
     host.stop().catch(() => {})
   }

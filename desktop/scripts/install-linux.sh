@@ -19,6 +19,13 @@ mv "$stage/electron" "$stage/jarvis-desktop"
 bundle="$stage/resources/app"
 mkdir -p "$bundle"
 cp -a dist electron package.json LICENSE "$bundle/"
+# Bundle the same release helper as Screen Viewer if built in this checkout.
+for bridge in ../bazzite-bridge/target/release/screen-bridge spatial/bazzite-bridge/target/release/screen-bridge; do
+  if [[ -x "$bridge" ]]; then
+    install -m755 "$bridge" "$bundle/screen-bridge"
+    break
+  fi
+done
 tmp="$stage/jarvis-desktop.desktop"
 cat > "$tmp" <<ENTRY
 [Desktop Entry]

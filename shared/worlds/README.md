@@ -1,6 +1,6 @@
 # Phase 9 · Built-in worlds
 
-Open **3D room → Worlds** in JARVIS. In Screen Viewer, select **3D**, click the room and press **B** for the room HUD. The [laptop preview](../workspace/README.md) has the same controls. Use **Collapse** for a clear view and right-drag to look around.
+Open **3D room → Worlds** in JARVIS. Choose **Share desktop** from the room toolbar to bring a live monitor or window into the selected world. In Screen Viewer, select **3D**, click the room and press **B** for the room HUD. The [laptop preview](../workspace/README.md) has the same controls. Use **Collapse** for a clear view and right-drag to look around.
 
 - Pick a world, then use the clock, weather and light controls. **Room** returns to the simulated office and clears the time, weather, Zen and ambience overrides.
 - **Zen** leaves the active monitor visible and slows the scenery. Toggle it again to bring the other surfaces back without moving them.

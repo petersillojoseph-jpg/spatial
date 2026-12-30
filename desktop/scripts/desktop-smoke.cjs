@@ -6,6 +6,14 @@ const fs = require('node:fs'),
   os = require('node:os')
 const { execFileSync } = require('node:child_process')
 const assert = require('node:assert/strict')
+if (process.env.TEST_MIRROR) {
+  assert.ok(process.env.FIXTURE_BUS && process.env.FIXTURE_BUS === process.env.DBUS_SESSION_BUS_ADDRESS)
+  assert.equal(process.env.DBUS_SYSTEM_BUS_ADDRESS, process.env.FIXTURE_BUS)
+  assert.equal(process.env.PIPEWIRE_RUNTIME_DIR, process.env.XDG_RUNTIME_DIR)
+  assert.ok(fs.existsSync(path.join(process.env.XDG_RUNTIME_DIR, 'flatpak')))
+  assert.ok(fs.existsSync(path.join(process.env.XDG_RUNTIME_DIR, 'pipewire-0')))
+  assert.ok(process.env.TEST_ROOM && process.env.TEST_LOOPBACK && !process.env.TEST_VOICE)
+}
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-ui-'))
 console.log('Test artifacts:', root)
 app.setPath('userData', root)
@@ -279,6 +287,50 @@ app.on('browser-window-created', (_, w) => {
         await shot('worlds')
         await js(world + ".querySelector('[data-scene=Passthrough]').click()")
         await roomClick('Worlds')
+        // A static desktop can go idle after just one frame. Attach a paused
+        // synthetic stream after its sole frame and verify the actual WebGL pixels.
+        await js(`(async () => {
+          const canvas = document.createElement('canvas')
+          canvas.width = 320
+          canvas.height = 180
+          const ctx = canvas.getContext('2d')
+          const player = window.idlePlayer = document.createElement('video')
+          player.muted = true
+          player.srcObject = canvas.captureStream(0)
+          ctx.fillStyle = '#20e057'
+          ctx.fillRect(0, 0, 320, 180)
+          player.srcObject.getVideoTracks()[0].requestFrame()
+          await player.play()
+          player.pause()
+          testRoom.setDesktop(player)
+        })()`)
+        await delay(900)
+        const [width, height] = w.getContentSize()
+        const pixel = await wc.capturePage({ x: width >> 1, y: height >> 1, width: 1, height: 1 })
+        assert.ok(pixel.toBitmap()[1] > 175, 'Missing first desktop frame')
+        await js(
+          'testRoom.setDesktop(null); idlePlayer.srcObject.getTracks()[0].stop(); idlePlayer.srcObject = null',
+        )
+        if (process.env.TEST_MIRROR) {
+          await click('Share desktop')
+          const playing =
+            "document.querySelector('.desktopVideo')?.videoWidth > 0 && document.querySelector('.shareStop')?.textContent.includes('Live')"
+          for (let i = 0; i < 150 && !(await js(playing)); i++) await delay(100)
+          assert.ok(
+            await js(playing),
+            await js("document.querySelector('.shareNotice,.shareStop')?.textContent"),
+          )
+          await js(
+            "window.sharedTrack = document.querySelector('.desktopVideo').srcObject.getVideoTracks()[0]; void 0",
+          )
+          wc.send('jarvis:event', 'environment', { scene: 'Alpine lake', weather: 'Clear', hour: 12 })
+          await delay(1500)
+          assert.equal(await js('testRoom.mirroring'), true)
+          await shot('desktopLive')
+          await roomClick('Flat')
+          await shot('desktopFlat')
+          await roomClick('3D')
+        }
         await roomClick('Room controls')
         await roomClick('Try sample image')
         await shot('roomSample')
@@ -344,6 +396,24 @@ app.on('browser-window-created', (_, w) => {
         for (let i = 0; i < 120 && !(await js(speaking)); i++) await delay(100)
         assert.ok(await js(speaking), 'No return audio on the local peer')
         await shot('loopback')
+        if (process.env.TEST_MIRROR) {
+          assert.ok(
+            await js(
+              "document.querySelector('.desktopVideo').currentTime > 1 && sharedTrack.readyState === 'live'",
+            ),
+          )
+          await click('Stop sharing')
+          await delay(850)
+          assert.ok(
+            await js(
+              "sharedTrack.readyState === 'ended' && !document.querySelector('.desktopVideo').srcObject",
+            ),
+          )
+          assert.ok(await js(speaking))
+          assert.equal(await js('testRoom.mirroring'), false)
+          await shot('desktopRestored')
+          console.log('PASS local desktop, flat view, worlds, images, voice and independent teardown')
+        }
         await checkOrb()
         await checkDock()
         await click('Mute (Ctrl M)')
