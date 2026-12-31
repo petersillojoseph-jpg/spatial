@@ -1,7 +1,7 @@
 // Codex owns signaling and authentication. Chromium handles the duplex media.
 export class Voice {
-  constructor({ signal, state, message, meter, failure, microphone = '', speaker = '', capture }) {
-    Object.assign(this, { signal, state, message, meter, failure, microphone, speaker, capture })
+  constructor({ signal, state, message, meter, failure, microphone = '', speaker = '', capture, wake }) {
+    Object.assign(this, { signal, state, message, meter, failure, microphone, speaker, capture, wake })
     this.peer = new RTCPeerConnection()
     this.output = new Audio()
     this.context = new AudioContext({ latencyHint: 'interactive' })
@@ -40,17 +40,19 @@ export class Voice {
     if (this.closed) return
     if (this.speaker) await this.output.setSinkId(this.speaker)
     if (this.closed) return
-    const stream = this.capture
-      ? await this.capture(this.context)
-      : await navigator.mediaDevices.getUserMedia({
-          video: false,
-          audio: {
-            deviceId: this.microphone ? { exact: this.microphone } : undefined,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        })
+    const stream = this.wake
+      ? this.wake.destination.stream
+      : this.capture
+        ? await this.capture(this.context)
+        : await navigator.mediaDevices.getUserMedia({
+            video: false,
+            audio: {
+              deviceId: this.microphone ? { exact: this.microphone } : undefined,
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          })
     if (this.closed) {
       stream.getTracks().forEach((t) => t.stop())
       return
@@ -94,6 +96,7 @@ export class Voice {
     if (!this.closed) await this.peer.setRemoteDescription({ type: 'answer', sdp })
   }
   mute(flag) {
+    this.wake?.mute(flag)
     this.input?.getTracks().forEach((t) => (t.enabled = !flag))
   }
   fail(e) {
@@ -104,6 +107,9 @@ export class Voice {
     this.closed = true
     clearTimeout(this.timer)
     clearInterval(this.interval)
+    clearInterval(this.idle)
+    clearTimeout(this.greeting)
+    this.wake?.close()
     this.input?.getTracks().forEach((t) => t.stop())
     this.output.pause()
     this.output.srcObject?.getTracks().forEach((t) => t.stop())

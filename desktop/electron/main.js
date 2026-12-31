@@ -1,6 +1,7 @@
 const {
   app,
   BrowserWindow,
+  Notification,
   ipcMain,
   dialog,
   protocol,
@@ -50,13 +51,26 @@ function action(key, handler) {
     return handler(...args)
   })
 }
+let quitting = false
+function reveal() {
+  if (!win || win.isDestroyed()) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
 function boot() {
   const root = path.join(app.getPath('userData'), 'Voice')
   fs.mkdirSync(root, { recursive: true, mode: 0o700 })
   const profile = new Profile(app.getPath('home'))
+  const wake = require('./wake')(app, profile)
+  const hidden = process.argv.includes('--background')
+  if (hidden && !wake.settings().enabled) return app.quit()
+  let background = hidden
   host = new Session(root, emit, undefined, profile)
   protocol.handle('jarvis', (req) => {
     const u = new URL(req.url)
+    const asset = u.host === 'app' && u.pathname.startsWith('/wake-v1/') && wake.asset(u.pathname.slice(9))
+    if (asset) return net.fetch(pathToFileURL(asset).href)
     const file = path.resolve(dist, '.' + decodeURIComponent(u.pathname))
     if (u.host !== 'app' || !file.startsWith(dist + path.sep)) return new Response(null, { status: 403 })
     return net.fetch(pathToFileURL(file).href)
@@ -116,7 +130,36 @@ function boot() {
   })
   require('./actions')({ host, win, action, dialog, nativeImage })
   action('connect', () => host.connect())
-  action('voice', (...args) => host.start(...args))
+  action('voice', (...args) => {
+    if (host.paused) throw Error('Unlock your desktop to start voice.')
+    return host.start(...args)
+  })
+  action('wake', (...args) => ({ ...wake.settings(...args), background }))
+  action('reveal', () => {
+    if (!host.paused) reveal()
+  })
+  action('quit', () => app.quit())
+  let notice
+  action('wakeStatus', (status) => {
+    notice?.close()
+    if (!status || !wake.settings().enabled || host.paused || !Notification.isSupported()) return
+    const body = {
+      live: 'Codex voice activated. Click to open Jarvis.',
+      error: 'Voice unavailable. Open Jarvis to check the microphone and Codex connection.',
+    }[status]
+    if (!body) return
+    notice = new Notification({ title: 'JARVIS', body, silent: true, icon: path.join(dist, 'jarvis.png') })
+    notice.on('click', reveal)
+    notice.show()
+  })
+  action('greet', (token) => {
+    if (host.paused || !wake.settings().enabled || !host.call || token !== host.call) return
+    return host.client.rpc('thread/realtime/appendText', {
+      threadId: host.thread,
+      role: 'user',
+      text: 'Hey Jarvis.',
+    })
+  })
   action('end', () => host.stop())
   action('stop', () => host.interrupt())
   action('send', (...args) => host.send(...args))
@@ -181,19 +224,32 @@ function boot() {
     emit('resume')
   }
   require('./gestures')({ app, powerMonitor, action, resume, pause })
-  win.once('ready-to-show', () => win.show())
+  win.on('show', () => {
+    background = false
+    emit('background', false)
+  })
+  win.on('close', (e) => {
+    if (quitting || !wake.settings().enabled) return
+    e.preventDefault()
+    background = true
+    stopMirror()
+    emit('background', true)
+    win.hide()
+  })
+  win.once('ready-to-show', () => {
+    if (!background) win.show()
+  })
   win.loadURL(origin + 'index.html')
 }
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
-  app.on('second-instance', () => {
-    if (win) {
-      win.restore()
-      win.show()
-      win.focus()
-    }
+  app.on('second-instance', (_, argv) => {
+    if (!argv.includes('--background')) reveal()
   })
   app.whenReady().then(boot)
   app.on('window-all-closed', () => app.quit())
-  app.on('before-quit', () => host?.shutdown())
+  app.on('before-quit', () => {
+    quitting = true
+    host?.shutdown()
+  })
 }

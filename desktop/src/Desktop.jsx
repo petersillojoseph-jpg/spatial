@@ -107,6 +107,7 @@ function Preferences({ c, still, setStill }) {
   const prefs = c.prefs.current
   const save = (key, value) => {
     prefs[key] = value
+    if (key === 'microphone') c.refreshWake()
     localStorage.setItem('devices', JSON.stringify(prefs))
   }
   const model = c.models.find((m) => m.id === c.model)
@@ -144,7 +145,10 @@ function Preferences({ c, still, setStill }) {
               disabled={busy}
               onChange={(m) => c.setEffort(m.id)}
             />
-            <p>Full local access · Commands can run without prompts · GitHub {c.github ? 'connected' : 'unavailable'}</p>
+            <p>
+              Full local access · Commands can run without prompts · GitHub{' '}
+              {c.github ? 'connected' : 'unavailable'}
+            </p>
             <div className="folder">
               <Blood />
               <button
@@ -213,7 +217,41 @@ function Preferences({ c, still, setStill }) {
               </label>
             ))}
 
-            <p>Start voice to stream your microphone to Codex. Change devices between calls.</p>
+            <label>
+              Listen for “Hey Jarvis”
+              <span className="toggle">
+                <Blood kind="switch" args={[+c.wake.enabled]} />
+                <input
+                  type="checkbox"
+                  disabled={!c.wake.available || c.active}
+                  checked={c.wake.enabled}
+                  onChange={(e) => c.setWake(e.target.checked)}
+                />
+              </span>
+            </label>
+            <p>
+              {c.wake.available
+                ? 'Local microphone detection, including in the background. After activation, audio goes to Codex. Anyone nearby can trigger commands.'
+                : 'For optional wake words, install the local models with scripts/install-wake.sh and restart Jarvis.'}
+            </p>
+            {c.wake.enabled && (
+              <>
+                <Slider
+                  title="Sensitivity"
+                  value={c.wake.level}
+                  choices={['Low', 'Balanced', 'High'].map((name, id) => ({ name, id }))}
+                  disabled={c.active}
+                  onChange={(m) => c.setWake(true, m.id)}
+                />
+                <p>
+                  {c.wake.startup && 'Starts at login. '}Close hides Jarvis. Say “open the UI” or “go to
+                  sleep” during voice.
+                </p>
+                <button className="device" onClick={() => api.quit()}>
+                  Quit Jarvis
+                </button>
+              </>
+            )}
           </>
         )}
         {tab === 'Motion' && (
@@ -448,7 +486,11 @@ export default function Desktop() {
     e.preventDefault()
     const value = photo ? prompt : text
     if (!value.trim() || busy || c.work) return
-    const prefix = edit ? 'Edit this image: ' : photo ? 'Image request (generate unless I ask to find existing images): ' : ''
+    const prefix = edit
+      ? 'Edit this image: '
+      : photo
+        ? 'Image request (generate unless I ask to find existing images): '
+        : ''
     if (await c.submit(prefix + value.trim(), edit)) {
       setEdit(null)
       if (photo) setPrompt('')
@@ -515,6 +557,10 @@ export default function Desktop() {
     enterRoom(false)
     setRoom(null)
   }
+  useEffect(() => {
+    if (c.background && inRoom) leaveRoom()
+  }, [c.background])
+  if (c.background) return null
   const item = ([id, Icon]) => (
     <motion.button
       type="button"
@@ -558,7 +604,13 @@ export default function Desktop() {
             {live ? 'Codex live' : c.link}
             {c.started > 0 && <Timer since={c.started} />}
             <span className="micState">
-              {live && !c.muted ? 'Mic on' : c.state === 'connecting' ? 'Connecting' : 'Mic off'}
+              {live && !c.muted
+                ? 'Mic on'
+                : c.state === 'connecting'
+                  ? 'Connecting'
+                  : c.listening
+                    ? 'Wake word on'
+                    : 'Mic off'}
             </span>
           </div>
           <div className="roomControls">
@@ -608,7 +660,11 @@ export default function Desktop() {
             />
             <span className="separate" />
             <Button icon={Minus} title="Minimize" action={() => api.minimize()} />
-            <Button icon={X} title="Close JARVIS" action={() => api.close()} />
+            <Button
+              icon={X}
+              title={c.wake.enabled ? 'Hide JARVIS' : 'Close JARVIS'}
+              action={() => api.close()}
+            />
           </div>
         </header>
         <section className={roomView ? 'scene roomOrb' : 'scene'}>
@@ -769,8 +825,14 @@ export default function Desktop() {
                       title={c.selected.source.url}
                       onClick={() => api.imageSource(c.selected.source.url).catch(c.fail)}
                     >
-                      {[c.selected.source.title, c.selected.source.creator, c.selected.source.license, 'Openverse ↗']
-                        .filter(Boolean).join(' · ')}
+                      {[
+                        c.selected.source.title,
+                        c.selected.source.creator,
+                        c.selected.source.license,
+                        'Openverse ↗',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </button>
                   )}
                   <div className="film">

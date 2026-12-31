@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { WakeListener, voiceCommand } from './wake.mjs'
 import { Voice } from './voice.mjs'
 
 export const api = window.jarvis
@@ -31,6 +32,11 @@ export function useCall() {
   const [hand, setHandEnabled] = useState(false),
     [handPaused, setHandPaused] = useState(true),
     [pending, setPending] = useState(false)
+  const [wake, updateWake] = useState({ enabled: false, available: false, level: 1 })
+  const [background, setBackground] = useState(true)
+  const [listening, setListening] = useState(false)
+  const [revision, restartWake] = useState(0)
+  const wakeStart = useRef()
   const call = useRef(),
     sequence = useRef(0),
     levels = useRef(blank()),
@@ -47,6 +53,15 @@ export function useCall() {
     connected = link === 'Codex ready'
   function fail(e) {
     setError(describe(e))
+  }
+  async function setWake(enabled, level) {
+    try {
+      const result = await api.wake(enabled, level)
+      updateWake(result)
+      setBackground(result.background)
+    } catch (e) {
+      fail(e)
+    }
   }
   async function setHand(enabled) {
     try {
@@ -95,6 +110,13 @@ export function useCall() {
   }, [selected?.id])
   function caption({ role, text, done }) {
     if (typeof text !== 'string' || !['assistant', 'user'].includes(role)) return
+    if (call.current && role === 'user') {
+      call.current.activity = Date.now()
+      call.current.heard = true
+      const command = voiceCommand({ role, text, done })
+      if (command === 'open') api.reveal().catch(fail)
+      if (command === 'end') end()
+    }
     setHistory((old) => {
       if (done) text = text.replace(/ +([,.!?])/g, '$1').trim()
       const lines = old.slice(-199)
@@ -109,6 +131,7 @@ export function useCall() {
     if (!session) return
     call.current = null
     session.close()
+    if (session.wake) api.wakeStatus(reason ? 'error' : '').catch(fail)
     levels.current = blank()
     lastSound.current = 0
     setHistory((rows) => rows.map((m) => ({ ...m, done: true })))
@@ -123,13 +146,16 @@ export function useCall() {
       .catch(fail)
       .finally(() => setState('idle'))
   }
-  function start() {
-    if (call.current || active || !connected || !effort || pending || work) return
+  function start(listener) {
+    if (!(listener instanceof WakeListener)) listener = null
+    if (call.current || active || !connected || !effort || pending || work || handPaused)
+      return listener?.close()
     setError('')
     setState('connecting')
     const token = ++sequence.current
     try {
       const voice = new Voice({
+        wake: listener,
         microphone: prefs.current.microphone,
         speaker: prefs.current.speaker,
         signal: (sdp) => api.voice({ model, effort }, sdp, token),
@@ -137,6 +163,20 @@ export function useCall() {
           if (call.current === voice) {
             setState('live')
             setStarted(Date.now())
+            if (listener) {
+              voice.activity = Date.now()
+              listener.live()
+              api.wakeStatus('live').catch(fail)
+              // A bare wake word never went up the wire. Ask for a spoken greeting
+              // only if the user did not continue with a command.
+              voice.greeting = setTimeout(() => {
+                if (call.current === voice && !voice.heard && voice.input.getAudioTracks()[0].enabled)
+                  api.greet(token).catch(fail)
+              }, 2000)
+              voice.idle = setInterval(() => {
+                if (call.current === voice && Date.now() - voice.activity > 45000) end()
+              }, 1000)
+            }
           }
         },
         message: (m) => {
@@ -148,6 +188,10 @@ export function useCall() {
         meter: (a, b, bands) => {
           if (call.current !== voice) return
           const now = performance.now()
+          if (listener && voice.activity) {
+            if (a > 0.065 || b > 0.019) voice.heard = true
+            if (b > 0.019) voice.activity = Date.now()
+          }
           if (b > 0.019) lastSound.current = now
           setSpeaking(lastSound.current > 0 && now - lastSound.current < 400)
           levels.current = { energy: Math.max(a, b), bands }
@@ -159,10 +203,54 @@ export function useCall() {
           end(e.name === 'NotAllowedError' ? 'Allow microphone access to start voice.' : e)
       })
     } catch (e) {
+      listener?.close()
       setState('idle')
       fail(e)
     }
   }
+  wakeStart.current = start
+  useEffect(() => {
+    if (!wake.enabled || handPaused || active || pending || work || !connected || !effort) return
+    let listener,
+      timer,
+      disposed = false,
+      warned = false
+    function listen() {
+      listener = new WakeListener(prefs.current.microphone, wake.level, (event, source) => {
+        if (event === 'lost') {
+          if (call.current?.wake === source) end('Microphone disconnected.')
+          return
+        }
+        if (disposed) return
+        setListening(event === 'ready')
+        if (event === 'wake') wakeStart.current(source)
+        if (event === 'ready' && warned) {
+          setError((old) => (old.startsWith('Hey Jarvis unavailable.') ? '' : old))
+          api.wakeStatus('').catch(fail)
+          warned = false
+        }
+        if (event === 'failed') {
+          fail('Hey Jarvis unavailable. Check the microphone and local models. Retrying.')
+          if (!warned) api.wakeStatus('error').catch(fail)
+          warned = true
+          timer = setTimeout(listen, 30000)
+        }
+      })
+    }
+    timer = setTimeout(listen, 450)
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+      if (listener && listener !== call.current?.wake) listener.close()
+      setListening(false)
+    }
+  }, [wake, revision, handPaused, active, pending, work, connected, !!effort])
+  useEffect(() => {
+    if (wake.enabled && link === 'Offline') {
+      const timer = setTimeout(() => connect(), 30000)
+      return () => clearTimeout(timer)
+    }
+  }, [wake.enabled, link])
   useEffect(() => {
     const unbind = api.events((kind, data) => {
       if (data?.token != null && (!call.current || data.token !== sequence.current)) return
@@ -172,6 +260,10 @@ export function useCall() {
           setWork('')
           end()
           fail(data)
+          break
+        case 'background':
+          setBackground(data)
+          if (data) end()
           break
         case 'suspend':
           setHandPaused(true)
@@ -212,6 +304,7 @@ export function useCall() {
           break
       }
     })
+    setWake()
     setHand()
     connect()
     return () => {
@@ -254,6 +347,11 @@ export function useCall() {
             ? 'Mic muted'
             : work || (state === 'live' ? 'Listening' : connected ? 'Standing by' : link)
   return {
+    wake,
+    setWake,
+    listening,
+    background,
+    refreshWake: () => restartWake((n) => n + 1),
     models,
     model,
     setModel,

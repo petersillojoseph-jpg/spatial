@@ -18,6 +18,16 @@ Open **JARVIS** in the app launcher and wait for **Codex ready**. Select **Start
 | Pin | Turn always-on-top on or off |
 | Settings | Choose task model, effort, audio devices, motion and a project folder |
 
+### Hands-free voice on Linux
+
+Run `bash scripts/install-wake.sh` once for personal use, restart the installed app and enable **Settings → Audio → Listen for “Hey Jarvis”**. Choose a microphone and adjust sensitivity there. The installer verifies pinned downloads under `~/.local/share/jarvis/wake-v1`. The [openWakeWord models](https://github.com/dscripka/openWakeWord/releases/tag/v0.5.1) have [CC BY-NC-SA 4.0 terms](https://creativecommons.org/licenses/by-nc-sa/4.0/). ONNX Runtime Web runs locally in a worker. The downloads stay outside Git.
+
+- **Hey Jarvis** starts an online Codex call without opening the window. Wait for the greeting or continue with your request. The desktop shows a notification when the call connects if notifications are allowed.
+- **Hey Jarvis, open the UI** or **open the UI** during voice brings up the same session. **Go to sleep** or **stop listening** ends voice and returns to local detection. Wake-initiated calls time out after 45 seconds without user transcription or assistant playback.
+- With wake enabled, **×** ends voice and mirroring, hides the HUD and keeps local detection running. Open the launcher to bring it back. **Quit Jarvis** in Audio stops the app until the next launch or login. Disabling wake removes its login entry and stops standby microphone use.
+
+Wake listens when Codex is ready and idle. Lock and suspend pause it. No pre-wake speech is sent. Speech after activation can reach Codex under your account with full desktop permissions. The phrase does not identify the speaker. Disable wake around untrusted speakers and media.
+
 **Scene.** Drag the window by its top bar. Drag the orb within the app, or double-click it to recenter. A generated room backdrop shifts with the pointer. A projected sphere, inclined orbits and sound-driven ribbons animate independently. The desktop remains private behind the app. Enable Reduce motion for a stationary view.
 
 **Images.** Drag a photo slowly to suspend it or flick it to bounce. Scroll over a picture to adjust depth. Double-click for a full preview. Use the strip to recall a picture or select it and use the arrow keys. Edit sends the selected image and your instructions to Codex. Imported photos appear locally.
