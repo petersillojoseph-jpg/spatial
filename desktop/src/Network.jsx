@@ -1,6 +1,18 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUp, ChevronLeft, Orbit, Square, Search, Brain, AudioLines, Check } from 'lucide-react'
+import {
+  ArrowUp,
+  ChevronLeft,
+  Orbit,
+  Square,
+  Search,
+  Brain,
+  AudioLines,
+  Check,
+  Paperclip,
+  Image,
+  X,
+} from 'lucide-react'
 import Blood from './Blood'
 import { api } from './useCall'
 
@@ -19,6 +31,8 @@ export default function Network({ c, jobs }) {
   const [memory, remember] = useState(null),
     [text, write] = useState(''),
     [pending, wait] = useState(false)
+  const [delivery, setDelivery] = useState('auto')
+  const [files, setFiles] = useState([])
   const sequence = useRef(0)
   const assigned = jobs.filter((j) => j.threadId === selected?.id)
   const active = assigned.some((j) => j.state === 'Running')
@@ -58,15 +72,33 @@ export default function Network({ c, jobs }) {
   }, [])
   async function submit(e) {
     e.preventDefault()
-    if (!text.trim() || pending) return
+    if ((!text.trim() && !files.length) || pending) return
     wait(true)
     try {
-      await api.delegate({ model: c.model, effort: c.effort }, text.trim(), selected?.id)
+      await api.delegate(
+        { model: c.model, effort: c.effort },
+        text.trim() || 'Please see the attached files.',
+        selected?.id,
+        agents ? 'auto' : delivery,
+        files.map((f) => f.id),
+      )
+      setFiles([])
       write('')
     } catch (e) {
       c.fail(e)
     } finally {
       wait(false)
+    }
+  }
+  async function attach() {
+    const token = sequence.current
+    try {
+      const picked = await api.pickAttachments()
+      if (sequence.current !== token) return
+      if (files.length + picked.length > 8) throw Error('Choose up to eight attachments.')
+      setFiles((prev) => [...prev, ...picked])
+    } catch (e) {
+      c.fail(e)
     }
   }
   const jobView = (j) => (
@@ -83,6 +115,13 @@ export default function Network({ c, jobs }) {
         )}
       </div>
       <h4>{j.task}</h4>
+      {j.attachments && (
+        <small>
+          {j.attachments.images} images · {j.attachments.audio} audio · {j.attachments.localFiles.length}{' '}
+          local files
+        </small>
+      )}
+      {j.state === 'Steered' && <p>Codex accepted this direction on the running turn.</p>}
       {j.state === 'Queued' && (
         <p>Added to the open chat’s Codex queue. The other session controls when it runs.</p>
       )}
@@ -161,6 +200,8 @@ export default function Network({ c, jobs }) {
             className="shortcut"
             onClick={() => {
               choose(null)
+              setFiles([])
+              setDelivery('auto')
               write('')
             }}
           >
@@ -179,7 +220,9 @@ export default function Network({ c, jobs }) {
             {page?.cursor && <button onClick={() => load(page.cursor)}>Earlier messages</button>}
             {page?.rows.map((r, i) => (
               <article key={i}>
-                <small>{r.role === 'user' ? 'You' : 'Codex'}</small>
+                <small>
+                  {r.role === 'user' ? (r.text.startsWith('[From Jarvis]') ? 'Jarvis' : 'You') : 'Codex'}
+                </small>
                 {r.text}
               </article>
             ))}
@@ -218,6 +261,68 @@ export default function Network({ c, jobs }) {
           </div>
         </>
       )}
+      {!agents && selected && !selected.archived && (
+        <div className="delivery">
+          <div className="deliveryModes" role="group" aria-label="Message delivery">
+            {[
+              ['auto', 'Send'],
+              ['steer', 'Steer now'],
+              ['queue', 'Queue'],
+            ].map(([mode, name]) => (
+              <button
+                key={mode}
+                type="button"
+                disabled={pending}
+                aria-pressed={delivery === mode}
+                onClick={() => setDelivery(mode)}
+              >
+                {name}
+              </button>
+            ))}
+            <button
+              type="button"
+              title="Attach files"
+              disabled={pending || files.length >= 8}
+              onClick={attach}
+            >
+              <Paperclip size={16} />
+            </button>
+            {c.selected && (
+              <button
+                type="button"
+                title="Attach selected image or screenshot"
+                disabled={
+                  pending || files.length >= 8 || files.some((f) => f.id === 'image:' + c.selected.id)
+                }
+                onClick={() =>
+                  setFiles((prev) => [...prev, { id: 'image:' + c.selected.id, name: 'Gallery image' }])
+                }
+              >
+                <Image size={16} />
+              </button>
+            )}
+          </div>
+          {files.length > 0 && (
+            <>
+              <div className="chatFiles">
+                {files.map((f) => (
+                  <button
+                    type="button"
+                    key={f.id}
+                    title={'Remove ' + f.name}
+                    disabled={pending}
+                    onClick={() => setFiles((prev) => prev.filter((other) => other.id !== f.id))}
+                  >
+                    <span>{f.name}</span>
+                    <X size={13} />
+                  </button>
+                ))}
+              </div>
+              <small>Videos, archives and other files use private copies on this computer.</small>
+            </>
+          )}
+        </div>
+      )}
       {(agents || (selected && !selected.archived)) && (
         <form className="composer" onSubmit={submit}>
           <Blood />
@@ -228,8 +333,16 @@ export default function Network({ c, jobs }) {
             maxLength={16000}
           />
           <button
-            disabled={pending || active || !text.trim() || !c.connected}
-            title={agents ? 'Launch agent' : 'Send message'}
+            disabled={pending || (!text.trim() && !files.length) || !c.connected}
+            title={
+              agents
+                ? 'Launch agent'
+                : delivery === 'steer'
+                  ? 'Steer active turn'
+                  : delivery === 'queue' || active
+                    ? 'Queue message'
+                    : 'Send message'
+            }
           >
             <ArrowUp />
           </button>

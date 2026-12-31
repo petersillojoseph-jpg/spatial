@@ -63,7 +63,8 @@ function actions({ host, win, action, dialog, nativeImage, runPortal = run }) {
   }
   async function picture(file, generation = host.generation, turnId) {
     const stat = await fs.stat(file)
-    if (host.generation !== generation || (turnId && turnId !== host.current)) throw Error('Capture cancelled.')
+    if (host.generation !== generation || (turnId && turnId !== host.current))
+      throw Error('Capture cancelled.')
     if (!stat.isFile() || stat.size > 24000000) throw Error('Choose an image under 24 MB.')
     let pic = nativeImage.createFromPath(file)
     if (pic.isEmpty()) throw Error('Could not open this picture.')
@@ -110,7 +111,21 @@ function actions({ host, win, action, dialog, nativeImage, runPortal = run }) {
   action('memory', () => host.space.memory())
   action('search', (...a) => host.space.search(...a))
   action('read', (...a) => host.space.read(...a))
-  action('delegate', ({ model, effort }, task, id) => host.space.run({ model, effort }, task, id))
+  action('delegate', ({ model, effort }, task, id, mode, refs) =>
+    host.space.run({ model, effort }, task, id, false, mode, refs),
+  )
+  action('pickAttachments', async () => {
+    const space = host.space
+    const { filePaths } = await dialog.showOpenDialog(win, {
+      title: 'Attach files to a Codex message',
+      properties: ['openFile', 'multiSelections'],
+    })
+    space.check()
+    return space.attachments.pick(filePaths)
+  })
+  action('selectImage', (id) => {
+    host.selectedImage = host.images.has(id) ? id : null
+  })
   action('cancelJob', (id) => host.space.stop(id))
 }
 module.exports = actions

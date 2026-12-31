@@ -16,6 +16,7 @@ export function useCall() {
   const [models, setModels] = useState([]),
     [model, setModel] = useState(''),
     [effort, setEffort] = useState('')
+  const [github, setGithub] = useState(false)
   const [folder, setFolder] = useState(''),
     [work, setWork] = useState(''),
     [muted, setMuted] = useState(false)
@@ -71,6 +72,7 @@ export function useCall() {
       setEffort(choice.levels.includes(localStorage.effort) ? localStorage.effort : choice.default)
       setLink('Codex ready')
       setFolder(result.folder)
+      setGithub(result.github)
       if (reset) {
         setHistory([])
         setImages([])
@@ -88,6 +90,9 @@ export function useCall() {
       localStorage.effort = effort
     }
   }, [model, effort])
+  useEffect(() => {
+    api.selectImage(selected?.id).catch(fail)
+  }, [selected?.id])
   function caption({ role, text, done }) {
     if (typeof text !== 'string' || !['assistant', 'user'].includes(role)) return
     setHistory((old) => {
@@ -188,6 +193,9 @@ export function useCall() {
         case 'ended':
           end(data.value)
           break
+        case 'folder':
+          setFolder(data)
+          break
         case 'reply':
           caption({ role: 'assistant', text: data, done: true })
           break
@@ -252,6 +260,7 @@ export function useCall() {
     effort,
     setEffort,
     folder,
+    github,
     setFolder,
     link,
     state,

@@ -4,6 +4,8 @@ const actions = [
   'search',
   'read',
   'delegate',
+  'pickAttachments',
+  'selectImage',
   'cancelJob',
   'pin',
   'importPhoto',

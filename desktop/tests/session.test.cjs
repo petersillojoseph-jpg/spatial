@@ -20,7 +20,8 @@ class Mock extends EventEmitter {
           thread: { id: 'test' },
           model: params.model,
           reasoningEffort: params.config.model_reasoning_effort,
-          sandbox: { type: 'readOnly' },
+          sandbox: { type: params.sandbox === 'danger-full-access' ? 'dangerFullAccess' : 'readOnly' },
+          approvalPolicy: params.approvalPolicy,
         }
       case 'thread/images/read':
         return { result: 'iVBORw==' }
@@ -39,16 +40,18 @@ async function setup() {
   await host.connect()
   return { host, events, c: host.client }
 }
-test('ephemeral read-only voice, isolated task and media models', async () => {
+test('ephemeral full-access desktop voice, isolated task and media models', async () => {
   const { host, c } = await setup()
   await host.start(options, 'v=0', 1)
   const start = c.calls.find((m) => m.name === 'thread/start').params
   assert.equal(start.ephemeral, true)
   assert.equal(start.model, options.model)
-  assert.equal(start.sandbox, 'read-only')
+  assert.equal(start.sandbox, 'danger-full-access')
+  assert.equal(start.approvalPolicy, 'never')
+  assert.equal(start.config['features.shell_tool'], true)
   assert.equal(start.config.mcp_servers.tool.enabled, false)
   assert.equal(start.config.web_search, 'live')
-  assert.ok(start.dynamicTools.some(t => t.name === 'jarvis_image_search'))
+  assert.ok(start.dynamicTools.some((t) => t.name === 'jarvis_image_search'))
   assert.match(start.developerInstructions, /live web search/)
   const voice = c.calls.at(-1).params
   assert.equal(voice.model, undefined)
@@ -273,7 +276,9 @@ test('a local snapshot stays in the HUD and a requested screenshot is shared onc
   let requests = 0
   require('../electron/actions')({
     host,
-    action: (name, handler) => { ui[name] = handler },
+    action: (name, handler) => {
+      ui[name] = handler
+    },
     dialog: { showMessageBox: () => assert.fail('No screenshot confirmation') },
     runPortal: async (program, args) => {
       assert.equal(program, '/usr/bin/python3')
@@ -318,7 +323,7 @@ test('a local snapshot stays in the HUD and a requested screenshot is shared onc
   await assert.rejects(host.space.invoke({ ...params, turnId: 'one' }), /fresh request/)
   await assert.rejects(host.space.invoke({ ...params, threadId: 'other', turnId: 'two' }), /Unavailable/)
   assert.equal(requests, 3)
-  assert.equal(events.filter(e => e.type === 'image').length, 3)
+  assert.equal(events.filter((e) => e.type === 'image').length, 3)
 })
 
 test('locked, denied, overlapping and cancelled screenshots never deliver an image', async () => {
@@ -376,7 +381,11 @@ test('live web actions update progress without mixing search and generation', as
   const { host, events } = await setup()
   await host.ensure(options)
   host.event('turn/started', { turn: { id: 'read' } })
-  for (const [type, label] of [['search', 'Searching the web'], ['openPage', 'Reading website'], ['findInPage', 'Reading website']]) {
+  for (const [type, label] of [
+    ['search', 'Searching the web'],
+    ['openPage', 'Reading website'],
+    ['findInPage', 'Reading website'],
+  ]) {
     const item = { type: 'webSearch', action: { type } }
     host.event('item/started', { item })
     assert.deepEqual(events.at(-1), { type: 'work', data: label })
@@ -399,12 +408,16 @@ test('image search uses fixed endpoints and shows only bounded previews on the a
   const search = t.mock.method(global, 'fetch', async (url, init) => {
     assert.equal(init.redirect, 'error')
     assert.equal(init.credentials, 'omit')
-    if (url === base + id + '/thumb/') return new Response('sample', { headers: { 'Content-Type': 'image/jpeg' } })
+    if (url === base + id + '/thumb/')
+      return new Response('sample', { headers: { 'Content-Type': 'image/jpeg' } })
     assert.equal(url, base + '?q=blue+%26+red&page_size=6&mature=false')
-    return Response.json({ results: [
-      { id: '../../etc' }, { id, mature: true },
-      { id, title: 'Example', creator: 'Author', license: 'by', thumbnail: 'http://localhost/private' },
-    ] })
+    return Response.json({
+      results: [
+        { id: '../../etc' },
+        { id, mature: true },
+        { id, title: 'Example', creator: 'Author', license: 'by', thumbnail: 'http://localhost/private' },
+      ],
+    })
   })
   await assert.rejects(host.space.invoke(args), /Inactive/)
   host.event('turn/started', { turn: { id: 'lookup' } })
@@ -423,14 +436,177 @@ test('image search uses fixed endpoints and shows only bounded previews on the a
   assert.equal(picture.data.source.url, result.url)
   assert.match(host.images.get(picture.data.id), /^data:image\/jpeg;base64,/)
   assert.ok(!JSON.stringify(result).includes('base64'))
-  search.mock.mockImplementation(async () => new Response('x'.repeat(256001), { headers: { 'Content-Type': 'application/json' } }))
+  search.mock.mockImplementation(
+    async () => new Response('x'.repeat(256001), { headers: { 'Content-Type': 'application/json' } }),
+  )
   await assert.rejects(host.space.invoke(args), /too large/)
   search.mock.mockImplementation(async () => new Response('', { status: 429 }))
   await assert.rejects(host.space.invoke(args), /rate limited/)
-  search.mock.mockImplementation(async (_, { signal }) =>
-    new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))))
+  search.mock.mockImplementation(
+    async (_, { signal }) =>
+      new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+  )
   const pending = host.space.invoke(args)
   host.event('turn/completed', { turn: { id: 'lookup' } })
   await assert.rejects(pending, /abort/i)
   assert.equal(host.images.size, 1)
+})
+
+test('Jarvis discovers GitHub only, fails closed offline and keeps other threads isolated', async () => {
+  const { discoverApps } = require('../electron/access')
+  const access = await discoverApps({
+    rpc: async () => ({
+      data: [
+        {
+          name: 'codex_apps',
+          tools: {
+            'github.fetch_file': { _meta: { connector_name: 'GitHub', connector_id: 'connector_git' } },
+            'mail.send': { _meta: { connector_name: 'Mail', connector_id: 'connector_mail' } },
+          },
+        },
+      ],
+    }),
+  })
+  assert.equal(access.github, true)
+  assert.deepEqual(access.apps, {
+    _default: { enabled: false },
+    connector_git: { enabled: true },
+    connector_mail: { enabled: false },
+  })
+  assert.equal(
+    (
+      await discoverApps({
+        rpc: async () => {
+          throw Error('offline')
+        },
+      })
+    ).github,
+    false,
+  )
+  const { host } = await setup()
+  host.access = access
+  const primary = await host.options(options.model, options.effort, true)
+  assert.equal(primary.config['features.apps'], true)
+  assert.equal(primary.sandbox, 'danger-full-access')
+  const worker = await host.options(options.model, options.effort)
+  assert.equal(worker.config['features.apps'], false)
+  assert.equal(worker.sandbox, 'read-only')
+})
+
+test('local index and working preferences persist, new projects get unique directories', async (t) => {
+  const Profile = require('../electron/profile')
+  const fs = require('node:fs'),
+    path = require('node:path')
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'jarvis-profile-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(root, 'Projects', 'JARVIS'), { recursive: true })
+  let profile = new Profile(root)
+  assert.equal(profile.defaultFolder, path.join(root, 'Projects', 'JARVIS'))
+  assert.equal(fs.statSync(profile.memory).mode & 0o777, 0o700)
+  fs.appendFileSync(path.join(profile.memory, 'index.md'), '[Test](test.md)')
+  fs.appendFileSync(path.join(profile.memory, 'AGENTS.md'), 'First verify fixtures.')
+  profile = new Profile(root)
+  assert.match(profile.instructions(), /test\.md/)
+  assert.match(profile.instructions(), /First verify fixtures/)
+  await assert.rejects(profile.createProject('../bad'))
+  const { host, c, events } = await setup()
+  host.profile = profile
+  await host.ensure(options)
+  assert.match(c.calls.at(-1).params.developerInstructions, /First verify fixtures/)
+  host.current = 'new'
+  const request = {
+    tool: 'jarvis_new_project',
+    threadId: host.thread,
+    turnId: 'new',
+    arguments: { name: 'My Project' },
+  }
+  const result = await host.space.invoke(request)
+  assert.equal(result.folder, path.join(root, 'Projects', 'my-project'))
+  assert.equal(host.cwd, result.folder)
+  assert.equal(events.at(-1).type, 'folder')
+  assert.equal(c.calls.at(-1).name, 'thread/settings/update')
+  await assert.rejects(host.space.invoke(request), /fresh/)
+  assert.equal(await profile.createProject('My Project'), result.folder + '-2')
+})
+
+test('steer uses exact active turn and never retries a failed or ambiguous delivery', async () => {
+  const { host, c, events } = await setup()
+  const w = host.space
+  w.chats.set('target', { id: 'target', title: 'Test' })
+  let state = 'inProgress',
+    behavior = 'success'
+  const calls = []
+  c.rpc = async (method, p) => {
+    calls.push(method)
+    if (method === 'thread/turns/list') return { data: [{ id: 'now', status: state }] }
+    assert.equal(method, 'turn/steer')
+    assert.equal(p.expectedTurnId, 'now')
+    assert.equal(p.input[0].text, '[From Jarvis]\nupdate')
+    assert.equal(p.responsesapiClientMetadataPatch.sender, 'Jarvis')
+    if (behavior === 'timeout') throw Error('lost acknowledgement')
+    if (behavior === 'other') throw Error('thread not found')
+    return { turnId: behavior === 'success' ? 'now' : 'wrong' }
+  }
+  const steer = () => w.run(options, 'update', 'target', true, 'steer')
+  assert.equal((await steer()).state, 'Steered')
+  assert.equal(events.at(-1).data.state, 'Steered')
+  for (behavior of ['timeout', 'other', 'mismatch']) await assert.rejects(steer())
+  state = 'completed'
+  await assert.rejects(steer(), /No accessible/)
+  assert(!calls.includes('thread/queue/add'))
+  assert.equal(events.length, 1)
+})
+
+test('busy Jarvis chat accepts steer and explicit queue with native image and audio plus durable local files', async (t) => {
+  const Profile = require('../electron/profile')
+  const fs = require('node:fs'),
+    path = require('node:path')
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'jarvis-att-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  const { host, c } = await setup()
+  host.profile = new Profile(home)
+  const w = host.space
+  w.chats.set('target', { id: 'target', title: 'Test' })
+  const calls = []
+  c.rpc = async (method, p) => {
+    calls.push({ method, p })
+    if (method === 'config/read') return { config: {} }
+    if (method === 'thread/resume') return { thread: { id: 'target' }, sandbox: { type: 'readOnly' } }
+    if (method === 'turn/start') return { turn: { id: 'running' } }
+    if (method === 'turn/steer') return { turnId: p.expectedTurnId }
+    if (method === 'thread/queue/add') return { queuedSubmission: { id: 'later' } }
+    if (method === 'thread/attachment/add') return { attachment: { id: 'local' } }
+    return {}
+  }
+  const url = 'data:image/png;base64,iVBORw=='
+  host.addImage('snapshot', url)
+  const media = ['clip.mp4', 'notes.zip', 'audio.wav'].map((name) => path.join(home, name))
+  for (const file of media) fs.writeFileSync(file, 'fixture')
+  const receipt = await w.run(options, 'start', 'target', true, 'auto', ['latest-image'])
+  assert.equal(receipt.state, 'Sent')
+  assert.deepEqual(calls.find((c) => c.method === 'turn/start').p.input[1], { type: 'image', url })
+  assert.equal((await w.run(options, 'update', 'target', true, 'steer', media)).state, 'Steered')
+  const steer = calls.find((c) => c.method === 'turn/steer').p
+  assert.equal(steer.expectedTurnId, 'running')
+  assert.deepEqual(
+    steer.input.map((i) => i.type),
+    ['text', 'localAudio', 'mention', 'mention'],
+  )
+  const [{ id }] = w.attachments.pick([media[1]])
+  await w.run(options, 'later', 'target', false, 'queue', [id, 'image:snapshot'])
+  const queue = calls.find((c) => c.method === 'thread/queue/add').p
+  assert.deepEqual(
+    queue.input.map((i) => i.type),
+    ['text', 'image', 'mention'],
+  )
+  for (const file of media) fs.unlinkSync(file)
+  assert.equal(calls.filter((c) => c.method === 'thread/attachment/add').length, 3)
+  for (const part of steer.input.slice(1)) {
+    assert.equal(fs.readFileSync(part.path, 'utf8'), 'fixture')
+    assert.equal(fs.statSync(part.path).mode & 0o777, 0o600)
+  }
+  await assert.rejects(w.run(options, 'reject', 'target', false, 'queue', ['/etc/passwd']), /Select/)
+  await assert.rejects(w.run(options, 'reject', 'target', true, 'queue', [home]), /regular file/)
+  assert.equal(calls.filter((c) => c.method === 'thread/queue/add').length, 1)
+  w.close()
 })

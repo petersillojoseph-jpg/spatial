@@ -18,7 +18,7 @@ class Codex extends EventEmitter {
         '--listen',
         'stdio://',
         '-c',
-        'features.apps=false',
+        'features.apps=true',
         '-c',
         'features.plugins=false',
         '-c',

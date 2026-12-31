@@ -16,6 +16,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const Session = require('./session')
+const Profile = require('./profile')
 const { imageSource } = require('./web')
 const dist = path.resolve(__dirname, '../dist')
 const origin = 'jarvis://app/'
@@ -52,7 +53,8 @@ function action(key, handler) {
 function boot() {
   const root = path.join(app.getPath('userData'), 'Voice')
   fs.mkdirSync(root, { recursive: true, mode: 0o700 })
-  host = new Session(root, emit)
+  const profile = new Profile(app.getPath('home'))
+  host = new Session(root, emit, undefined, profile)
   protocol.handle('jarvis', (req) => {
     const u = new URL(req.url)
     const file = path.resolve(dist, '.' + decodeURIComponent(u.pathname))
@@ -131,16 +133,16 @@ function boot() {
     if (host.call || host.current || host.sending || host.opening)
       throw Error('Finish the current session first.')
     const picked = clear
-      ? [root]
+      ? [profile.defaultFolder]
       : (
           await dialog.showOpenDialog(win, {
             properties: ['openDirectory'],
-            title: 'Choose a folder for read-only Codex work',
+            title: 'Choose the working folder for Jarvis',
           })
         ).filePaths
     if (!picked.length) return null
     host.cwd = picked[0]
-    return host.cwd === root ? '' : host.cwd
+    return host.cwd
   })
   function picture(id) {
     const data = host.images.get(id)

@@ -1610,3 +1610,17 @@ nav:has(> [data-renderer='blood']) i {
   border-color: #84fff4;
   box-shadow: 0 0 12px #45ecdd52;
 }
+
+.delivery { display: grid; gap: 6px; margin: 4px 0; }
+.deliveryModes, .chatFiles { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.deliveryModes button, .chatFiles button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 32px; padding: 5px 10px; border-radius: 16px;
+  color: var(--soft); background: #18354d88; font-size: 12px;
+}
+.deliveryModes button[aria-pressed='true'], .deliveryModes button:hover, .chatFiles button:hover {
+  color: var(--ice); background: #164b71aa; box-shadow: inset 0 0 0 1px #72dfff75;
+}
+.chatFiles { max-height: 84px; overflow: auto; }
+.chatFiles span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.delivery small { color: var(--soft); font-size: 11px; }

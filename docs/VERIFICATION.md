@@ -49,6 +49,10 @@ Tested the debug and release bridge on the laptop with Codex CLI 0.178.0-alpha.5
 
 These checks used no physical microphone or speakers, no private desktop images and no headset. They check received audio, not reply accuracy. Device selection, acoustic echo, barge-in and comfort still need a human trial.
 
+### Jarvis desktop access and delivery
+
+A disposable workspace verified native command execution, creation of a new project directory, and a read through the connected GitHub app. Public web research and a gallery preview were checked in separate tests. An active Codex test turn accepted a native steer. A separate isolated CLI profile accepted a queue submission with image, audio and file inputs. The registered MP4 and ZIP snapshots matched the originals byte for byte. A simulated History view exercised both delivery modes and file selection without sending to a personal chat. These tests do not establish cross-client steering, remote file transfer or permission to write to every repository.
+
 ### Phase 6 Mac control
 
 On the Bazzite host, Chromium connected through the private IPv4 interface with a verified per-run certificate. An isolated GNOME portal fixture supplied synthetic PipeWire video and captured input calls. Tests covered a denied grant, view-only startup, scaled absolute coordinates, drag, right click, scrolling, keyboard input, Escape, blur, stalled input, screen lock and disconnect. An extended run verified 315 seconds of continuous playback and delivered a key after the former five-minute cutoff. The launcher test checked address selection, extracted the Mac helper, matched the host certificate and loaded the pairing page with the derived public key pin.

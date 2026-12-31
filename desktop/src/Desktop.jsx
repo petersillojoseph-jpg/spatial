@@ -144,6 +144,7 @@ function Preferences({ c, still, setStill }) {
               disabled={busy}
               onChange={(m) => c.setEffort(m.id)}
             />
+            <p>Full local access · Commands can run without prompts · GitHub {c.github ? 'connected' : 'unavailable'}</p>
             <div className="folder">
               <Blood />
               <button
@@ -163,7 +164,7 @@ function Preferences({ c, still, setStill }) {
               </button>
               {c.folder && (
                 <Button
-                  title="Clear folder"
+                  title="Restore default project folder"
                   disabled={busy}
                   icon={X}
                   action={() => api.folder(true).then(c.setFolder).catch(c.fail)}
