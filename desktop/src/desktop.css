@@ -755,6 +755,20 @@ details {
   font-size: 13px;
   gap: 3px;
 }
+.gallery .imageCredit {
+  pointer-events: auto;
+  align-self: center;
+  max-width: min(96%, 600px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--ice);
+  font-size: 12px;
+  padding: 5px 12px;
+  background: #061629de;
+  border-radius: 14px;
+}
+.imageCredit:hover { text-decoration: underline }
 .film {
   gap: 8px;
   justify-content: center;

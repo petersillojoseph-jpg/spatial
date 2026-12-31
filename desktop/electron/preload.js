@@ -7,6 +7,7 @@ const actions = [
   'cancelJob',
   'pin',
   'importPhoto',
+  'imageSource',
   'capture',
   'mirrorStart',
   'mirrorStop',

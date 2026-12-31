@@ -48,6 +48,7 @@ Open **Screen Viewer**, pair and choose your source as described below. In 3D, c
 - **Mute** disables microphone input. The speaker button silences playback independently. **End voice** releases the mic and keeps the monitor live.
 - Switching to flat video or ending the share stops voice. Calls never restart automatically. The mirror continues until stopped. Voice can end independently.
 - Voice needs an internet connection, Chromium audio access and a voice-capable Codex CLI signed in with ChatGPT. Check `codex login status` if it fails. The bridge uses the desktop-bundled CLI when present and otherwise finds `codex` on PATH. Experimental CLI interfaces can change.
+- Jarvis can hand off public web research and website reads to Codex. This audio-only viewer can describe sources. Use the desktop app to see image previews.
 - Microphone audio goes to Codex and can count toward plan limits. The conversation has no screen feed or desktop controls. The simulator preview, static build and LAN receiver have no live voice integration. See [voice and privacy](../docs/JARVIS.md).
 
 

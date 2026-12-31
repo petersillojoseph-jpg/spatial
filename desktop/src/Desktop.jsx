@@ -447,7 +447,7 @@ export default function Desktop() {
     e.preventDefault()
     const value = photo ? prompt : text
     if (!value.trim() || busy || c.work) return
-    const prefix = edit ? 'Edit this image: ' : photo ? 'Generate an image: ' : ''
+    const prefix = edit ? 'Edit this image: ' : photo ? 'Image request (generate unless I ask to find existing images): ' : ''
     if (await c.submit(prefix + value.trim(), edit)) {
       setEdit(null)
       if (photo) setPrompt('')
@@ -467,7 +467,7 @@ export default function Desktop() {
           ref={input}
           value={photo ? prompt : text}
           maxLength={16000}
-          placeholder={edit ? 'Describe changes…' : photo ? 'Describe an image…' : 'Ask Jarvis…'}
+          placeholder={edit ? 'Describe changes…' : photo ? 'Describe or find an image…' : 'Ask Jarvis…'}
           onChange={(e) => (photo ? setPrompt : setText)(e.target.value)}
         />
         {c.work ? (
@@ -762,18 +762,28 @@ export default function Desktop() {
                       input.current?.focus()
                     }}
                   />
+                  {c.selected?.source && (
+                    <button
+                      className="imageCredit"
+                      title={c.selected.source.url}
+                      onClick={() => api.imageSource(c.selected.source.url).catch(c.fail)}
+                    >
+                      {[c.selected.source.title, c.selected.source.creator, c.selected.source.license, 'Openverse ↗']
+                        .filter(Boolean).join(' · ')}
+                    </button>
+                  )}
                   <div className="film">
                     {c.images.map((im) => (
                       <button
                         key={im.id}
-                        title="Select image"
+                        title={im.source?.title || 'Select image'}
                         aria-pressed={im === c.selected}
                         onClick={() => {
                           if (room && im === c.selected) room.reset()
                           c.setSelected(im)
                         }}
                       >
-                        <img src={im.url} alt="Thumbnail" />
+                        <img src={im.url} alt={im.source?.title || 'Thumbnail'} />
                       </button>
                     ))}
                   </div>

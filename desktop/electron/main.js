@@ -9,12 +9,14 @@ const {
   powerMonitor,
   screen,
   clipboard,
+  shell,
   nativeImage,
 } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const Session = require('./session')
+const { imageSource } = require('./web')
 const dist = path.resolve(__dirname, '../dist')
 const origin = 'jarvis://app/'
 // Screen Viewer accepts packets only from its paired loopback peer.
@@ -147,6 +149,7 @@ function boot() {
     if (pic.isEmpty()) throw Error('Cannot open image')
     return pic
   }
+  action('imageSource', (url) => shell.openExternal(imageSource(url)))
   action('copy', (id) => clipboard.writeImage(picture(id)))
   action('save', async (id) => {
     const pic = picture(id)

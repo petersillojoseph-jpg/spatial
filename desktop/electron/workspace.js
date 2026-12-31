@@ -1,5 +1,10 @@
 // JARVIS-only dynamic tools. Worker and resumed threads never receive these capabilities.
 const { randomUUID } = require('node:crypto')
+const { WEB, searchImages } = require('./web')
+// Queue consumers may only expose the message body to the receiving model.
+// Keep attribution there as well as in Codex's per-request metadata.
+const sender = { sender: 'Jarvis' }
+const chatInput = (text) => [{ type: 'text', text: '[From Jarvis]\n' + text }]
 const string = { type: 'string' }
 const list = { type: 'array', items: string }
 function tool(name, description, properties = {}, required = Object.keys(properties)) {
@@ -13,6 +18,12 @@ function tool(name, description, properties = {}, required = Object.keys(propert
 const scenes = ['Passthrough', 'Alpine lake', 'Penthouse', 'Japanese garden', 'Underwater', 'Orbit']
 const weather = ['Clear', 'Rain', 'Snow', 'Storm', 'Cloud', 'Fog']
 const tools = [
+  tool(
+    'jarvis_image_search',
+    'Search Openverse for existing public images and show previews in the HUD. Use a short public subject description. Return the photo credits and source links. Do not use for image generation.',
+    { query: { ...string, maxLength: 220 }, count: { type: 'integer', minimum: 1, maximum: 3 } },
+    ['query'],
+  ),
   tool(
     'jarvis_environment',
     'Open the 3D room or change its built-in scene, weather, local hour or Zen mode on explicit request. Space means Orbit. No new scenes.',
@@ -38,7 +49,7 @@ const tools = [
   ),
   tool(
     'jarvis_message',
-    'Send the requested message directly to a chat found by jarvis_recall without a second confirmation. If queued, report that it is queued and do not resend.',
+    'Send the requested message directly to a chat found by jarvis_recall without a second confirmation. Supply just the message body. The app marks Jarvis as the sender. If queued, report that it is queued and do not resend.',
     { id: string, message: string },
   ),
   tool(
@@ -172,7 +183,8 @@ class Workspace {
     const { queuedSubmission } = await this.client.rpc('thread/queue/add', {
       threadId: chat.id,
       clientUserMessageId: id,
-      input: [{ type: 'text', text: task }],
+      input: chatInput(task),
+      responsesapiClientMetadata: sender,
     })
     if (!queuedSubmission?.id)
       throw Error('Could not verify the Codex queue. Check the chat before retrying.')
@@ -216,7 +228,7 @@ class Workspace {
           cwd: this.host.cwd,
           ephemeral: true,
           developerInstructions:
-            'Complete this delegated task independently. Use read-only analysis only. Return concise findings to JARVIS.',
+            'Complete this delegated task independently. Use read-only analysis only. Return concise findings to JARVIS. ' + WEB,
         })
       }
       this.check()
@@ -245,7 +257,8 @@ class Workspace {
     try {
       const r = await this.client.rpc('turn/start', {
         threadId,
-        input: [{ type: 'text', text: task }],
+        input: chat ? chatInput(task) : [{ type: 'text', text: task }],
+        ...(chat ? { responsesapiClientMetadataPatch: sender } : {}),
         model: settings.model,
         effort: settings.effort,
       })
@@ -256,7 +269,12 @@ class Workspace {
     }
     return fromTool ? done : job.id
   }
+  cancelSearch() {
+    this.lookup?.abort()
+    this.lookup = null
+  }
   close() {
+    this.cancelSearch()
     for (const job of this.jobs.values()) this.update(job, 'Stopped')
   }
   async invoke({ threadId, turnId, tool, arguments: a }) {
@@ -264,6 +282,23 @@ class Workspace {
     if (threadId !== this.host.thread || !threadId) throw Error('Unavailable in this thread')
     const settings = this.host.settings
     switch (tool) {
+      case 'jarvis_image_search': {
+        if (!turnId || turnId !== this.host.current || this.host.paused) throw Error('Inactive turn')
+        if (this.lookup) throw Error('Image search already in progress')
+        const request = this.lookup = new AbortController()
+        try {
+          const signal = AbortSignal.any([request.signal, AbortSignal.timeout(12000)])
+          const previews = await searchImages(a.query, a.count ?? 1, signal)
+          this.check()
+          if (this.host.paused || turnId !== this.host.current || threadId !== this.host.thread)
+            throw Error('Image search cancelled')
+          for (const { id, url, source } of previews.slice().reverse())
+            if (url) this.host.addImage(id, url, source)
+          return previews.map(({ source, url }) => ({ ...source, displayed: Boolean(url) }))
+        } finally {
+          if (this.lookup === request) this.lookup = null
+        }
+      }
       case 'jarvis_environment': {
         if (!turnId || turnId !== this.host.current) throw Error('Inactive turn')
         if (!a || typeof a !== 'object' || Array.isArray(a)) throw Error('Invalid environment')

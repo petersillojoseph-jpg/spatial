@@ -47,8 +47,12 @@ test('ephemeral read-only voice, isolated task and media models', async () => {
   assert.equal(start.model, options.model)
   assert.equal(start.sandbox, 'read-only')
   assert.equal(start.config.mcp_servers.tool.enabled, false)
+  assert.equal(start.config.web_search, 'live')
+  assert.ok(start.dynamicTools.some(t => t.name === 'jarvis_image_search'))
+  assert.match(start.developerInstructions, /live web search/)
   const voice = c.calls.at(-1).params
   assert.equal(voice.model, undefined)
+  assert.match(voice.initialItems[0].text, /live web research/)
   assert.equal(voice.transport.type, 'webrtc')
   await host.send(options, 'Hey')
   assert.equal(c.calls.at(-1).name, 'thread/realtime/appendText')
@@ -125,10 +129,13 @@ test('History sends directly to a listed chat and releases it when done', async 
     if (method === 'thread/resume') {
       assert.equal(p.threadId, 'first')
       assert.equal(p.sandbox, 'read-only')
+      assert.equal(p.config.web_search, 'live')
       return { thread: { id: p.threadId }, sandbox: { type: 'readOnly' } }
     }
     if (method === 'turn/start') {
       assert.equal(p.threadId, 'first')
+      assert.deepEqual(p.input, [{ type: 'text', text: '[From Jarvis]\ntest' }])
+      assert.deepEqual(p.responsesapiClientMetadataPatch, { sender: 'Jarvis' })
       return { turn: { id: 'chat-turn' } }
     }
     return rpc(method, p)
@@ -152,6 +159,7 @@ test('parallel workers stay isolated and return results to the caller in task or
   c.rpc = async (method, p) => {
     if (method === 'thread/start') {
       assert.equal(p.dynamicTools, undefined)
+      assert.equal(p.config.web_search, 'live')
       assert.equal(p.ephemeral, true)
       return { thread: { id: 'job' + ++n }, sandbox: { type: 'readOnly' } }
     }
@@ -223,8 +231,9 @@ test('voice messages to chats held by another writer go to the native queue once
   })
   assert.equal(queued.length, 1)
   assert.equal(queued[0].threadId, 'destination')
+  assert.deepEqual(queued[0].responsesapiClientMetadata, { sender: 'Jarvis' })
   assert.ok(queued[0].clientUserMessageId)
-  assert.deepEqual(queued[0].input, [{ type: 'text', text: 'hello' }])
+  assert.deepEqual(queued[0].input, [{ type: 'text', text: '[From Jarvis]\nhello' }])
   assert.equal(events.at(-1).data.state, 'Queued')
   assert.equal(host.space.jobs.size, 0)
   assert.equal(
@@ -361,4 +370,67 @@ test('environment changes are limited to the foreground turn and built-in worlds
     events.filter((e) => e.type === 'environment'),
     [{ type: 'environment', data: changes }],
   )
+})
+
+test('live web actions update progress without mixing search and generation', async () => {
+  const { host, events } = await setup()
+  await host.ensure(options)
+  host.event('turn/started', { turn: { id: 'read' } })
+  for (const [type, label] of [['search', 'Searching the web'], ['openPage', 'Reading website'], ['findInPage', 'Reading website']]) {
+    const item = { type: 'webSearch', action: { type } }
+    host.event('item/started', { item })
+    assert.deepEqual(events.at(-1), { type: 'work', data: label })
+    host.event('item/completed', { item })
+    assert.equal(events.at(-1).data, 'Thinking')
+  }
+  host.event('item/started', { item: { type: 'dynamicToolCall', tool: 'jarvis_image_search' } })
+  assert.equal(events.at(-1).data, 'Searching images')
+  host.event('item/started', { item: { type: 'imageGeneration' } })
+  assert.equal(events.at(-1).data, 'Creating image')
+})
+
+test('image search uses fixed endpoints and shows only bounded previews on the active turn', async (t) => {
+  const { imageSource } = require('../electron/web')
+  const { host, events } = await setup()
+  const threadId = await host.ensure(options)
+  const id = 'abcdef01-0123-4567-8901-0123456789ab'
+  const base = 'https://api.openverse.org/v1/images/'
+  const args = { threadId, turnId: 'lookup', tool: 'jarvis_image_search', arguments: { query: 'blue & red' } }
+  const search = t.mock.method(global, 'fetch', async (url, init) => {
+    assert.equal(init.redirect, 'error')
+    assert.equal(init.credentials, 'omit')
+    if (url === base + id + '/thumb/') return new Response('sample', { headers: { 'Content-Type': 'image/jpeg' } })
+    assert.equal(url, base + '?q=blue+%26+red&page_size=6&mature=false')
+    return Response.json({ results: [
+      { id: '../../etc' }, { id, mature: true },
+      { id, title: 'Example', creator: 'Author', license: 'by', thumbnail: 'http://localhost/private' },
+    ] })
+  })
+  await assert.rejects(host.space.invoke(args), /Inactive/)
+  host.event('turn/started', { turn: { id: 'lookup' } })
+  await assert.rejects(host.space.invoke({ ...args, threadId: 'worker' }), /Unavailable/)
+  await assert.rejects(host.space.invoke({ ...args, arguments: { query: 'a', count: 4 } }), /1–3/)
+  assert.equal(search.mock.callCount(), 0)
+  const [result] = await host.space.invoke(args)
+  assert.equal(search.mock.callCount(), 2)
+  assert.equal(result.displayed, true)
+  assert.equal(result.creator, 'Author')
+  assert.equal(imageSource(result.url), 'https://openverse.org/image/' + id + '/')
+  assert.throws(() => imageSource('file:///etc/passwd'))
+  assert.throws(() => imageSource(result.url + '?next=example.org'))
+  const picture = events.at(-1)
+  assert.equal(picture.type, 'image')
+  assert.equal(picture.data.source.url, result.url)
+  assert.match(host.images.get(picture.data.id), /^data:image\/jpeg;base64,/)
+  assert.ok(!JSON.stringify(result).includes('base64'))
+  search.mock.mockImplementation(async () => new Response('x'.repeat(256001), { headers: { 'Content-Type': 'application/json' } }))
+  await assert.rejects(host.space.invoke(args), /too large/)
+  search.mock.mockImplementation(async () => new Response('', { status: 429 }))
+  await assert.rejects(host.space.invoke(args), /rate limited/)
+  search.mock.mockImplementation(async (_, { signal }) =>
+    new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))))
+  const pending = host.space.invoke(args)
+  host.event('turn/completed', { turn: { id: 'lookup' } })
+  await assert.rejects(pending, /abort/i)
+  assert.equal(host.images.size, 1)
 })
