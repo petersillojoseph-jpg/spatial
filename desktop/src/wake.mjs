@@ -19,14 +19,14 @@ export function voiceCommand({ role, text, done }) {
 
 // Each listening period has one mic and an isolated, disposable inference worker.
 export class WakeListener {
-  constructor(microphone, level, notify) {
+  constructor({ microphone, speaker }, level, notify) {
     this.notify = notify
     this.worker = new Worker('/wake-worker.js', { type: 'module' })
     this.worker.onerror = () => this.fail()
     this.worker.onmessage = ({ data }) => {
       if (this.closed || this.awake) return
       if (data === 'failed') return this.fail()
-      if (data === 'ready') return this.listen(microphone).catch(() => this.fail())
+      if (data === 'ready') return this.listen(microphone, speaker).catch(() => this.fail())
       clearTimeout(this.timeout)
       this.pending = false
       const hit = data >= [0.8, 0.5, 0.28][level]
@@ -34,15 +34,37 @@ export class WakeListener {
         this.awake = true
         this.worker.terminate()
         this.node.port.postMessage('wake')
+        try {
+          this.cue?.start()
+        } catch {
+          this.notify('cue-error', this)
+        }
         this.notify('wake', this)
       }
       this.hit = hit
     }
     this.timeout = setTimeout(() => this.fail(), 15000)
   }
-  async listen(microphone) {
+  async prepareCue(speaker) {
+    const ctx = this.context
+    if (speaker) await ctx.setSinkId(speaker)
+    const response = await fetch('/hello-there.wav')
+    if (!response.ok) throw Error('Missing wake greeting')
+    const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+    if (this.closed) return
+    // Keep playback on the physical output, separate from the outbound mic stream.
+    this.cue = ctx.createBufferSource()
+    this.cue.buffer = buffer
+    this.cue.connect(ctx.destination)
+  }
+  async listen(microphone, speaker) {
     this.context = new AudioContext({ sampleRate: 16000 })
-    await this.context.audioWorklet.addModule('/wake-audio.js')
+    await Promise.all([
+      this.context.audioWorklet.addModule('/wake-audio.js'),
+      this.prepareCue(speaker).catch(() => {
+        if (!this.closed) this.notify('cue-error', this)
+      }),
+    ])
     if (this.closed) return
     await this.context.resume()
     if (this.closed) return
@@ -76,6 +98,9 @@ export class WakeListener {
     clearTimeout(this.timeout)
     this.notify('ready', this)
   }
+  silenceCue() {
+    this.cue?.disconnect()
+  }
   live() {
     this.node.port.postMessage('live')
   }
@@ -94,6 +119,7 @@ export class WakeListener {
     clearTimeout(this.timeout)
     this.worker.terminate()
     this.node?.port.close()
+    this.silenceCue()
     this.mic?.getTracks().forEach((t) => t.stop())
     this.destination?.stream.getTracks().forEach((t) => t.stop())
     this.context?.close()

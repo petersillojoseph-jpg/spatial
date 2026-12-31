@@ -152,14 +152,6 @@ function boot() {
     notice.on('click', reveal)
     notice.show()
   })
-  action('greet', (token) => {
-    if (host.paused || !wake.settings().enabled || !host.call || token !== host.call) return
-    return host.client.rpc('thread/realtime/appendText', {
-      threadId: host.thread,
-      role: 'user',
-      text: 'Hey Jarvis.',
-    })
-  })
   action('end', () => host.stop())
   action('stop', () => host.interrupt())
   action('send', (...args) => host.send(...args))

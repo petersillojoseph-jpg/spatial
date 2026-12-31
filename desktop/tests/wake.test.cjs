@@ -92,3 +92,45 @@ test('worklet discards pre-wake speech, retains post-wake audio through handshak
   processBlock(0.25, 0.25)
   assert.equal(frames.length, 1)
 })
+
+test('confirmed wake starts the local cue once before signaling without gating speech', async (t) => {
+  const { WakeListener } = await import('../src/wake.mjs')
+  const previous = globalThis.Worker
+  globalThis.Worker = class {
+    terminate() {}
+  }
+  t.after(() => {
+    if (previous === undefined) delete globalThis.Worker
+    else globalThis.Worker = previous
+  })
+  for (const broken of [false, true]) {
+    const order = []
+    const listener = new WakeListener({}, 1, (event) => order.push(event))
+    listener.node = { port: { postMessage: (event) => order.push('audio:' + event), close() {} } }
+    listener.cue = {
+      start() {
+        if (broken) throw Error('Output unavailable')
+        order.push('hello')
+      },
+      disconnect() {
+        order.push('disconnect')
+      },
+    }
+    const score = (data) => listener.worker.onmessage({ data })
+    score(0.9)
+    score(0.1)
+    score(0.9)
+    assert.deepEqual(order, [])
+    score(0.9)
+    score(0.9)
+    listener.live()
+    listener.close()
+    assert.deepEqual(order, [
+      'audio:wake',
+      broken ? 'cue-error' : 'hello',
+      'wake',
+      'audio:live',
+      'disconnect',
+    ])
+  }
+})

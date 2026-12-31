@@ -107,7 +107,7 @@ function Preferences({ c, still, setStill }) {
   const prefs = c.prefs.current
   const save = (key, value) => {
     prefs[key] = value
-    if (key === 'microphone') c.refreshWake()
+    c.refreshWake()
     localStorage.setItem('devices', JSON.stringify(prefs))
   }
   const model = c.models.find((m) => m.id === c.model)

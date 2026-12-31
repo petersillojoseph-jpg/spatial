@@ -19,7 +19,6 @@ const actions = [
   'mirrorReturn',
   'connect',
   'voice',
-  'greet',
   'wake',
   'wakeStatus',
   'reveal',

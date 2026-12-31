@@ -108,7 +108,6 @@ export class Voice {
     clearTimeout(this.timer)
     clearInterval(this.interval)
     clearInterval(this.idle)
-    clearTimeout(this.greeting)
     this.wake?.close()
     this.input?.getTracks().forEach((t) => t.stop())
     this.output.pause()

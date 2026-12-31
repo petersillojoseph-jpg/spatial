@@ -112,7 +112,6 @@ export function useCall() {
     if (typeof text !== 'string' || !['assistant', 'user'].includes(role)) return
     if (call.current && role === 'user') {
       call.current.activity = Date.now()
-      call.current.heard = true
       const command = voiceCommand({ role, text, done })
       if (command === 'open') api.reveal().catch(fail)
       if (command === 'end') end()
@@ -167,12 +166,6 @@ export function useCall() {
               voice.activity = Date.now()
               listener.live()
               api.wakeStatus('live').catch(fail)
-              // A bare wake word never went up the wire. Ask for a spoken greeting
-              // only if the user did not continue with a command.
-              voice.greeting = setTimeout(() => {
-                if (call.current === voice && !voice.heard && voice.input.getAudioTracks()[0].enabled)
-                  api.greet(token).catch(fail)
-              }, 2000)
               voice.idle = setInterval(() => {
                 if (call.current === voice && Date.now() - voice.activity > 45000) end()
               }, 1000)
@@ -188,10 +181,7 @@ export function useCall() {
         meter: (a, b, bands) => {
           if (call.current !== voice) return
           const now = performance.now()
-          if (listener && voice.activity) {
-            if (a > 0.065 || b > 0.019) voice.heard = true
-            if (b > 0.019) voice.activity = Date.now()
-          }
+          if (listener && voice.activity && b > 0.019) voice.activity = Date.now()
           if (b > 0.019) lastSound.current = now
           setSpeaking(lastSound.current > 0 && now - lastSound.current < 400)
           levels.current = { energy: Math.max(a, b), bands }
@@ -216,12 +206,13 @@ export function useCall() {
       disposed = false,
       warned = false
     function listen() {
-      listener = new WakeListener(prefs.current.microphone, wake.level, (event, source) => {
+      listener = new WakeListener(prefs.current, wake.level, (event, source) => {
         if (event === 'lost') {
           if (call.current?.wake === source) end('Microphone disconnected.')
           return
         }
         if (disposed) return
+        if (event === 'cue-error') return fail('Wake greeting unavailable. Voice will still start.')
         setListening(event === 'ready')
         if (event === 'wake') wakeStart.current(source)
         if (event === 'ready' && warned) {
@@ -320,6 +311,7 @@ export function useCall() {
   function silence() {
     if (!call.current) return
     call.current.output.muted = !quiet
+    if (!quiet) call.current.wake?.silenceCue()
     setQuiet(!quiet)
   }
   async function submit(text, ref) {

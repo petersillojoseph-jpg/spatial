@@ -22,7 +22,7 @@ Open **JARVIS** in the app launcher and wait for **Codex ready**. Select **Start
 
 Run `bash scripts/install-wake.sh` once for personal use, restart the installed app and enable **Settings → Audio → Listen for “Hey Jarvis”**. Choose a microphone and adjust sensitivity there. The installer verifies pinned downloads under `~/.local/share/jarvis/wake-v1`. The [openWakeWord models](https://github.com/dscripka/openWakeWord/releases/tag/v0.5.1) have [CC BY-NC-SA 4.0 terms](https://creativecommons.org/licenses/by-nc-sa/4.0/). ONNX Runtime Web runs locally in a worker. The downloads stay outside Git.
 
-- **Hey Jarvis** starts an online Codex call without opening the window. Wait for the greeting or continue with your request. The desktop shows a notification when the call connects if notifications are allowed.
+- **Hey Jarvis** starts an online Codex call without opening the window. A prerecorded “Hello there” plays locally on detection while Codex connects. You can continue speaking through it. Manual calls skip the greeting. The desktop shows a notification when the call connects if notifications are allowed.
 - **Hey Jarvis, open the UI** or **open the UI** during voice brings up the same session. **Go to sleep** or **stop listening** ends voice and returns to local detection. Wake-initiated calls time out after 45 seconds without user transcription or assistant playback.
 - With wake enabled, **×** ends voice and mirroring, hides the HUD and keeps local detection running. Open the launcher to bring it back. **Quit Jarvis** in Audio stops the app until the next launch or login. Disabling wake removes its login entry and stops standby microphone use.
 

@@ -12,7 +12,7 @@ Dependency installation, static build, loopback preview and automated Chromium-f
 
 ## Linux desktop wake word
 
-An isolated Electron profile and synthetic microphone exercised the real local ONNX models with signed-in Codex realtime. A bare wake produced a greeting with the window hidden. A single utterance opened the UI. In a separate call, a later user command revealed the same session and “go to sleep” ended it. Tested lock and unlock events, preference changes and login entry removal. Automated tests cover gating audio across connection and mute, command parsing and preference ownership. Physical microphone recognition, false positives and a full GNOME login still need field testing.
+An isolated Electron profile and synthetic microphone exercised the real local ONNX models with signed-in Codex realtime. A bare wake with the window hidden scheduled one 592 ms local “Hello there” before the WebRTC answer, with no second greeting during the 5.5-second observation after the answer. A single utterance opened the UI. In a separate call, a later user command revealed the same session and “go to sleep” ended it. Tested lock and unlock events, preference changes and login entry removal. Automated tests cover gating audio across connection and mute, command parsing and preference ownership. Physical microphone recognition, false positives and a full GNOME login still need field testing.
 
 ## Bazzite host experiment
 
