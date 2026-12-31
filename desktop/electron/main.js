@@ -67,6 +67,24 @@ function boot() {
   if (hidden && !wake.settings().enabled) return app.quit()
   let background = hidden
   host = new Session(root, emit, undefined, profile)
+  const logFlag = path.join(app.getPath('userData'), 'chat-logging.enabled')
+  host.logs.enabled = fs.existsSync(logFlag)
+  action('logging', (enabled) => {
+    if (typeof enabled === 'boolean') {
+      if (host.call || host.current || host.sending || host.opening)
+        throw Error('Finish the current request first.')
+      if (enabled) fs.writeFileSync(logFlag, '', { mode: 0o600 })
+      else fs.rmSync(logFlag, { force: true })
+      host.logs.enabled = enabled
+      host.logs.reset()
+    }
+    return host.logs.enabled
+  })
+  const clean = () => host.logs.prune()
+  const cleanup = setInterval(clean, 60 * 60 * 1000)
+  app.once('before-quit', () => clearInterval(cleanup))
+  powerMonitor.on('resume', clean)
+  clean()
   protocol.handle('jarvis', (req) => {
     const u = new URL(req.url)
     const asset = u.host === 'app' && u.pathname.startsWith('/wake-v1/') && wake.asset(u.pathname.slice(9))

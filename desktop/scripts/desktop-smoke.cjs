@@ -17,6 +17,7 @@ if (process.env.TEST_MIRROR) {
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-ui-'))
 console.log('Test artifacts:', root)
 app.setPath('userData', root)
+app.setPath('home', root) // Isolate synthetic transcripts and memory from the real profile.
 app.commandLine.appendSwitch('use-fake-device-for-media-stream')
 app.commandLine.appendSwitch('use-fake-ui-for-media-stream')
 app.commandLine.appendSwitch('mute-audio')

@@ -610,3 +610,63 @@ test('busy Jarvis chat accepts steer and explicit queue with native image and au
   assert.equal(calls.filter((c) => c.method === 'thread/queue/add').length, 1)
   w.close()
 })
+
+test('direct typed and spoken chats are logged separately from refreshed memory', async (t) => {
+  const fs = require('node:fs'),
+    path = require('node:path')
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'jarvis-direct-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const profile = new (require('../electron/profile'))(root)
+  const host = new Session(root, () => {}, Mock, profile)
+  host.logs.enabled = true
+  await host.connect()
+  const c = host.client
+  await host.send(options, 'First request')
+  const event = (method, params) => c.emit('event', { method, params: { threadId: 'test', ...params } })
+  const tool = { threadId: 'test', tool: 'jarvis_chat_logs', turnId: 'one', arguments: { query: '' } }
+  event('turn/started', { turn: { id: 'one' } })
+  await assert.rejects(host.space.invoke(tool), /explicitly/)
+  event('item/completed', { item: { type: 'agentMessage', text: 'First reply' } })
+  event('item/completed', { item: { type: 'agentMessage', text: 'private', phase: 'commentary' } })
+  event('turn/completed', { turn: { id: 'one' } })
+  fs.appendFileSync(path.join(profile.memory, 'index.md'), '\n- [Teal](teal.md)\n')
+  fs.writeFileSync(path.join(profile.memory, 'teal.md'), 'durable note')
+  await host.send(options, 'Search my chat logs for teal')
+  assert.match(c.calls.at(-1).params.additionalContext.jarvis_memory.value, /durable note/)
+  event('turn/started', { turn: { id: 'two' } })
+  await host.space.invoke({ ...tool, turnId: 'two' })
+  event('turn/completed', { turn: { id: 'two' } })
+  assert.equal(host.logs.grant, null)
+  await host.start(options, 'v=0', 7)
+  const transcript = (role, text, done = true) =>
+    event('thread/realtime/transcript/' + (done ? 'done' : 'delta'), {
+      role,
+      [done ? 'text' : 'delta']: text,
+    })
+  transcript('user', 'A part', false)
+  transcript('user', 'A complete sentence')
+  transcript('assistant', 'Voice reply')
+  await host.send(options, 'typed while speaking')
+  transcript('user', 'typed while speaking')
+  transcript('assistant', 'interrupted', false)
+  await host.stop()
+  transcript('user', 'late event')
+  host.shutdown()
+  const rows = fs
+    .readdirSync(host.logs.root)
+    .map((file) => JSON.parse(fs.readFileSync(path.join(host.logs.root, file))))
+  assert.deepEqual(
+    rows.map((r) => r.text).sort(),
+    [
+      'First request',
+      'First reply',
+      'Search my chat logs for teal',
+      'A complete sentence',
+      'Voice reply',
+      'typed while speaking',
+      'interrupted',
+    ].sort(),
+  )
+  assert.equal(rows.find((r) => r.text === 'interrupted').partial, true)
+  assert.ok(!c.calls.some((c) => ['thread/search', 'thread/list', 'thread/memory/read'].includes(c.name)))
+})

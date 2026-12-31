@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron')
 const actions = [
   'memory',
+  'logging',
   'search',
   'read',
   'delegate',

@@ -181,6 +181,22 @@ function Preferences({ c, still, setStill }) {
                 ? 'End voice and finish tasks to change models.'
                 : 'Changes start a new task context. Voice stays on Codex realtime.'}
             </p>
+            <label>
+              Save chats for 30 days
+              <span className="toggle">
+                <Blood kind="switch" args={[+c.logging]} />
+                <input
+                  type="checkbox"
+                  checked={c.logging}
+                  disabled={busy}
+                  onChange={(e) => c.setLogging(e.target.checked)}
+                />
+              </span>
+            </label>
+            <p>
+              Stores text and voice transcripts locally. Search with /logs. Turning this off stops new logs.
+              Saved chats still expire. Indexed memory stays separate.
+            </p>
           </>
         )}
         {tab === 'Audio' && (
@@ -766,7 +782,9 @@ export default function Desktop() {
               </div>
               {confirm && panel === 'chat' && (
                 <div className="row">
-                  Clear conversation and images?
+                  {c.logging
+                    ? 'Clear view? Saved logs still expire after 30 days.'
+                    : 'Clear conversation and images?'}
                   <button
                     onClick={() => {
                       setJobs([])

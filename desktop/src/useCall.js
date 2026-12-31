@@ -17,6 +17,7 @@ export function useCall() {
   const [models, setModels] = useState([]),
     [model, setModel] = useState(''),
     [effort, setEffort] = useState('')
+  const [logging, updateLogging] = useState(false)
   const [github, setGithub] = useState(false)
   const [folder, setFolder] = useState(''),
     [work, setWork] = useState(''),
@@ -53,6 +54,9 @@ export function useCall() {
     connected = link === 'Codex ready'
   function fail(e) {
     setError(describe(e))
+  }
+  function setLogging(enabled) {
+    return api.logging(enabled).then(updateLogging).catch(fail)
   }
   async function setWake(enabled, level) {
     try {
@@ -295,6 +299,7 @@ export function useCall() {
           break
       }
     })
+    setLogging()
     setWake()
     setHand()
     connect()
@@ -351,6 +356,8 @@ export function useCall() {
     setEffort,
     folder,
     github,
+    logging,
+    setLogging,
     setFolder,
     link,
     state,

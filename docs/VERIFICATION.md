@@ -10,6 +10,10 @@
 
 Dependency installation, static build, loopback preview and automated Chromium-family browser tests ran on Apple silicon. Checked the timeline and existing controls, all ten assistant states, analyser response in the original study, dragging, pinning, dismissal, compact and unavailable placement, both simulated sweep directions and recovery of saved display poses. The new render paths produced a 60-frame smoke test and a complete stereo mix. The preserved MP4 passed full audio/video decode and the still headers passed validation.
 
+## Desktop chat logs and memory
+
+Isolated profiles exercised signed-in typed requests, a memory index edit mid-thread, a durable preference write, explicit text and voice queries for synthetic history, and local voice transcript capture. Tests cover denial on routine requests, expiration of grants, restricted file modes, interrupted speech, and the 30-day cutoff. The installed user service removed a synthetic 31-day entry and kept a 29-day entry. This is a simulated age check. A future login catch-up and 30 days of continuous operation remain unmeasured.
+
 ## Linux desktop wake word
 
 An isolated Electron profile and synthetic microphone exercised the real local ONNX models with signed-in Codex realtime. A bare wake with the window hidden scheduled one 592 ms local “Hello there” before the WebRTC answer, with no second greeting during the 5.5-second observation after the answer. A single utterance opened the UI. In a separate call, a later user command revealed the same session and “go to sleep” ended it. Tested lock and unlock events, preference changes and login entry removal. Automated tests cover gating audio across connection and mute, command parsing and preference ownership. Physical microphone recognition, false positives and a full GNOME login still need field testing.

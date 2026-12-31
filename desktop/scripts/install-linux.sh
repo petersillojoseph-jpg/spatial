@@ -48,3 +48,48 @@ mv -Tf "$stage/link" "$dest/current"
 install -m 644 "$tmp" "$desktop"
 if command -v update-desktop-database >/dev/null; then update-desktop-database "$data/applications"; fi
 echo "Installed $desktop"
+
+# Keep expiry running after Quit on Linux hosts with a per-user service manager.
+# The desktop also prunes at startup, on resume and while it is open.
+install_chat_expiry() {
+  local units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  local unit=jarvis-chat-expiry
+  local script="$dest/current/resources/app/electron/chat-log.js"
+  local node_path file
+  node_path=$(command -v node) || return 1
+  command -v systemctl >/dev/null && systemctl --user is-active timers.target >/dev/null 2>&1 || return 1
+  mkdir -p "$units" || return 1
+  for file in "$units/$unit.service" "$units/$unit.timer"; do
+    if [[ -L "$file" || ( -e "$file" && ! -f "$file" ) ]]; then return 1; fi
+    if [[ -f "$file" ]] && ! grep -qx '# Managed by JARVIS desktop' "$file"; then return 1; fi
+  done
+  # Quote the two fixed executable paths for systemd's ExecStart grammar.
+  node - "$node_path" "$script" "$units/$unit.service" <<'JS' || return 1
+const escape = s => JSON.stringify(s.replaceAll('%', '%%').replaceAll('$', () => '$$'))
+const [runtime, script, file] = process.argv.slice(2)
+require('node:fs').writeFileSync(file, `# Managed by JARVIS desktop
+[Unit]
+Description=Delete expired JARVIS transcripts
+
+[Service]
+Type=oneshot
+ExecStart=${escape(runtime)} ${escape(script)} --prune
+`)
+JS
+  cat > "$units/$unit.timer" <<'UNIT' || return 1
+# Managed by JARVIS desktop
+[Unit]
+Description=Expire local JARVIS transcripts after 30 days
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl --user daemon-reload && systemctl --user enable --now "$unit.timer" && systemctl --user start "$unit.service"
+}
+if ! install_chat_expiry; then
+  echo "Background chat cleanup unavailable. Jarvis will prune while running." >&2
+fi
