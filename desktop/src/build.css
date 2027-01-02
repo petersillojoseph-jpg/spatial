@@ -1,0 +1,233 @@
+/* Build lives alongside the same transparent HUD. It never covers Room. */
+main.build {
+  --build-left: 28vw;
+  --build-foot: clamp(67px, 10vh, 92px);
+  --build-inset: clamp(12px, 2vw, 40px);
+}
+main.build > footer { display:none }
+main.build .room { filter:blur(6px) brightness(.38) }
+main.build .mist {
+  background:radial-gradient(ellipse 30% 54% at 14% 44%, #17427872, transparent),
+    linear-gradient(135deg,#050d1ec4,#030a19de);
+}
+main.mode.build .scene {
+  visibility:visible;
+  inset:var(--top) auto var(--build-foot) 0;
+  width:var(--build-left);
+}
+main.build .display { width:min(100%,calc(120vh - 260px)) }
+main.build .nameplate {
+  min-height:46px;
+  font-size:13px;
+  width:clamp(128px,12vw,184px);
+}
+main.build .nameplate b { font-size:11px; letter-spacing:4px }
+main.build .grip, main.build .glint { display:none }
+.build-view {
+  position:absolute;
+  inset:var(--top) 0 0;
+  font-size:14px;
+  color:#e8f3ff;
+  --soft-ink:#a7bdd6;
+  --edge:1px solid #95c6ff28;
+  pointer-events:none;
+}
+.build-panel,.build-actions { pointer-events:auto }
+.build-panel {
+  position:absolute;
+  inset:clamp(4px,2vh,26px) var(--build-inset) var(--build-foot) var(--build-left);
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  overflow:hidden;
+  background:#091425f7;
+  border:1px solid #90bded55;
+  border-radius:22px;
+  box-shadow:0 26px 70px #0108164d,inset 0 1px #d2ebff0d;
+}
+main.build:not(.still) .build-panel { animation:build-in .22s cubic-bezier(.2,.7,.2,1) }
+@keyframes build-in { from { opacity:0; translate:14px 0 } }
+.build-view :is(button,input) { min-width:0; border-radius:9px; outline-offset:-2px }
+.build-view button { min-height:36px; padding:0 10px; white-space:nowrap }
+.build-view button:hover:enabled { background-color:#c9e2ff12 }
+.build-view button:active:enabled { background-color:#a1d4ff30 }
+.build-view button[aria-pressed=true] { color:#e9f9ff; background:#79c6ff2b }
+.build-view input { color:inherit; background:none; border:0; padding:7px; flex:1 }
+.build-view input::placeholder { color:#9fb4d0 }
+.build-view svg { width:17px; height:17px }
+.build-bar,.build-target,.build-ask,.build-actions { display:flex; align-items:center; gap:6px }
+.build-bar {
+  border-bottom:var(--edge);
+  padding:clamp(6px,1.3vh,15px) 14px;
+  color:var(--soft-ink);
+}
+#build-folder { justify-content:flex-start; flex:1; color:#e5f3ff }
+#build-folder strong,.build-target strong,.build-files button span,.build-files small,.build-note {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  min-width:0;
+}
+#build-folder strong { font-size:16px; font-weight:580 }
+#build-refresh { margin-left:8px }
+.build-content { display:flex; min-height:0; min-width:0; position:relative; overflow:hidden }
+.build-files {
+  width:clamp(174px,21%,285px);
+  display:flex;
+  flex-direction:column;
+  border-right:var(--edge);
+  background:#0b1627;
+  padding:12px 9px;
+}
+.build-content[data-drawer=false] .build-files { display:none }
+.build-files label {
+  background:#030e1c;
+  box-shadow:inset 0 0 0 1px #a5d1ff1f;
+  padding:3px 0 3px 10px;
+  border-radius:10px;
+  margin-bottom:10px;
+  color:#b7cee6;
+}
+.build-files > div,.build-lines { overflow:auto; scrollbar-width:thin; scrollbar-color:#87b5e455 transparent }
+.build-files button {
+  display:flex; width:100%; padding:8px 10px;
+  justify-content:flex-start; text-align:left;
+  gap:10px; margin-bottom:2px;
+  font-size:13px;
+}
+.build-files svg { color:#89d8ff }
+.build-files small { display:block; margin-top:3px; font-size:11px; color:#a2b9d5 }
+.build-empty { display:grid; align-content:center; justify-items:center; gap:10px; flex:1 }
+.build-empty svg { width:36px; height:36px; color:#9ddaff }
+.build-empty strong { font-size:19px; font-weight:500 }
+.build-empty button { color:var(--ice) }
+.build-lines {
+  position:relative;
+  flex:1;
+  font:14px/32px ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-variant-numeric:tabular-nums;
+  outline-offset:-2px;
+  touch-action:pan-y;
+}
+.build-lines:focus-visible { outline:2px solid #7ecfff }
+.build-lines p,.build-files p { color:var(--soft-ink); margin:18px; font:14px/1.5 sans-serif }
+.build-scroll { position:relative }
+.build-line {
+  display:flex;
+  position:absolute;
+  min-width:100%;
+  width:max-content;
+  padding-right:20px;
+  white-space:pre;
+  box-shadow:inset 3px 0 var(--mark,transparent);
+  background:var(--tint,transparent);
+}
+.build-line[data-line] { cursor:crosshair }
+.build-line[data-line]:not(.chosen):hover { background:#98d5ff15 }
+.build-line > span {
+  position:sticky;
+  left:0;
+  background:var(--tint,#091425);
+  display:block; width:4.5em;
+  text-align:right;
+  padding-right:1.3em;
+  color:#839fbe;
+  box-shadow:inset 3px 0 var(--mark,transparent);
+}
+.build-line > span+span { left:4.5em; box-shadow:none }
+.build-line code { font:inherit; tab-size:2 }
+.build-line .comment { color:#8ba7bb }
+.build-line .value { color:#92e5c5 }
+.build-line .keyword { color:#70d6ff }
+.build-line.chosen { --mark:#6bdeff; --tint:#194774; color:white }
+.build-line.chosen > span { color:#b1dcfc }
+.build-line.add { --mark:#5ee8bb; --tint:#0c332f; color:#b7fce5 }
+.build-line.remove { --mark:#ff8e9a; --tint:#41232f; color:#ffc6ce }
+.build-line b { width:2em; color:var(--mark) }
+.build-target {
+  min-width:0;
+  background:#112743;
+  color:#a9dcff;
+  padding:4px 16px;
+  gap:13px;
+  min-height:44px;
+  font-size:13px;
+}
+.build-target strong { font-weight:550 }
+.build-target span:not(.build-note) { white-space:nowrap }
+.build-note { margin-left:auto; color:#afc9e2 }
+.build-target button { flex:none }
+.build-ask { padding:clamp(8px,1.8vh,20px); gap:12px; font-size:15px }
+.build-ask button { color:#07172a; background:#9cdfff; height:42px; min-width:90px; font-weight:550 }
+.build-ask button:hover:enabled { background:#beecff }
+#build-stop { background:#ffc0b3 }
+.build-actions {
+  position:absolute; inset:auto var(--build-inset) 0;
+  height:var(--build-foot); justify-content:center; gap:18px;
+  text-align:center; color:var(--soft-ink);
+}
+.build-actions button {
+  border:1px solid #80bdf961; border-radius:12px; padding:0 17px; min-height:42px;
+  background:#102740; color:#e7f6ff;
+}
+.build-caption {
+  position:absolute;
+  top:calc(50% + min(9vw,20vh) + 24px);
+  left:2vw;
+  width:calc(var(--build-left) - 4vw);
+  text-align:center;
+  line-height:1.5;
+  color:#a9c4e1;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+}
+@media (max-width:1050px) {
+  .roomControls:has(#open-build) .roomButton span { display:none }
+  .build-actions { font-size:13px; gap:9px }
+  .build-actions button { flex:none; padding:0 12px }
+}
+@media (max-width:930px) {
+  .build-files { position:absolute; inset:0 auto 0 0; z-index:1; width:min(254px,80%); box-shadow:12px 0 28px #0006 }
+  .build-content:not([data-drawer=true]) .build-files { display:none }
+  .build-bar { padding:6px; gap:2px }
+  .build-bar button { padding:0 8px }
+  .build-caption { font-size:12px }
+}
+@media (max-width:749px) {
+  main.build { --build-left:0px }
+  main.mode.build .scene { top:auto; bottom:0; left:2px; width:18vw; height:var(--build-foot) }
+  main.build .display { width:min(120px, 18vw) }
+  main.build .nameplate, .build-caption, .build-actions span { display:none }
+  .build-actions { left:20vw; justify-content:flex-end }
+  .build-panel { left:10px; right:10px; border-radius:16px }
+  .build-view { font-size:13px }
+  .build-target { padding:3px 10px; gap:8px }
+  .build-note { font-size:12px }
+  .build-lines { font-size:13px }
+  .build-line > span { width:3.5em; padding-right:.7em }
+  .build-line > span+span { left:3.5em }
+  .build-ask { padding:8px; gap:6px; font-size:14px }
+  .build-ask button { min-width:72px; height:36px }
+}
+@media (max-width:580px) {
+  .roomControls:not(:has(.gesture)) .roomButton { padding:6px 8px }
+  .roomControls { gap:4px }
+  #build-folder strong, .build-actions button svg:not(:only-child) { display:none }
+  #build-folder { flex:none }
+  #build-refresh { margin-left:auto }
+  .build-bar button { padding:0 6px }
+  .build-target { flex-wrap:wrap; gap:4px 8px; min-height:34px }
+  .build-target strong { max-width:35% }
+  .build-note { order:3; width:100% }
+  .build-actions { gap:6px }
+  .build-actions button { padding:0 8px; min-height:36px }
+}
+@media (max-height:520px) {
+  main.build { --build-foot:48px }
+  .build-caption { display:none }
+  .build-bar,.build-ask { padding-block:3px }
+  .build-panel { top:2px }
+  .build-actions button { min-height:34px }
+}

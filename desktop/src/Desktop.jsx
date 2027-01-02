@@ -31,6 +31,7 @@ import {
   ImagePlus,
   Terminal,
   ChevronRight,
+  Code2,
 } from 'lucide-react'
 import { api, label, useCall } from './useCall'
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react'
@@ -40,6 +41,7 @@ import Network from './Network'
 import Hud from './Hud'
 import Blood, { Still } from './Blood'
 import Hands from './Hands'
+import Build from './Build'
 
 function Button({ title, icon: Icon, selected = false, action, ...props }) {
   return (
@@ -433,6 +435,7 @@ export default function Desktop() {
     busy = c.state === 'closing' || c.pending
   const latest = c.history.at(-1)
   const photo = panel === 'images',
+    building = panel === 'build' && !inRoom,
     split = panel && !photo
   const model = c.models.find((m) => m.id === c.model)
   const running = jobs.filter((j) => j.state === 'Running').length
@@ -488,7 +491,8 @@ export default function Desktop() {
         else if (c.active) c.end()
       }
       if (!e.ctrlKey || e.repeat) return
-      if (e.key === 'h') hudOnly()
+      if (e.key.toLowerCase() === 'b' && !inRoom && api.buildFiles) toggle('build')
+      else if (e.key === 'h') hudOnly()
       else if (e.key === 'm' && live) c.mute()
       else if (e.key === 'Enter') c.active ? c.end() : start()
       else if (e.key.toLowerCase() === 's' && e.shiftKey) api.capture().catch(c.fail)
@@ -636,7 +640,13 @@ export default function Desktop() {
             </span>
           </div>
           <div className="roomControls">
-            {__WORKSPACE__ && (
+            {!inRoom && !building && api.buildFiles && (
+              <button className="roomButton" id="open-build" title="Build (Ctrl B)" aria-label="Build"
+                onClick={() => toggle('build')}>
+                <Code2 /><span>Build</span>
+              </button>
+            )}
+            {__WORKSPACE__ && !building && (
               <button
                 className="roomButton"
                 aria-pressed={inRoom}
@@ -693,10 +703,10 @@ export default function Desktop() {
           <motion.div
             className="display"
             animate={{
-              x: roomView ? 0 : panel ? shift + 'vw' : pos.x + 'px',
+              x: roomView || building ? 0 : panel ? shift + 'vw' : pos.x + 'px',
               y: roomView || panel ? 0 : pos.y,
-              scale: roomView ? 1 : scale,
-              opacity: narrow && (split || showArt) ? 0 : 1,
+              scale: roomView || building ? 1 : scale,
+              opacity: !building && narrow && (split || showArt) ? 0 : 1,
             }}
             transition={spring}
           >
@@ -750,8 +760,9 @@ export default function Desktop() {
             </button>
           )}
         </section>
+        {building && <Build key={c.folder} {...{ c, grab, act, disabled, voiceTitle }} close={() => toggle('')} />}
         <AnimatePresence mode="wait">
-          {panel && (
+          {panel && !building && (
             <motion.section
               className={'workspace ' + (photo ? 'gallery' : '')}
               key={panel}

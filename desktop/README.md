@@ -1,11 +1,14 @@
 # JARVIS desktop
 
-Open **JARVIS** in the app launcher and wait for **Codex ready**. Select **Start voice** or click the illuminated JARVIS label. Speak after **Listening** appears. Voice uses your existing Codex ChatGPT sign-in and an online WebRTC session. Calls send live microphone audio to the service. Closing the app ends the session.
+On Bazzite, choose **Open Jarvis** in **Wired Workspace**. You can also open **JARVIS** directly from your app launcher. Wait for **Codex ready**. Choose [Build](#build-with-jarvis) to work on a project using text, voice or optional hand tracking.
+
+For a voice call, select **Start voice** or click the illuminated JARVIS label. Speak after **Listening** appears. Voice uses your existing Codex ChatGPT sign-in and an online WebRTC session. Calls send live microphone audio to the service. Closing the app ends the session.
 
 | Control | Action |
 | --- | --- |
 | Ctrl+Enter | Start or end voice |
 | Ctrl+M | Mute or unmute your microphone |
+| Ctrl+B | Open or close Build in the regular Jarvis window |
 | Ctrl+H | Show just the HUD or restore controls |
 | Escape | Dismiss an overlay or end voice |
 | Speaker | Silence playback while keeping the call open |
@@ -18,13 +21,40 @@ Open **JARVIS** in the app launcher and wait for **Codex ready**. Select **Start
 | Pin | Turn always-on-top on or off |
 | Settings | Choose task model, effort, audio devices, motion and a project folder |
 
-### Optional glasses overlay on Linux
+## Build with Jarvis
+
+Use **Build** in the regular Jarvis window. If you’re in the 3D room, select **Exit 3D** first. The glasses overlay remains click-through. You can complete the entire workflow with a keyboard and mouse.
+
+1. Press **Ctrl+B**. Check the folder name above the source viewer. To switch projects, finish active tasks and calls, then select the folder icon.
+2. Choose a file. On smaller windows, open the **☰** menu first. **Find a file** filters relative paths in the current project.
+3. Drag across lines in **Source**, or click a line and Shift-click the other end. With the source focused, use ↑ or ↓ to move and Shift+↑ or Shift+↓ to extend. Check the path, line numbers and **Voice target set** before making a request.
+4. Type a request and choose **Send**, or say it during a Codex voice call. For example, select the easing calculation and ask “Make this ease out faster and add a test.” Selecting lines alone starts no task.
+
+**Optional hand tracking.** Click **Hands off** to enable the camera. Point at a line, pinch, move to the other end and release. If tracking drops during the drag, your previous selection stays in place. After releasing, point briefly, then hold an open palm for about half a second to start voice. Hold a fist to end the call. Click **Hands on** to disable tracking. The setting applies across Jarvis and persists between launches.
+
+![Build showing the selected lines beside the Blood HUD during a simulated voice call](../screenshots/standalone/voice.png)
+
+**Review the result.** After a task, Build refreshes the open file. **Changes** compares it with the preceding local snapshot. Green plus signs show additions and red minus signs show removals. This view covers one file, independent of Git history. Use **Refresh files** to check for outside edits. If the file changed before a typed request, Build keeps your draft, clears the stale target and shows the comparison. Return to **Source**, select the intended lines and send again.
+
+![Build comparing removed and added lines in the open file](../screenshots/standalone/changes.png)
+
+**Clear** removes the line target. Changing files or folders and leaving Build also detach it. **Esc** closes Build while a voice call can continue. Use **End voice** to close the microphone and **Stop** to interrupt a running task. Review any edits already made.
+
+### What Build shares
+
+The local viewer displays text without running the code. A selection supplies the relative file path and inclusive line numbers to the current or next voice session. Typed requests include the same target. The selection message contains no source text, camera frames or continuous pointer positions. Codex can read source, change files and run commands under the [desktop assistant’s existing permissions](#project-access). The viewer’s filters do not restrict those permissions.
+
+The viewer lists up to 500 files and accepts UTF-8 source up to 256 KiB and 5,000 lines per file. Select up to 500 lines at once. The scan skips links, binary data, common generated directories and likely credentials. If the list is truncated, choose a smaller project folder. Review sensitive projects before sharing a target.
+
+The screenshots above show the real Electron UI with a disposable project, synthetic hand landmarks and simulated voice and Codex responses. The [interaction plan](../docs/build/PLAN.md) includes the original concept.
+
+## Optional glasses overlay on Linux
 
 Quit any running Jarvis instance first. Start a fresh build with `SPATIAL_GLASSES=1 npm start` or launch the updated installed app with `SPATIAL_GLASSES=1 "${XDG_DATA_HOME:-$HOME/.local/share}/jarvis-desktop/current/jarvis-desktop" --ozone-platform=x11`. Start a task or voice as usual. You can minimize Jarvis while working. Relaunch without the variable to stop publishing.
 
 While the GNOME companion signals it is ready, Jarvis replaces a single private file in `$XDG_RUNTIME_DIR/spatial-glasses` with a 256 × 160 transparent copy of its orb and a numeric activity code, up to 20 times per second. At rest the frame is blank. The overlay receives no desktop pixels, conversation, task names, microphone audio or input permissions. Suspending, locking, quitting or losing the companion heartbeat clears the feed. Other programs running as your user could read or change this file.
 
-### Hands-free voice on Linux
+## Hands-free voice on Linux
 
 Run `bash scripts/install-wake.sh` once for personal use, restart the installed app and enable **Settings → Audio → Listen for “Hey Jarvis”**. Choose a microphone and adjust sensitivity there. The installer verifies pinned downloads under `~/.local/share/jarvis/wake-v1`. The [openWakeWord models](https://github.com/dscripka/openWakeWord/releases/tag/v0.5.1) have [CC BY-NC-SA 4.0 terms](https://creativecommons.org/licenses/by-nc-sa/4.0/). ONNX Runtime Web runs locally in a worker. The downloads stay outside Git.
 
@@ -52,7 +82,9 @@ On the first request, allow JARVIS to take screenshots if GNOME asks. The portal
 
 Codex handles web searches and page reads without your browser cookies. Image queries also go to Openverse. Search terms should be public. Availability depends on the account, network and site. Search cannot sign into websites or submit forms. An unavailable preview can still have a source link in Conversation. Delegated tasks can use Codex web search, but the gallery tool belongs to the main assistant.
 
-**Project access.** The main desktop assistant requests full-access Codex under your current OS account. It can read or change files and run native commands without per-command prompts. Keep voice and gesture activation off around untrusted speakers. System protections and managed Codex restrictions still apply. The separate desktop command helper retains its one-time review. Full local access does not authorize privileged system changes or arbitrary external messages.
+## Project access
+
+The main desktop assistant requests full-access Codex under your current OS account. It can read or change files and run native commands without per-command prompts. Keep voice and gesture activation off around untrusted speakers. System protections and managed Codex restrictions still apply. The separate desktop command helper retains its one-time review. Full local access does not authorize privileged system changes or arbitrary external messages.
 
 The initial folder is `~/Projects/JARVIS` if present, otherwise `~/Projects`. Settings lets you select another folder or restore the default. Ask for a new project to create and switch to a descriptively named directory in `~/Projects`. Existing names receive a numeric suffix. A folder selects where commands start, without restricting file access to that directory.
 
@@ -124,6 +156,7 @@ Normal builds use the committed `src/hud.wasm`. After editing the Blood sources 
 - On Bazzite, build Screen Viewer with `./cargo-host build --locked --release` in the spatial repository’s `bazzite-bridge` directory before installing JARVIS. The installer bundles that release if present. Development builds and installations without a bundle look for `~/.local/bin/screen-bridge`. WebGL 2, GNOME screen sharing, PipeWire and the bridge’s H.264 dependencies are required for the live room.
 - `npm run install:linux` builds a standalone per-user launcher with a bundled Electron runtime. Requires desktop-file-utils. Quit an older window before relaunching.
 - `npm test` runs offline session, input and Blood drawing tests.
+- `npm run build && ./node_modules/.bin/electron scripts/build-smoke.cjs` checks Build in an isolated Electron window. It uses temporary files, simulated camera and voice input, and a mock Codex connection. Set `BUILD_CAPTURE` to a scratch directory to save screenshots.
 - `/usr/bin/python3 tests/screenshot_portal.py` verifies full-screen screenshot requests on a private D-Bus with a simulated portal. Requires dbus-python, PyGObject and dbus-daemon.
 - `npm run build && npm run test:overlay` uses synthetic activity and an isolated Electron window to compare the published pixels to the Blood HUD, including hidden mode. This runs without Codex, a microphone or glasses.
 - `npm run build && npm run test:desktop` checks the actual UI, CLI sign-in and controls in an isolated profile.

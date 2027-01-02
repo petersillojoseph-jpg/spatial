@@ -1,0 +1,24 @@
+{
+  "environment": "Isolated Electron, synthetic landmarks and media, mock RPC, temporary source files",
+  "electron": "45.4.1",
+  "network": 0,
+  "permissions": 0,
+  "checks": [
+    "Standalone Build opened a real temporary project with the Blood renderer",
+    "Camera denial leaves keyboard selection available",
+    "A lost synthetic hand cancels the drag without changing the previous target",
+    "Synthetic pinch, drag and release select lines 4–5 without triggering a task",
+    "Open palm and fist start and end a simulated session, update context once and avoid transcript replay",
+    "One typed task, refreshed source, real local comparison and stale focus removal",
+    "Mouse drag selects a new range",
+    "Shift-selection keeps its anchor after reviewing Changes",
+    "Cancelling a pointer drag restores the committed range",
+    "Electron loads the packaged comparison module once and preserves unchanged lines between edits",
+    "An external edit prevents submission of a stale selection",
+    "Stop interrupts the pending task",
+    "Controls and HUD fit at four sizes including the minimum window under reduced motion",
+    "Ctrl+Enter toggles voice without collapsing the selected range",
+    "Starting voice after an external edit discards stale context in both the session and the UI",
+    "Compact layout and close clear the target without external traffic or device access"
+  ]
+}

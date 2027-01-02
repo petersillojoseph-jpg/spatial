@@ -102,11 +102,14 @@ function boot() {
         details.mediaTypes?.every((t) => t === 'audio' || t === 'video') === true,
     )
   })
-  const clearOrb =
-    process.platform === 'linux' && process.env.SPATIAL_GLASSES === '1'
-      ? require('./orb-feed')({ action, paused: () => quitting || host.paused, runtime: process.env.XDG_RUNTIME_DIR })
-      : null
-  if (clearOrb) app.once('before-quit', clearOrb)
+  const orbOptions = { action, paused: () => quitting || host.paused, runtime: process.env.XDG_RUNTIME_DIR }
+  let clearOrb = null
+  if (process.platform === 'linux') {
+    if (process.env.SPATIAL_GLASSES === '1') clearOrb = require('./orb-feed')(orbOptions)
+    else if (process.env.WORKSPACE_DESKTOP_HUD === '1' && app.commandLine.getSwitchValue('ozone-platform') === 'x11')
+      clearOrb = require('./desktop-hud')({ ...orbOptions, BrowserWindow, screen, powerMonitor })
+  }
+  if (clearOrb) app.once('before-quit', clearOrb.dispose || clearOrb)
   win = new BrowserWindow({
     width: 1120,
     alwaysOnTop: true,
@@ -141,9 +144,13 @@ function boot() {
     },
   })
   win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
-    if (isMainFrame && !isSameDocument) stopMirror()
+    if (isMainFrame && !isSameDocument) {
+      stopMirror()
+      host.build.reset()
+    }
   })
   win.on('closed', stopMirror)
+  if (clearOrb?.dispose) win.on('closed', clearOrb.dispose)
   app.on('before-quit', stopMirror)
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
@@ -188,6 +195,9 @@ function boot() {
     const r = await host.client?.rpc('account/voiceSettings/read', {})
     return r?.voices.find((v) => v.voice === r.selected)?.name || r?.selected || 'Codex default'
   })
+  action('buildFiles', () => host.build.files())
+  action('buildRead', (relative) => host.build.read(relative))
+  action('buildFocus', (selection) => host.build.focus(selection))
   action('folder', async (clear = false) => {
     if (host.call || host.current || host.sending || host.opening)
       throw Error('Finish the current session first.')
@@ -200,6 +210,8 @@ function boot() {
           })
         ).filePaths
     if (!picked.length) return null
+    if (host.call || host.current || host.sending || host.opening)
+      throw Error('Finish the current session first.')
     host.cwd = picked[0]
     return host.cwd
   })
@@ -246,6 +258,7 @@ function boot() {
     emit('background', false)
   })
   win.on('close', (e) => {
+    host.build.reset()
     if (quitting || !wake.settings().enabled) return
     e.preventDefault()
     background = true
