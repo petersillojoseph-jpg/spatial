@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>Desk • Mac preview</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./apps.css">
+<link rel="stylesheet" href="./desk.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <clipPath id="bow" clipPathUnits="objectBoundingBox"><path d="M.019 .003 Q.5 .035 .981 .003 Q.999 .002 .999 .035 L.999 .965 Q.999 .998 .981 .997 Q.5 .965 .019 .997 Q.001 .998 .001 .965 L.001 .035 Q.001 .002 .019 .003 Z"/></clipPath>
+  <clipPath id="wide" clipPathUnits="objectBoundingBox"><path d="M.019 .003 Q.5 .091 .981 .003 Q.999 .002 .999 .035 L.999 .965 Q.999 .998 .981 .997 Q.5 .909 .019 .997 Q.001 .998 .001 .965 L.001 .035 Q.001 .002 .019 .003 Z"/></clipPath>
+</defs></svg>
+<div id="room" aria-hidden="true"></div>
+<main id="desk" aria-label="Virtual workspace">
+  <div id="field">
+    <div id="rim"></div>
+    <div id="projection">
+      <section class="screen" aria-label="Browser monitor"></section>
+      <section class="screen" aria-label="Editor monitor"></section>
+      <section class="screen" aria-label="Music monitor"></section>
+    </div>
+    <div id="position" aria-label="Monitor positions"></div>
+    <div id="blue"></div>
+    <aside id="assistant" aria-label="Jarvis simulation" aria-hidden="true">
+      <canvas id="orb" width="960" height="660" aria-hidden="true"></canvas>
+      <div id="badge"><canvas aria-hidden="true" width="340" height="140"></canvas><b>JARVIS</b><span id="status" role="status">Listening…</span></div>
+    </aside>
+  </div>
+</main>
+<nav id="controls" aria-label="Simulator controls">
+  <div class="rail glass">
+    <button id="prev" class="square" aria-label="Look left" title="Look left (←)"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+    <button id="home" title="Centre on editor (C)">Editor</button>
+    <button id="next" class="square" aria-label="Look right" title="Look right (→)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <i></i>
+    <button id="summon" aria-pressed="false" title="Simulate Jarvis (J) · No microphone">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M0 12C5 12 6 6 9 12s4 6 6 0 4 0 9 0"/></svg>
+      <span>Jarvis</span>
+    </button>
+    <button id="switcher" title="Workspace (W)" aria-label="Workspace"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14m0-7h12"/></svg><span>Workspace</span></button>
+    <i></i>
+    <button id="optics" class="square" aria-label="Display view" title="Toggle display view (V)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><rect x="7.5" y="9" width="9" height="6" rx=".8"/></svg></button>
+    <button id="help" class="square" aria-label="Preview guide" title="Preview guide (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.85 2.85 0 1 1 4.4 2.3c-1 .6-1.6 1.2-1.6 2.2M12 16.6v.1"/></svg></button>
+  </div>
+  <div class="rail glass" id="playback" hidden>
+    <span>Silent demo</span>
+    <select id="state" aria-label="Jarvis state">
+      <option value="cycle">Auto cycle</option><option>Listening</option><option>Thinking</option><option>Speaking</option><option>Muted</option>
+    </select>
+    <i></i><button id="size" title="Switch Jarvis size (A)">Compact</button>
+  </div>
+</nav>
+<dialog id="palette" class="glass" aria-labelledby="wstitle">
+  <header><h1 id="wstitle">Workspace</h1><button class="close" aria-label="Close workspace">esc</button></header>
+  <div id="presets">
+    <button data-mode="code" aria-pressed="true"><svg viewBox="0 0 100 48"><path d="M3 11 27 6v32L3 43Zm70-5 24 5v32l-24-5Z"/><rect x="32" y="6" width="36" height="32" rx="2"/></svg>Code</button>
+    <button data-mode="focus" aria-pressed="false"><svg viewBox="0 0 100 48"><rect x="19" y="6" width="62" height="36" rx="3"/></svg>Focus</button>
+    <button data-mode="cinema" aria-pressed="false"><svg viewBox="0 0 100 48"><path d="M6 6Q50 14 94 6V42Q50 34 6 42Z"/></svg>Cinema</button>
+  </div>
+  <p id="detail"></p>
+  <button id="light" role="switch" aria-checked="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>Adaptive light<canvas width="146" height="86" aria-hidden="true"></canvas></button>
+  <div class="setting"><span>Jarvis space</span><div class="pair"><button id="compact">Compact</button><button id="roomy">Roomy</button></div></div>
+</dialog>
+<dialog id="guide" class="glass" aria-labelledby="gtitle">
+  <header><h1 id="gtitle">Mac preview</h1><button class="close" aria-label="Close guide">esc</button></header>
+  <p>One display at a time, with a simulated 50° diagonal view. Drag across the room or use the arrows to look around. Click a monitor to interact.</p>
+  <div id="keys">
+    <div>Look left or right <kbd>← &nbsp; →</kbd></div><div>Return to editor <kbd>C</kbd></div>
+    <div>Show or end Jarvis <kbd>J</kbd></div><div>Change orb size <kbd>A</kbd></div>
+    <div>Workspace presets <kbd>W</kbd></div><div>Room or display view <kbd>V</kbd></div>
+    <div>Hide or show toolbar <kbd>H</kbd></div><div>Leave editor or dismiss <kbd>Esc</kbd></div>
+  </div>
+  <p>The editor, story and music player use local sample content. Jarvis runs a silent visual rehearsal. No microphone, camera, account or desktop access.</p>
+  <div class="setting"><span>Renderer</span><output id="backend"></output></div>
+  <div class="setting"><span>Reduce motion</span><input type="checkbox" id="reduce" aria-label="Reduce motion"></div>
+</dialog>
+<button id="reveal" hidden class="glass" aria-label="Show controls" title="Show controls (H)">•••</button>
+<div id="notice" hidden role="alert"></div>
+<noscript>Enable JavaScript to run the Mac preview.</noscript>
+<script type="module" src="./desk.js"></script>
+</body></html>

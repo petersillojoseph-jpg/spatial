@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const destination = join(root, 'dist')
 const source = join(root, 'prototype', 'threejs')
-const files = ['index.html', 'assets', 'animations', 'environments', 'shaders', 'src']
+const files = ['index.html', 'assets', 'animations', 'environments', 'shaders', 'src', 'glasses']
 await mkdir(destination, { recursive: true })
 // Preserve previous output containing retired or manually added files outside the served tree.
 const expected = new Set(files)

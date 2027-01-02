@@ -1,0 +1,521 @@
+/* Geometry is relative to the monitor, including when its view shrinks for Jarvis. */
+.sample-app {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font:
+    1.54cqw/1.35 -apple-system,
+    BlinkMacSystemFont,
+    'Helvetica Neue',
+    sans-serif;
+  letter-spacing: 0.003em;
+  color: #f5f6fc;
+  text-align: left;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  --sample-edge: #a5bdee23;
+  --sample-chrome: linear-gradient(#cedfff0d, transparent);
+  --sample-top: 5cqw;
+}
+
+.sample-app,
+.sample-app * {
+  box-sizing: border-box;
+}
+.sample-app [hidden] {
+  display: none !important;
+}
+.sample-app button,
+.sample-app input {
+  font: inherit;
+  text-align: inherit;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sample-app button:focus-visible,
+.sample-app input:focus-visible,
+.sample-browser article:focus-visible {
+  outline-offset: -0.22cqw;
+  outline: 0.14cqw solid #80cfff;
+}
+.sample-app svg {
+  display: block;
+  width: 1.85cqw;
+  height: auto;
+  flex-shrink: 0;
+}
+.sample-app h1,
+.sample-app p {
+  margin: 0;
+  color: inherit;
+}
+.sample-app .sample-titlebar {
+  display: flex;
+  align-items: center;
+  height: var(--sample-top);
+  background: var(--sample-chrome);
+  border-bottom: 1px solid var(--sample-edge);
+}
+.sample-lights {
+  display: flex;
+  gap: 0.68cqw;
+  margin: 0 2cqw;
+}
+.sample-lights i {
+  width: 1.17cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ff6359;
+  box-shadow:
+    inset 0 0.08cqw 0.18cqw #fff5,
+    0 0.13cqw 0.3cqw #0004;
+}
+.sample-lights i:nth-child(2) {
+  background: #ffbd40;
+}
+.sample-lights i:nth-child(3) {
+  background: #32c65b;
+}
+
+/* Editor */
+.sample-editor {
+  display: grid;
+  grid-template: var(--sample-top) minmax(0, 1fr) / 21.5% minmax(0, 1fr);
+  background:
+    radial-gradient(ellipse at 0 92%, #e9904710, transparent 27%),
+    linear-gradient(112deg, #12151eef, #11141cef 52%, #151924ed);
+  --sample-line: 2.79cqw;
+}
+.sample-sidebar {
+  grid-row: 1 / -1;
+  border-right: 1px solid var(--sample-edge);
+  background: #090c110f;
+}
+.sample-explorer {
+  margin: 1.65cqw 0 1.15cqw 2.25cqw;
+  font-size: 1.27cqw;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.105em;
+  color: #b8bed0;
+}
+.sample-editor .sample-folder,
+.sample-files button {
+  display: flex;
+  align-items: center;
+  height: 3.35cqw;
+  font-size: 1.58cqw;
+  border-radius: 0.58cqw;
+  gap: 1.1cqw;
+}
+.sample-editor .sample-folder {
+  width: calc(100% - 1.6cqw);
+  padding-left: 1.32cqw;
+  margin: 0 0.8cqw 0.45cqw;
+}
+.sample-editor .sample-folder svg:first-child {
+  width: 1.2cqw;
+}
+.sample-editor .sample-folder[aria-expanded='false'] svg:first-child {
+  transform: rotate(-90deg);
+}
+.sample-files button {
+  width: 17cqw;
+  margin-left: 3.5cqw;
+  padding-left: 1.64cqw;
+}
+.sample-files button[aria-pressed='true'] {
+  background: #b5cfff1a;
+}
+.sample-files button:hover,
+.sample-editor .sample-folder:hover,
+.sample-tab button:hover {
+  background-color: #c3dcff12;
+}
+.sample-ts {
+  font-size: 1.37cqw;
+  font-weight: 650;
+  color: #5dbaff;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.sample-filebar {
+  background: var(--sample-chrome);
+  border-bottom: 1px solid var(--sample-edge);
+  display: flex;
+  align-items: flex-end;
+  padding-left: 0.75cqw;
+}
+.sample-tab,
+.sample-browser .sample-site {
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  font-size: 1.46cqw;
+  height: 73%;
+  padding: 0 0.61cqw 0 1.16cqw;
+  border: 1px solid var(--sample-edge);
+  border-bottom: none;
+  border-radius: 0.95cqw 0.95cqw 0 0;
+  background: linear-gradient(160deg, #151a24, #131620);
+  margin-bottom: -1px;
+}
+.sample-tab button {
+  border-radius: 0.4cqw;
+  font-size: 1.95cqw;
+  font-weight: 300;
+  line-height: 1;
+  width: 2.1cqw;
+  height: 2.1cqw;
+  text-align: center;
+}
+.sample-editor .sample-reopen {
+  place-self: center;
+  color: #9fd8ff;
+}
+.sample-editor .sample-reopen:hover {
+  text-decoration: underline;
+}
+.sample-source {
+  position: relative;
+  margin: 1.71cqw 1cqw 4.7cqw 0;
+}
+.sample-source textarea,
+.sample-source .sample-lines,
+.sample-gutter {
+  display: block;
+  position: absolute;
+  inset: 0 0 0 8.05cqw;
+  width: calc(100% - 8.05cqw);
+  height: 100%;
+  white-space: pre;
+  font:
+    1.79cqw / var(--sample-line) Menlo,
+    'SFMono-Regular',
+    Consolas,
+    monospace;
+  font-variant-ligatures: none;
+  text-align: left;
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 0;
+  border: 0;
+  padding: 0 1cqw 0 0.1cqw;
+  overflow: hidden;
+  tab-size: 2;
+  background: transparent;
+  pointer-events: none;
+}
+.sample-source .sample-gutter {
+  inset: 0 auto 0 0;
+  width: 5.85cqw;
+  font-size: 1.47cqw;
+  text-align: right;
+  color: #a3acc1;
+}
+.sample-source textarea {
+  resize: none;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  user-select: text;
+  caret-color: white;
+  outline: none;
+  pointer-events: auto;
+  overflow: auto;
+  cursor: text;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.sample-source textarea::selection {
+  background: #51acff55;
+}
+.sample-comment {
+  color: #8e9cb7;
+}
+.sample-literal {
+  color: #ffbeaa;
+}
+.sample-type {
+  color: #8cf2eb;
+}
+.sample-variable {
+  color: #8ad9ff;
+}
+.sample-keyword {
+  color: #e9a7ff;
+}
+.sample-bool {
+  color: #68bdff;
+}
+.sample-method {
+  color: #ffe5af;
+}
+
+/* Field Notes */
+.sample-browser {
+  background: #112022;
+  --lake: url('./alps.jpg');
+  --sample-top: 5.5cqw;
+}
+.sample-browser .sample-titlebar {
+  background: var(--sample-chrome), #131e24;
+}
+/* Keep titlebar controls inside the wider curve in Cinema. */
+.sample-browser .sample-titlebar button,
+.sample-browser .sample-address {
+  margin-top: 0.62cqw;
+}
+.sample-browser .sample-site {
+  background: #202930;
+  height: 78%;
+  align-self: flex-end;
+  width: 15cqw;
+  margin-right: 1.35cqw;
+  padding-left: 1.4cqw;
+}
+.sample-browser button {
+  display: flex;
+  align-items: center;
+  gap: 1.1cqw;
+}
+.sample-browser .sample-titlebar button {
+  width: 3.8cqw;
+  height: 3.4cqw;
+  justify-content: center;
+  border-radius: 0.55cqw;
+}
+.sample-browser .sample-titlebar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sample-browser .sample-titlebar button:enabled:hover {
+  background: #f1fbff1c;
+}
+.sample-browser .sample-titlebar button:first-of-type svg,
+.sample-browser article button svg,
+.sample-player button:first-child svg {
+  transform: rotate(180deg);
+}
+.sample-address {
+  background: #ffffff14;
+  border: 1px solid #b4deff29;
+  font-size: 1.39cqw;
+  border-radius: 2cqw;
+  text-align: center;
+  width: 47%;
+  margin-left: 1.8cqw;
+  padding: 0.37cqw 0;
+}
+.sample-browser .sample-hero {
+  padding-left: 5cqw;
+  height: calc(100% - var(--sample-top));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  background:
+    linear-gradient(90deg, #061213a6, transparent 65%),
+    linear-gradient(0deg, #00191a70, transparent 40%),
+    var(--lake) center / cover;
+  text-shadow: 0 0.2cqw 0.8cqw #06101099;
+}
+.sample-kicker {
+  font-size: 1.16cqw;
+  letter-spacing: 0.18em;
+  font-weight: 550;
+  text-transform: uppercase;
+}
+.sample-kicker span {
+  padding: 0 1.8cqw;
+}
+.sample-browser h1 {
+  font:
+    4.68cqw/1.17 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.025em;
+  margin: 0.95cqw 0 1.55cqw;
+}
+.sample-browser .sample-hero button,
+.sample-browser article button {
+  font-size: 1.65cqw;
+  padding: 0.64cqw 0.12cqw;
+  text-shadow: inherit;
+}
+.sample-browser .sample-hero button:hover,
+.sample-browser article button:hover {
+  color: #a6fff6;
+}
+.sample-browser .sample-hero button svg,
+.sample-browser article button svg {
+  width: 2.38cqw;
+}
+.sample-browser article {
+  height: calc(100% - var(--sample-top));
+  background: #112122;
+  padding: 4cqw 16cqw 8cqw;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #789392 transparent;
+  user-select: text;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(to bottom, #000 87%, transparent 96%);
+}
+.sample-browser article p {
+  font:
+    1.9cqw/1.58 Georgia,
+    serif;
+  color: #e1efec;
+  margin-bottom: 1.7cqw;
+}
+.sample-photo {
+  height: 22cqw;
+  background: var(--lake) center / cover;
+  border-radius: 0.96cqw;
+  margin-bottom: 2cqw;
+}
+
+/* Music. The progress bar is a silent elapsed time simulation. */
+.sample-music {
+  --sample-top: 4.9cqw;
+  background:
+    radial-gradient(ellipse at 39% 100%, #2f1724ab, transparent 50%),
+    radial-gradient(circle at 15% 8%, #ac453357, transparent 28%),
+    radial-gradient(ellipse at 90% 42%, #97473d88, transparent 53%),
+    linear-gradient(115deg, #2f1e2aed 1%, #241722f5 54%, #4a2930f5);
+  box-shadow:
+    inset 0 -1.4cqw 5cqw #ff8f4936,
+    inset 0 -0.24cqw 1.6cqw #ff98532b;
+  --sample-edge: #ffdfd21e;
+}
+.sample-music .sample-titlebar {
+  font-weight: 500;
+}
+.sample-music .sample-titlebar span {
+  padding-left: 1.15cqw;
+}
+.sample-album {
+  margin: 0 5.9cqw;
+  height: calc(100% - var(--sample-top));
+  display: grid;
+  grid-template-columns: 33cqw 1fr;
+  gap: 4.6cqw;
+  align-items: center;
+  padding-bottom: 2cqw;
+}
+.sample-cover {
+  aspect-ratio: 1;
+  background: #5c3947 url('./dunes.jpg') center / cover;
+  border-radius: 1.67cqw;
+  box-shadow:
+    0 1.4cqw 4cqw #0d041036,
+    inset 0 0 0 1px #ffceba33;
+}
+.sample-music[data-track='1'] .sample-cover {
+  filter: hue-rotate(-153deg);
+}
+.sample-music[data-track='2'] .sample-cover {
+  filter: hue-rotate(30deg) brightness(1.18);
+}
+.sample-music h1 {
+  font-size: 4.68cqw;
+  letter-spacing: -0.026em;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.sample-music p {
+  font-size: 2.95cqw;
+  margin-top: 0.95cqw;
+  letter-spacing: -0.018em;
+  color: #ffefedaa;
+}
+.sample-seek {
+  display: flex;
+  align-items: center;
+  gap: 1.95cqw;
+  margin-top: 3.05cqw;
+  font-size: 1.65cqw;
+  color: #ffebe7b8;
+  font-variant-numeric: tabular-nums;
+}
+.sample-seek input {
+  appearance: none;
+  min-width: 0;
+  flex: 1;
+  height: 2.8cqw;
+  background: linear-gradient(to right, #ffb283 var(--progress), #fff3 var(--progress)) center / 100% 0.33cqw
+    no-repeat;
+}
+.sample-seek input::-webkit-slider-thumb {
+  appearance: none;
+  background: #fff8f1;
+  width: 1.54cqw;
+  height: 1.54cqw;
+  border-radius: 50%;
+  box-shadow: 0 0.1cqw 0.6cqw #52261966;
+}
+.sample-seek input::-moz-range-thumb {
+  background: #fff8f1;
+  width: 1.54cqw;
+  height: 1.54cqw;
+  border: 0;
+  border-radius: 50%;
+}
+.sample-player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2cqw;
+  margin-top: 3.4cqw;
+}
+.sample-player button {
+  width: 5.4cqw;
+  height: 5.4cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff9f8;
+}
+.sample-player button:hover {
+  background-color: #ffffff1c;
+}
+.sample-player button svg {
+  width: 3.12cqw;
+}
+.sample-player .sample-play {
+  width: 7.25cqw;
+  height: 7.25cqw;
+  border: 0.12cqw solid #ffffff2a;
+  background: linear-gradient(#ffffff0b, #ffcfb417);
+}
+.sample-player .sample-play svg {
+  width: 3.5cqw;
+}
+
+/* The Cinema mask bends furthest at the centre. Keep each app's chrome below it. */
+body[data-mode='cinema'] .sample-browser {
+  --sample-top: 7.1cqw;
+}
+body[data-mode='cinema'] .sample-browser .sample-titlebar button,
+body[data-mode='cinema'] .sample-browser .sample-address {
+  margin-top: 2.1cqw;
+}
+body[data-mode='cinema'] .sample-browser .sample-site {
+  height: 68%;
+}
+body[data-mode='cinema'] .sample-editor {
+  --sample-top: 6cqw;
+}
+body[data-mode='cinema'] .sample-editor .sample-tab {
+  height: 58%;
+}
+body[data-mode='cinema'] .sample-source {
+  margin-top: .71cqw;
+}
+body[data-mode='cinema'] .sample-music .sample-titlebar span {
+  margin-top: 1.15cqw;
+}

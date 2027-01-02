@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "start": "python3 scripts/serve.py",
-    "test": "node tests/actions.mjs && node tests/sweep.mjs && node tests/score.cjs && node tests/browser.cjs && node tests/assistant.cjs && node tests/studio.cjs && node tests/workspace.cjs",
+    "test": "node tests/orb-batch.mjs && node tests/actions.mjs && node tests/sweep.mjs && node tests/score.cjs && node tests/browser.cjs && node tests/assistant.cjs && node tests/studio.cjs && node tests/workspace.cjs && node tests/glasses.cjs",
     "stills": "node scripts/stills.cjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "build:mac": "node scripts/mac-preview.mjs",
+    "benchmark:orb": "node tests/orb-perf.cjs",
+    "benchmark:mac": "node tests/mac-perf.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
