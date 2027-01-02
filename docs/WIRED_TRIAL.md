@@ -4,6 +4,16 @@
 
 This trial packages the launcher, both Wayland adapters, Jarvis and an offline desk. Breezy Desktop supplies real tracking and virtual displays. A working Breezy setup and a calibrated XR session are prerequisites. For voice and tasks, use the existing Codex CLI login. No sign-in, camera or microphone is required for the offline preview.
 
+## Launching the published archive on Linux
+
+The [Ubuntu 22.04 x86-64 run](https://github.com/petersillojoseph-jpg/spatial/actions/runs/53311095235) downloaded the public 0.2.1 archive, verified its pinned digest, extracted it and opened both windows in the same temporary home. It checked their X11 window IDs, owner processes and mapped state, then sent **Ctrl+B** to Jarvis. The captured Build view shows a real temporary project containing `motion.ts`. Two local packages of this release also matched byte for byte.
+
+[Launcher](../screenshots/wired/linux/workspace.png) · [Jarvis](../screenshots/wired/linux/jarvis.png) · [Build after Ctrl+B](../screenshots/wired/linux/build.png)
+
+The test used Xvfb and deliberately pointed the CLI at a failing executable. The offline warning is expected. The virtual display blocked WebGL 2, so these screenshots exercise the fallback renderer. The separate Electron test on Mac verified the Blood path. The runner cannot measure Wayland projection or GPU performance on Bazzite.
+
+The first check revealed an unhelpful pipe error and a black area in the window capture. Version 0.2.1 explains how to reconnect and keeps warnings clear of Build's controls. X11 reported a separate 240 × 26 hover window exactly over the affected area. Moving the test pointer outside the orb before capture removed the obstruction.
+
 ## What the checks cover
 
 | Component | Observed result | Boundary |
