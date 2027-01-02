@@ -27,6 +27,9 @@ def plugin(folder, extra=None):
     return path
 
 
+real_run = k._run
+
+
 class Build(unittest.TestCase):
     def setUp(self):
         self.directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -35,6 +38,8 @@ class Build(unittest.TestCase):
         self.inspected_label = self.label
         self.versions = {'kwin-devel.x86_64': '6.8.4', 'qt6-qtbase-devel.x86_64': '6.12.1'}
         self.calls = []
+        self.failed_create = False
+        self.writable = True
         self.rootless = 'true'
         self.enterContext(patch.object(k.os, 'geteuid', return_value=1000))
         self.enterContext(patch.object(k.platform, 'machine', return_value='x86_64'))
@@ -68,6 +73,8 @@ class Build(unittest.TestCase):
             return '6.8.4' if args[1] == '-qf' else '6.12.1'
         if args[0] == k.DISTROBOX:
             self.assertIn(args[1], ['create', 'enter'])
+            if args[1] == 'create' and self.failed_create:
+                raise RuntimeError('creation interrupted')
             return ''
         self.assertEqual(args[0], k.PODMAN)
         if args[1] == 'info':
@@ -80,7 +87,12 @@ class Build(unittest.TestCase):
         self.assertEqual(args[1], 'exec')
         if k.RPM in args:
             return self.versions[args[args.index('-q') + 1]]
+        if '/usr/bin/test' in args:
+            if not self.writable:
+                raise RuntimeError('mount unavailable')
+            return ''
         if '/usr/bin/dnf' in args:
+            self.assertIn('HOME=/root', args)
             self.assertIn('kwin-devel-6.8.4', args)
             self.assertIn('qt6-qtbase-devel-6.12.1', args)
             return ''
@@ -112,6 +124,13 @@ class Build(unittest.TestCase):
             self.assertEqual(package.extractfile('breezy_kwin/bin/xr_driver_setup').read(), b'validated driver')
             self.assertTrue(package.getmember('breezy_kwin/bin/xr_driver_setup').mode & 0o100)
 
+    def test_inaccessible_bind_mount_stops_before_install_and_cleans_up(self):
+        self.writable = False
+        with self.assertRaisesRegex(RuntimeError, 'mount unavailable'):
+            self.compile()
+        self.assertEqual(self.calls[-1], (k.PODMAN, 'rm', '--force', self.box))
+        self.assertFalse(any('/usr/bin/dnf' in c for c in self.calls))
+
     def test_kwin_patch_mismatch_cleans_up_and_aborts_before_build(self):
         self.versions['kwin-devel.x86_64'] = '6.8.5'
         with self.assertRaisesRegex(RuntimeError, 'Matching KWin'):
@@ -124,6 +143,13 @@ class Build(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Matching KWin'):
             self.compile()
         self.assertFalse((self.directory / 'breezyKWin-x86_64.tar.gz').exists())
+
+    def test_interrupted_creation_only_removes_the_identified_temporary_container(self):
+        self.failed_create = True
+        with self.assertRaisesRegex(RuntimeError, 'creation interrupted'):
+            self.compile()
+        self.assertEqual(self.calls[-1], (k.PODMAN, 'rm', '--force', self.box))
+        self.assertFalse(any(c[1] == 'enter' for c in self.calls))
 
     def test_foreign_container_is_never_entered_or_removed(self):
         self.inspected_label = 'unrelated'
@@ -164,6 +190,7 @@ class Build(unittest.TestCase):
         symlink.linkname = '/etc'
         for extra in (tarfile.TarInfo('breezy_desktop/usr/../bad'),
                       tarfile.TarInfo('breezy_desktop/usr/lib64/qt6/plugins/plasma/kcms/breezy_desktop_config.so'),
+                      tarfile.TarInfo('breezy_desktop/usr/share/applications/other.desktop'),
                       symlink):
             plugin(self.directory, extra)
             with self.assertRaises(RuntimeError):
@@ -172,6 +199,3 @@ class Build(unittest.TestCase):
             pass
         with self.assertRaises(RuntimeError):
             k._plugin(self.directory)
-
-
-real_run = k._run

@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 import platform
 import re
 from secrets import token_hex
+import stat
 import subprocess
 import tarfile
 
@@ -149,28 +150,44 @@ def _compile(source, versions, progress):
     home = source.parent / "builder-home"
     home.mkdir(mode=0o700)
     progress(f"Preparing a temporary Fedora {fedora} build environment")
-    _run(DISTROBOX, "create", "--name", name, "--image", "registry.fedoraproject.org/fedora-toolbox:" + fedora,
-         "--yes", "--no-entry", "--home", str(home), "--volume", f"{source}:{LAYER}:rw",
-         "--additional-flags", f"--label={LABEL}={nonce}", timeout=900)
-    box = _identity(name, nonce)
+    box = None
     try:
+        _run(DISTROBOX, "create", "--name", name, "--image", "registry.fedoraproject.org/fedora-toolbox:" + fedora,
+             "--yes", "--no-entry", "--home", str(home), "--volume", f"{source}:{LAYER}:rw",
+             "--additional-flags", f"--label={LABEL}={nonce}", timeout=900)
+        box = _identity(name, nonce)
         _run(DISTROBOX, "enter", "--name", name, "--no-tty", "--no-workdir", "--", "/usr/bin/true", timeout=900)
+        # Distrobox binds a custom home and source directory under /var/tmp.
+        # Verify keep-id mapping and writable access before the large download.
+        user = f"{os.getuid()}:{os.getgid()}"
+        _run(PODMAN, "exec", "--user", user, "--workdir", LAYER, box, "/usr/bin/test", "-w", ".",
+             message="The build directory is not writable inside Distrobox. Check rootless Podman access.")
         progress(f"Installing KWin {kwin} and Qt {qt} build tools inside the container")
         # UID 0 exists only in this rootless container's user namespace.
-        _run(PODMAN, "exec", "--user", "0", box, "/usr/bin/dnf", "install", "-y",
+        # Keep the package manager away from the bind-mounted user home.
+        _run(PODMAN, "exec", "--user", "0", "--workdir", "/", "--env", "HOME=/root",
+             box, "/usr/bin/dnf", "install", "-y",
              "kwin-devel-" + kwin, "qt6-qtbase-devel-" + qt, *DEPS, timeout=1200,
              message="Build dependencies unavailable. Check Fedora repository access. " + MISMATCH)
         for package, expected in [("kwin-devel.x86_64", kwin), ("qt6-qtbase-devel.x86_64", qt)]:
-            version = _run(PODMAN, "exec", box, RPM, "-q", package, "--qf", "%{VERSION}",
+            version = _run(PODMAN, "exec", "--user", user, "--workdir", LAYER,
+                           box, RPM, "-q", package, "--qf", "%{VERSION}",
                            capture=True, message=MISMATCH)
             if version != expected:
                 raise RuntimeError(MISMATCH)
         progress("Compiling the Breezy desktop effect and settings panel")
-        _run(PODMAN, "exec", "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", LAYER, box,
+        _run(PODMAN, "exec", "--user", user, "--workdir", LAYER, box,
              *compiler(home),
              timeout=1200, message="The Breezy plugin did not compile. Check the build output for missing dependencies.")
     finally:
-        _run(PODMAN, "rm", "--force", box, message="Temporary container cleanup failed. Check Podman before retrying.")
+        if box is None:
+            # Creation may have been interrupted after the container was made.
+            try:
+                box = _identity(name, nonce)
+            except RuntimeError:
+                pass
+        if box:
+            _run(PODMAN, "rm", "--force", box, message="Temporary container cleanup failed. Check Podman before retrying.")
 
 
 def _plugin(source):
@@ -182,19 +199,27 @@ def _plugin(source):
     # Upstream extracts this CPack archive and copies its usr/ into ~/.local.
     # Reject links, special files, escapes, duplicate paths and missing plugins.
     seen, size, plugins = set(), 0, set()
+    expected = {"kwin/effects/plugins/breezy_desktop.so", "plasma/kcms/breezy_desktop_config.so"}
     with tarfile.open(fileobj=BytesIO(payload), mode="r:gz") as archive:
         for member in archive:
             entry = PurePosixPath(member.name)
             size += member.size
             if (not (member.isfile() or member.isdir()) or member.name != str(entry)
                     or ".." in entry.parts or entry in seen or len(seen) >= 4096 or size > 128 * 1024**2
-                    or entry.parts[:2] != ("breezy_desktop", "usr")
-                    or (len(entry.parts) > 2 and entry.parts[2] not in ("lib", "lib64", "share"))):
+                    or entry.parts[:2] != ("breezy_desktop", "usr") or member.mode & 0o7000):
                 raise RuntimeError(INVALID)
             seen.add(entry)
-            if member.isfile() and entry.suffix == ".so":
-                plugins.add(entry.name)
-    if not {"breezy_desktop.so", "breezy_desktop_config.so"}.issubset(plugins):
+            if member.isdir():
+                continue
+            relative = entry.relative_to("breezy_desktop/usr").as_posix()
+            module = re.fullmatch(r"lib(?:64)?/qt6/plugins/(.+)", relative)
+            if module and module[1] in expected:
+                plugins.add(module[1])
+            elif not (relative.startswith("share/kwin/effects/breezy_desktop/")
+                      or relative in {"share/applications/breezy_desktop.desktop",
+                                      "share/icons/hicolor/scalable/apps/com.xronlinux.BreezyDesktop.svg"}):
+                raise RuntimeError(INVALID)
+    if plugins != expected:
         raise RuntimeError(INVALID)
     return payload
 
@@ -213,9 +238,9 @@ def _package(directory, files):
 def build(directory: Path, progress) -> Path:
     """Return a verified package in the caller's private temporary folder."""
     directory = directory.resolve(strict=True)
-    stat = directory.stat()
+    info = directory.stat()
     if (not re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(directory))
-            or stat.st_uid != os.getuid() or stat.st_mode & 0o077):
+            or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077):
         raise RuntimeError("A private build directory with a simple path is required.")
     try:
         versions = _versions()
