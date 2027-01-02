@@ -1,5 +1,9 @@
 # Setup, tests and capture
 
+## Portable Linux and standalone Build
+
+See [the trial report](WIRED_TRIAL.md) for the archive, scripted launcher fixtures, standalone hand selection and voice tests, benchmark reproduction and pending physical checks. Run desktop tests separately from the browser suite. The isolated Build test uses a temporary project and fake transport.
+
 ## Mac glasses preview
 
 The [monitor update checks](MONITOR_UPDATE.md#repeat-the-checks) cover turn reversals, click targets, a pixel test for the straight strip, first draw timings and Jarvis image parity. Use `npm run benchmark:docking` after building the offline preview.

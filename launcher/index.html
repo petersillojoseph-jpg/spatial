@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Wired Workspace</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="ui.js"></script>
+</head>
+<body>
+<svg class="icons" width="0" height="0" aria-hidden="true"><defs>
+<symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2.8"/><path d="M12 17v4M7 21h10"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M1 12h4q2 0 3-3t4 3t4 3t3-3h4"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0q-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="curve" viewBox="0 0 24 24"><path d="M3 5Q12 9 21 5V19Q12 15 3 19Z"/></symbol>
+<symbol id="ext" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><rect x="2" y="4" width="16" height="12" rx="2"/><rect x="12" y="12" width="10" height="8" rx="2"/></symbol>
+<symbol id="side" viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="16" rx="2"/><rect x="18" y="4" width="4" height="16" rx="1"/></symbol>
+<symbol id="glasses" viewBox="0 0 24 24"><path d="M2 11l2-6h2m16 6-2-6h-2M2 11h20l-1 5a3 3 0 0 1-3 2h-2q-2 0-3-4a1 1 0 0 0-2 0q-1 4-3 4H6a3 3 0 0 1-3-2Z"/></symbol>
+</defs></svg>
+<main>
+<header><img src="art/mark.svg" alt="" width="35" height="35"><strong>Wired Workspace</strong>
+ <div class="grow"></div><button id="trial"><svg><use href="#eye"/></svg>Try preview</button>
+ <button id="more" title="Setup and shortcuts" aria-label="Setup and shortcuts" aria-haspopup="dialog"><svg><path d="M4 7h4m4 0h8M4 17h8m4 0h4"/><circle cx="10" cy="7" r="2.3"/><circle cx="14" cy="17" r="2.3"/></svg></button>
+</header>
+<div class="stage" aria-hidden="true">
+  <div class="grid"></div>
+  <div class="rig">
+    <div class="screen code"><div class="editor"><b>● ● ●</b>　 src / motion.ts</div><pre><span>export const</span> motion = {
+  curve: <i>'spring'</i>,
+  damping: <b>26</b>,
+  stiffness: <b>180</b>
+}
+
+<span>export function</span> turn(x) {
+  <span>return</span> project(x)
+}</pre></div>
+    <div class="screen center"><div class="photo"><time></time><span id="day"></span></div><div class="orb"><img src="art/orb.png" alt=""></div></div>
+    <div class="screen player"><div class="cover"></div><b>Distant Shore</b><small>Low Tide</small><div class="seek"></div><div class="playerKeys">◀︎　 Ⅱ　 ▶︎</div></div>
+  </div>
+  <div id="diagram">Layout preview</div>
+</div>
+<div class="info"><div class="message"><h1><i id="dot"></i><span id="heading">Checking your desktop…</span></h1><p id="description" aria-live="polite"></p></div>
+<button class="primary" id="main" disabled><span id="action">Checking…</span><svg><use href="#back"/></svg></button></div>
+<section class="options" aria-label="Display preferences">
+  <div class="line"><svg><use href="#monitor"/></svg><div class="grow"><b>Monitors</b><p id="count">Includes the display in your glasses</p></div>
+    <div class="seg" id="screens" role="group" aria-label="Monitor count"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+  </div>
+  <div class="line" id="curveRow"><svg><use href="#curve"/></svg><div class="grow"><b>Curved display</b><p id="curveHint">Wrap your screens around your field of view</p></div>
+    <button role="switch" aria-label="Curved display" id="curve" aria-checked="true"><i></i></button></div>
+  <div class="line"><svg><use href="#wave"/></svg><div class="grow"><b>Jarvis</b><p id="placeHint">Reserve space beside your work</p></div>
+    <div class="seg" id="placement" role="group" aria-label="Jarvis placement"><button data-v="off">Off</button><button data-v="side"><svg><use href="#side"/></svg>Side</button><button data-v="overlay"><svg><use href="#layers"/></svg>Overlay</button></div>
+    <select id="margin" aria-label="Jarvis size"><option value="compact">Compact</option><option value="roomy">Roomy</option></select></div>
+</section>
+<footer><span id="system"></span><span class="grow"></span><button id="breezy">Breezy Desktop <svg><use href="#ext"/></svg></button>
+<button id="jarvis">Open Jarvis <svg><use href="#ext"/></svg></button></footer>
+</main>
+<dialog id="menu"><div class="title"><h2>Setup &amp; shortcuts</h2><button data-close aria-label="Close setup">×</button></div>
+ <p id="instructions"></p>
+ <button id="guide">Breezy setup guide <svg><use href="#ext"/></svg></button><button id="displays">Open display settings <svg><use href="#ext"/></svg></button>
+ <button id="extensions">Enable installed Breezy extension</button>
+ <button id="codex">Codex CLI setup for Jarvis <svg><use href="#ext"/></svg></button>
+ <button id="shortcut">Add or remove Applications shortcut</button>
+ <button id="check">Check again</button>
+ <button id="stop">Stop workspace</button>
+ <button id="remove">Remove workspace companion</button>
+ <p id="detail"></p>
+</dialog>
+<dialog id="confirm"><div class="title"><h2 id="confirmTitle"></h2></div><p id="confirmText"></p>
+ <div class="buttons"><button data-close>Cancel</button><button id="proceed" class="primary">Continue</button></div></dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>

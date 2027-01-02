@@ -2,7 +2,7 @@
 
 ## Current build · Wired glasses, physical keyboard and mouse
 
-The first goal is to work across several independent desktops while seeing one clearly at a time. Start on the Mac, then test the wired XREAL xbx a01+ with stock Breezy Desktop on Bazzite GNOME. The previous Quest work stays available below.
+The first goal is to work across several independent desktops while seeing one clearly at a time. Start on the Mac, then test the wired XREAL xbx a01+ with stock Breezy Desktop on Bazzite GNOME or Plasma 6. The previous Quest work stays available below.
 
 | Step | Scope | Acceptance |
 | --- | --- | --- |
@@ -10,8 +10,10 @@ The first goal is to work across several independent desktops while seeing one c
 | 2 · [Performance](ORB_BENCHMARK.md) · measured on Mac | Keep Blood responsible for the visual design. Use Rust for projection and the silent timeline, C for the high-volume vertex buffer, WebGL shaders for drawing and JavaScript for input, accessible controls and scheduling. | Measure the original, buffered and directly presented paths on the same Mac. Check equivalent pixels before accepting a gain. Record callback spacing separately. |
 | 3 · [Wired GNOME companion](../glasses/README.md) · hardware trial pending | The extension follows fresh Breezy tracking, requests horizontal cylindrical projection and fills missing virtual displays. First try two independent outputs with 2D video and USB data, then three. | Verify clarity, drift, recentering, pointer transfer, focus and reconnect. Confirm the negotiated refresh rate and frame pacing before adding effects or purchasing a licence. |
 | 4 · Jarvis on glasses · integration built, host check pending | Reuse the existing assistant and its permissions. Publish only its actual orb texture and a numeric state to one click-through layer outside the cloned monitors. | Check that the overlay appears once, avoids adjacent displays, yields to calibration and disappears on lock or disconnect. Restore the original view even on failure. Test the existing authorized Codex CLI voice session separately. |
+| 5 · [Portable Linux build](WIRED_TRIAL.md) · built | Bundle both apps and select the desktop adapter at launch. Plasma uses the installed KWin effect for missing outputs. | Confirm wake, reconnect and re-launch in both real Wayland sessions. Observe the optional Plasma overlay with a moving pointer and verify it clears on lock. |
+| 6 · [Standalone Build](build/PLAN.md) · implemented | Hand and mouse targeting, existing CLI voice, typed tasks, bounded Rust comparison. | Run an actual disposable project through a live call and a physical webcam. Verify no duplicate tasks and review the changed file. |
 
-The monitor fills the available area while Jarvis is dormant. Ease the entire view left over 300 ms, keep the left edge fixed, and reserve the rightmost 10% for Compact or 20% for Roomy. Keep the same size throughout listening, thinking, speaking and mute. Never move the keyboard focus just to show the orb.
+The monitor fills the available area while Jarvis is dormant. Overlay keeps the view at full width during activity. In Side mode, ease the entire view left over 300 ms, keep the left edge fixed, and reserve the rightmost 10% for Compact or 20% for Roomy. Keep the same size throughout listening, thinking, speaking and mute. Never move the keyboard focus just to show the orb.
 
 The [monitor update](MONITOR_UPDATE.md) adds idle renderer preparation, 260 ms keyboard turns with momentum on redirects, and a cached glow following the full curve. The GNOME companion now follows the compositor clock, watches for new frames and retries display loss. On Bazzite, test repeated unplug and replug, an interrupted display rebuild, overlay timeout and clock rollback while a task is active. Check 60 Hz and 120 Hz on hardware and record actual presentation times.
 

@@ -1,4 +1,4 @@
-"""Export the GNOME companion and Jarvis sources without local build state."""
+"""Export the display adapters and Jarvis sources without local build state."""
 from pathlib import Path
 import subprocess
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -10,7 +10,8 @@ tracked = subprocess.check_output(['git', 'ls-files', '-z', '--', 'desktop', 'gl
                                   'prototype/threejs', 'shared/orb'], cwd=root).decode().split('\0')
 files = sorted(p for p in tracked if p and not p.startswith('prototype/threejs/glasses/'))
 for required in ('glasses/README.md', 'glasses/setup.py', 'glasses/monitors.py', 'glasses/extension/extension.js',
-                 'desktop/package-lock.json', 'desktop/electron/orb-feed.js', 'desktop/src/orbFeed.mjs'):
+                 'glasses/kde.py', 'desktop/package-lock.json', 'desktop/electron/orb-feed.js',
+                 'desktop/src/orbFeed.mjs', 'desktop/native/changes.rs', 'desktop/src/changes.wasm'):
     if required not in files:
         raise ValueError('Stage the source first: ' + required)
 with ZipFile(dest, 'w') as archive:
@@ -23,6 +24,6 @@ with ZipFile(dest, 'w') as archive:
         item.external_attr = (0o100755 if p.endswith('.sh') else 0o100644) << 16
         archive.writestr(item, path.read_bytes(), compress_type=ZIP_DEFLATED)
     archive.writestr(ZipInfo('Spatial-Bazzite/START-HERE.txt'),
-                     'Open glasses/README.md for setup, hardware checks and removal.\n'
-                     'Run setup commands from this folder in a Bazzite GNOME Wayland session.\n')
+                     'Source edition. See glasses/README.md for GNOME or glasses/KDE.md for Plasma 6.\n'
+                     'For the portable app with a bundled runtime and launcher, download the Linux x64 release.\n')
 print(f'{len(files)} project files packaged in {dest.name}')

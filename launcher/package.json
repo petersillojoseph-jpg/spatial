@@ -1,0 +1,7 @@
+{
+  "name":"wired-workspace",
+  "productName":"Wired Workspace",
+  "version":"0.2.0",
+  "private":true,
+  "main":"main.cjs"
+}
