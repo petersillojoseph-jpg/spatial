@@ -4,9 +4,19 @@ Work across three virtual monitors with a physical keyboard and mouse. Look left
 
 **[Download the Mac preview and interactive benchmarks](downloads/Spatial-Mac.zip?raw=1)** · [Controls](docs/MAC_PREVIEW.md) · [Benchmarks](#mac-benchmarks) · [Development plan](#wired-glasses-plan)
 
-Unzip the download and open `Spatial-Mac.html` in a WebGL 2 browser. The second file, `Spatial-Mac-Benchmarks.html`, lets you compare typical and slower frames. Both run offline without an account or installation.
+Unzip the download and open `Spatial-Mac.html` in a WebGL 2 browser. Open `Spatial-Mac-Benchmarks.html` to switch between before and after captures and measurements. Both run offline without an account or installation.
 
-![The running Mac preview with the editor shifted left and the blue Blood waveform speaking in the right margin](screenshots/mac-preview.png)
+![The curved editor with the original Blood waveform speaking in the right margin](screenshots/monitor-update/editor-after.png)
+
+[Watch the 27-second workspace recording](renders/Workspace-in-motion.mp4) · [Compare the fixes](docs/MONITOR_UPDATE.md) · [Download the Bazzite GNOME trial sources](downloads/Spatial-Bazzite.zip?raw=1)
+
+## Monitor update
+
+The glow now follows both curved edges. Previously a rectangular shadow left a straight dark strip above the editor. Compare the [original edge](screenshots/monitor-update/rim35-before.png) with the [corrected edge](screenshots/monitor-update/rim35-after.png). Diagnostics leave the file close button accessible, and compact playback controls leave all three monitor buttons clickable.
+
+Keyboard turns carry momentum through rapid redirects and stop sooner. The Mac preview prepares the existing Blood renderer during idle time. All eight fixed-state HUD captures matched the previous build exactly.
+
+On GNOME, the margin follows the compositor clock and frame notifications replace frequent polling. The companion drops a stale ready state when a display disappears, retries a missing display automatically and clears stale overlay frames after a clock rollback. [Simulated Shell results](glasses/README.md#simulated-shell-benchmarks) cover these changes. Physical XREAL testing is still pending.
 
 ## Try the Mac preview
 
@@ -30,13 +40,17 @@ Choose **1** for Coding, **2** for Study or **3** for Entertainment. Each profil
 
 Press **D** for frame timing, typing response and simulated turn timing. For optional system-wide GPU utilization on macOS, run `npm run start:gpu`, open [the local GPU preview](http://127.0.0.1:4193/glasses/?gpu) and press **D**. The offline preview measures timing without reading device counters.
 
-| M3 workspace with Jarvis dormant | Median | 95th percentile |
+| Apple M3 · median | Before | After |
 | --- | ---: | ---: |
-| Editor input to next animation callback | 8.05 ms | 15.8 ms |
-| Arrow key to first monitor movement | 14.55 ms | 15.0 ms |
-| Completed turn including the 370 ms animation | 381.05 ms | 381.6 ms |
+| Arrow key to settled monitor | 381.5 ms | **263.75 ms** |
+| Arrow key to first monitor movement | 14.9 ms | 13.25 ms |
+| Editor input to next animation callback | 7.35 ms | 8.00 ms |
+| First requested Jarvis draw, main thread | 20.5 ms | **8.9 ms** |
+| First summon to settled workspace | 326.1 ms | 319.7 ms |
 
-[Workspace test and GPU readings](docs/DESK_PERFORMANCE.md) · [Raw observations](docs/benchmarks/desk-m3.json)
+Turns settled **30.9% sooner** across 20 turns per build. The 260 ms animation accounts for most of the gain. The first requested draw used **56.6% less main-thread time** across six fresh pages per build because setup now runs earlier. The 300 ms Jarvis reveal stays unchanged. First visible movement on summon went from 43.85 to 45.70 ms. Median typing time increased by 0.65 ms, while its 95th percentile improved by 0.4 ms. The default idle desk stopped recalculating styles between changes.
+
+[Method, screenshots and slower samples](docs/MONITOR_UPDATE.md) · [Raw comparison](docs/benchmarks/monitor-update-m3.json) · [Earlier measurements](docs/DESK_PERFORMANCE.md)
 
 ### Renderer comparison
 
@@ -65,7 +79,7 @@ The workspace test times Jarvis drawing and any canvas copy while the room runs.
 3. **[Bazzite GNOME companion](glasses/README.md) · ready for hardware trials.** The extension checks for fresh XREAL tracking, turns on Breezy's horizontal textured curve and fills missing virtual desktops up to a target of three. Stock Breezy owns head tracking and recentering. Use the host's keyboard and mouse.
 4. **Live Jarvis · desktop side tested.** The optional Linux feed shares the existing Blood orb and a fixed status code with a click-through layer. Jarvis keeps its usual Codex CLI session. Verify the actual GNOME projection, pointer alignment, calibration, lock and disconnect on hardware before daily use.
 
-Run `python3 scripts/package-bazzite.py` from a checkout to make `build/Spatial-Bazzite.zip`. The archive includes the companion and desktop sources. Install Breezy separately. This first trial targets GNOME Wayland and has not run on physical glasses.
+Unzip the [Bazzite source package](downloads/Spatial-Bazzite.zip?raw=1) and follow the [GNOME Wayland setup guide](glasses/README.md). To rebuild from a checkout, run `python3 scripts/package-bazzite.py`. The archive includes the companion and desktop sources. Install Breezy separately. This first trial has not run on physical glasses.
 
 [Full development plan and acceptance checks](docs/DEVELOPMENT_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md)
 

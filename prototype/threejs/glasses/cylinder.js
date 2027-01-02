@@ -36,6 +36,24 @@ function outline(lens) {
     bottom.join(' L') + ' Q.001 .998 .001 .965 L.001 .035 Q.001 .002 ' + top[0] + ' Z'
 }
 
+// Bake the diffuse edge once per calibration. The room can then change
+// colour or move at display rate without blurring a full-screen layer.
+// A 320 × 180 mask has a 10% gutter. Paint only the shadow onto the canvas.
+function halo(path) {
+  const mask = document.createElement('canvas')
+  mask.width = 384
+  mask.height = 216
+  const ctx = mask.getContext('2d')
+  ctx.translate(32 - mask.width, 18)
+  ctx.scale(320, 180)
+  ctx.shadowOffsetX = mask.width
+  ctx.shadowBlur = 10
+  ctx.shadowColor = 'black'
+  ctx.lineWidth = .055
+  ctx.stroke(new Path2D(path))
+  return 'url(' + mask.toDataURL() + ')'
+}
+
 // Encode inverse sampling offsets once per calibration. The browser applies
 // them to the live app, including native selection, with no app readback.
 // Two diagonal subpixel taps reduce stair steps along curved lines of text.
@@ -102,7 +120,9 @@ export function createBend(screens) {
     h = width * 9 / 16
     lens = cylinder(focal, distance, amount)
     const path = outline(lens)
+    // Clip, border, shadow and light must meet along the same silhouette.
     document.getElementById('bow').firstElementChild.setAttribute('d', path)
+    document.getElementById('rim').style.setProperty('--spill', halo(path))
     for (const screen of screens) {
       screen.querySelector('.screen-edge path').setAttribute('d', path)
       screen.dataset.curved = !!amount

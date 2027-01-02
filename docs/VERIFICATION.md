@@ -1,8 +1,10 @@
 # Evidence and gaps
 
+The [monitor update](MONITOR_UPDATE.md) includes the 1600 × 1000 edge comparison, controls at 17 viewport sizes, first-summon traces and the simulated GNOME recovery tests. The eight isolated HUD screenshots matched the previous build byte for byte.
+
 ## Wired integration and cylindrical content
 
-The [companion](../glasses/README.md) passed seven Node checks and eight Python tests on the Mac, including a simulated GNOME lifecycle and real subprocess cleanup with disposable display helpers. The same tests passed from a clean extraction of the Bazzite source archive. The 50 desktop tests and a separate offscreen Electron smoke test passed. The latter compared transparent orb pixels from the production Blood HUD with the isolated feed, using synthetic activity. No live call or desktop capture was used.
+The [companion](../glasses/README.md) passed ten Node checks and nine Python tests on the Mac, including a simulated GNOME lifecycle and real subprocess cleanup with disposable display helpers. The same tests passed from a clean extraction of the Bazzite source archive. The 50 desktop tests and a separate offscreen Electron smoke test passed. The latter compared transparent orb pixels from the production Blood HUD with the isolated feed, using synthetic activity. No live call or desktop capture was used.
 
 The browser suite passed with the curved image in the served and offline previews. The mean absolute colour error against a predicted cylindrical photo, divided by the error against the flat photo, was 0.121 at 1× and 0.061 at 2×. Lower is better. This checks the image interior independently of the frame. Pointer placement and drag selection also passed. [Fresh timing samples](benchmarks/curved-desk-m3.json) cover the default 35% Coding profile.
 

@@ -2,6 +2,8 @@
 
 ## Mac glasses preview
 
+The [monitor update checks](MONITOR_UPDATE.md#repeat-the-checks) cover turn reversals, click targets, a pixel test for the straight strip, first draw timings and Jarvis image parity. Use `npm run benchmark:docking` after building the offline preview.
+
 Run `npm run build:mac` to package the standalone file. With a local server running, `node tests/glasses.cjs` checks the animated server version and offline file with reduced motion. `node tests/orb-batch.mjs` compares Blood primitive and vertex streams. Both tests run under `npm test`. Run the [two benchmarks](ORB_BENCHMARK.md) on an otherwise idle Mac, separately from the browser suite. Set `PORT` for non-default loopback ports. See the [manual checks](MAC_PREVIEW.md).
 
 The [desk settings suite](../tests/desk-settings.cjs) checks profile switching and retention, storage denial, calibration extremes, local colour changes, hidden player catch-up and the diagnostics overlay. Both served and offline builds run in `npm test`. Run `npm run benchmark:desk` with a local server to [measure simulated turns and editor inputs](DESK_PERFORMANCE.md). Run `npm run benchmark:wave` without a server for the [isolated GLSL experiment](WAVE_GPU.md). Use `-- --quick` for a quick waveform check. Keep timing runs separate.

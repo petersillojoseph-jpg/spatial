@@ -8,9 +8,19 @@ button:disabled { opacity:.36; cursor:default }
 #room { position:fixed; inset:0; background:url(./room.jpg) 50% 50%/100% 100% no-repeat; pointer-events:none }
 #desk { position:absolute; inset:0; user-select:none; cursor:grab; touch-action:none }
 #desk.dragging,.dragging * { cursor:grabbing !important }
+/* Keep the usual framing whenever it fits. Reserve the rail's full height
+   even before playback opens so summoning Jarvis never jumps the field. */
+body { --rail-inset:6dvh; --rail-height:49px; --headroom:0px; --footroom:0px }
+body:has(#controls:not([hidden])) { --footroom:calc(var(--rail-inset) + var(--rail-height) + 6px) }
+body[data-view=room]:has(#reveal:not([hidden])) { --footroom:42px }
+body:has(#metrics:not([hidden])) { --headroom:61px }
 #field {
-  position:absolute; left:50%; top:44%; transform:translate(-50%,-50%);
-  width:min(75vw,127vh); aspect-ratio:16/9; container-type:size;
+  --preferred-width:min(75vw,127vh); --anchor:44%;
+  --field-width:min(var(--preferred-width),calc((100dvh - var(--headroom) - var(--footroom))*16/9));
+  --half-height:calc(var(--field-width)*9/32);
+  position:absolute; left:50%; transform:translate(-50%,-50%);
+  top:clamp(calc(var(--headroom) + var(--half-height)),var(--anchor),calc(100% - var(--footroom) - var(--half-height)));
+  width:var(--field-width); aspect-ratio:16/9; container-type:size;
 }
 #projection { position:absolute; inset:0; transform-origin:left center; overflow:hidden; cursor:default }
 .screen {
@@ -25,7 +35,23 @@ button:disabled { opacity:.36; cursor:default }
   box-shadow:inset 0 0 4cqw rgb(var(--ice) / var(--halo));
 }
 .screen-edge { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:11; fill:none; stroke:rgb(200 222 248 / 76%); stroke-width:2.8 }
-#rim { position:absolute; inset:0; transform-origin:center; border-radius:2cqw; pointer-events:none; box-shadow:0 2cqw 5cqw #0307106b, 0 0 3cqw rgb(var(--ice) / var(--halo)) }
+#rim { position:absolute; inset:0; transform-origin:center; pointer-events:none }
+/* Each cached texture has a 10% gutter on all four sides. */
+#rim::before, #rim::after {
+  content:''; position:absolute; inset:-10%;
+  mask:var(--spill) center/100% 100% no-repeat;
+  background:#03071055; transform:translateY(2.5%);
+}
+/* Gradients jump between images. Interpolate the three colours instead. */
+@property --left-light { syntax:"<color>"; inherits:false; initial-value:transparent }
+@property --top-light { syntax:"<color>"; inherits:false; initial-value:transparent }
+@property --right-light { syntax:"<color>"; inherits:false; initial-value:transparent }
+#rim::after {
+  --left-light:rgb(var(--ice)); --top-light:rgb(var(--ice)); --right-light:rgb(var(--ice));
+  transform:none; opacity:var(--halo);
+  background:linear-gradient(90deg,var(--left-light) 8%,var(--top-light),var(--right-light) 92%);
+  transition:--left-light .48s ease-out, --top-light .48s ease-out, --right-light .48s ease-out, opacity .48s ease-out;
+}
 #blue { position:absolute; pointer-events:none; top:4%; height:92%; width:16%; background:radial-gradient(closest-side, #2795ff80, #0054d200); mix-blend-mode:screen }
 #position { display:flex; position:absolute; left:50%; transform:translate(-50%,50%); bottom:6%; z-index:2; padding:0 5px; cursor:default }
 #position button { display:grid; place-items:center; padding:.88cqw .53cqw }
@@ -44,8 +70,10 @@ button:disabled { opacity:.36; cursor:default }
 body[data-size=roomy] #badge { width:64%; font-size:clamp(12px,1.32cqw,22px); height:4.8cqw }
 body[data-mode=focus] #position,body[data-mode=cinema] #position { display:none }
 body[data-view=display] #room { display:none }
-body[data-view=display] #field { width:min(100vw,177.77778vh); top:50%; overflow:hidden }
-body[data-view=display] #controls { bottom:8px; opacity:.6 }
+body[data-view=display] { --rail-inset:8px }
+/* The projection clips turns. Clipping the field would also cut off the halo. */
+body[data-view=display] #field { --preferred-width:100vw; --anchor:50% }
+body[data-view=display] #controls { opacity:.6 }
 body[data-view=display]:has(#controls:not([hidden])) #position { display:none }
 body[data-view=display] #reveal { left:auto; right:12px; transform:none }
 body[data-view=display] #controls:hover,body[data-view=display] #controls:focus-within { opacity:1 }
@@ -54,7 +82,7 @@ body[data-view=display] #controls:hover,body[data-view=display] #controls:focus-
   box-shadow:0 10px 36px #05061350,inset 0 1px 1px #ffffff24;
   -webkit-backdrop-filter:blur(24px) saturate(135%); backdrop-filter:blur(24px) saturate(135%)
 }
-#controls { position:absolute; bottom:6%; left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; gap:10px; white-space:nowrap; transition:opacity .2s }
+#controls { position:absolute; bottom:var(--rail-inset); left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; gap:10px; white-space:nowrap; transition:opacity .2s }
 .rail { display:flex; gap:3px; padding:5px; border-radius:20px; align-items:center; font-size:14px; font-weight:500; letter-spacing:.005em }
 .rail button,.rail select,#reveal { height:37px; display:flex; align-items:center; justify-content:center; padding:0 12px; gap:8px; border-radius:14px }
 .rail i { display:block; background:#ffffff38; width:1px; height:19px; margin:0 4px }
@@ -87,21 +115,26 @@ kbd { font:500 13px/1.65 -apple-system,BlinkMacSystemFont,sans-serif }
 #reduce { width:18px; height:18px; accent-color:#76beff }
 #notice,noscript { position:absolute; left:50%; top:3%; transform:translateX(-50%); background:#0d172b; padding:10px 16px; border-radius:20px; text-align:center }
 @media (max-width:960px), (max-height:625px) {
-  #controls { bottom:2.4%; gap:5px }
+  body { --rail-inset:2.4dvh }
+  #controls { gap:5px }
   #switcher span { display:none }
   .rail button { padding:0 8px }
   #playback>span { display:none }
 }
 @media (max-width:650px) {
-  #controls { flex-direction:column-reverse; gap:6px }
+  #controls { gap:6px }
   #summon span { display:none }
   .rail { font-size:13px; gap:0 }
   .rail .square { width:30px }
   .rail #home { min-width:56px }
-  #field { width:min(94vw,118vh); top:43% }
+  #field { --preferred-width:min(94vw,118vh); --anchor:43% }
   #room { background-size:cover }
   #badge { min-height:25px; font-size:min(8px,1.6cqw) }
   body[data-size=roomy] #badge { font-size:min(11px,2.3cqw) }
+}
+@media (max-width:500px) {
+  body { --rail-height:104px }
+  #controls { flex-direction:column-reverse }
 }
 @media (prefers-reduced-motion:reduce) { #controls { transition:none } }
 
@@ -110,12 +143,10 @@ kbd { font:500 13px/1.65 -apple-system,BlinkMacSystemFont,sans-serif }
 #field {
   --west:var(--ice); --north:var(--ice); --east:var(--ice); --shine:0;
 }
-#rim,.screen::after { transition:box-shadow .48s ease-out }
-body[data-match=true] #rim {
-  box-shadow:0 2cqw 5cqw #0307106b,
-    -2.1cqw 0 5cqw -1.35cqw rgb(var(--west) / var(--shine)),
-    0 -1.7cqw 5cqw -1.2cqw rgb(var(--north) / var(--shine)),
-    2.1cqw 0 5cqw -1.35cqw rgb(var(--east) / var(--shine));
+.screen::after { transition:box-shadow .48s ease-out }
+body[data-match=true] #rim::after {
+  --left-light:rgb(var(--west)); --top-light:rgb(var(--north)); --right-light:rgb(var(--east));
+  opacity:var(--shine);
 }
 body[data-match=true] .screen::after {
   box-shadow:
@@ -123,8 +154,9 @@ body[data-match=true] .screen::after {
     inset 0 1.35cqw 3.5cqw -1.6cqw rgb(var(--north) / var(--shine)),
     inset -1.6cqw 0 3.5cqw -1.5cqw rgb(var(--east) / var(--shine));
 }
-body[data-calm=true] :is(.screen::after, #rim, #swatches i),
-body[data-dark=true] :is(.screen::after, #rim) { transition:none }
+body:is([data-calm=true], [data-dark=true]) .screen::after,
+body:is([data-calm=true], [data-dark=true]) #rim::after,
+body[data-calm=true] #swatches i { transition:none }
 
 /* A side inspector keeps the whole calibrated display visible. */
 #palette {
@@ -217,6 +249,7 @@ body:has(#palette[open]) :is(#controls,#reveal) { visibility:hidden }
 #metrics button:hover { background:#ffffff18 }
 body:has(#palette[open]) #metrics { visibility:hidden }
 @media (max-width:560px) {
+  body:has(#metrics:not([hidden])) { --headroom:89px }
   #metrics { width:96vw; display:grid; grid-template-columns:repeat(4,1fr); gap:5px }
   #metrics div { min-width:0; font-size:11px }
 }

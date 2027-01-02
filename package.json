@@ -6,9 +6,10 @@
   "scripts": {
     "start": "python3 scripts/serve.py",
     "start:gpu": "python3 scripts/serve.py 4193 --gpu",
+    "benchmark:docking": "node tests/docking-perf.cjs",
     "benchmark:desk": "node tests/desk-perf.cjs",
     "benchmark:wave": "node tests/wave-gpu.cjs",
-    "test": "node tests/orb-batch.mjs && node tests/actions.mjs && node tests/sweep.mjs && node tests/score.cjs && node tests/browser.cjs && node tests/assistant.cjs && node tests/studio.cjs && node tests/workspace.cjs && node tests/glasses.cjs && node tests/desk-settings.cjs && node tests/curvature.cjs",
+    "test": "node tests/orb-batch.mjs && node tests/actions.mjs && node tests/sweep.mjs && node tests/score.cjs && node tests/browser.cjs && node tests/assistant.cjs && node tests/studio.cjs && node tests/workspace.cjs && node tests/glasses.cjs && node tests/desk-settings.cjs && node tests/curvature.cjs && node tests/controls.cjs && node tests/turns.cjs && node tests/rim.cjs",
     "stills": "node scripts/stills.cjs",
     "build": "node scripts/build.mjs",
     "build:mac": "node scripts/mac-preview.mjs",

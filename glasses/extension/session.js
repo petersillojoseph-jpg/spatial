@@ -39,34 +39,71 @@ export class Outputs {
   constructor(wanted, start) {
     this.wanted = wanted
     this.start = start
-    this.state = 'idle'
+    this.stop()
   }
-  stop(state = 'idle') {
+  close(state) {
     const child = this.child
     this.child = null
     this.state = state
-    this.since = null
-    this.missing = null
+    this.since = this.healthy = null
     child?.stop()
   }
+  stop(state = 'idle') {
+    this.missing = null
+    this.retries = this.retryAt = 0
+    this.exhausted = state === 'failed'
+    this.close(state)
+  }
+  retry() {
+    // Give our supervisor's 1.5 s shutdown and Mutter's rebuild time to
+    // finish. Recount the *current* deficit before replacing the lease.
+    const delay = [2000, 4000][this.retries]
+    if (!delay) {
+      this.exhausted = true
+      return this.close('failed')
+    }
+    this.retries++
+    this.retryAt = this.clock + delay
+    this.close('recovering')
+  }
   update(sample, now) {
+    this.clock = now
     if (sample.phase !== 'tracking') {
-      this.since = null
+      // Brief scene rebuilds cannot erase an existing helper's deficit.
+      // A new launch still requires uninterrupted tracking to settle.
+      if (!this.child) this.since = null
+      this.healthy = null
+      if (this.state === 'ready' || this.state === 'existing') this.state = 'recovering'
       this.missing ??= now
       if (now - this.missing >= 5000 || ['locked', 'simulated-device', 'use-2d-mode'].includes(sample.phase))
         this.stop()
       return
     }
     this.missing = null
-    if (this.state === 'failed') return
     if (sample.screens >= this.wanted) {
       this.state = this.child ? 'ready' : 'existing'
       this.since = null
+      this.healthy ??= now
+      if (now - this.healthy >= 30000) {
+        this.retries = this.retryAt = 0
+        this.exhausted = false
+      }
+      return
+    }
+    this.healthy = null
+    if (this.exhausted) {
+      this.state = 'failed'
       return
     }
     this.since ??= now
     if (this.child) {
-      if (now - this.started > 18000 && now - this.since >= 3000) this.stop('failed')
+      if (this.state === 'ready') this.state = 'recovering'
+      if (now - this.since >= 3000 && (this.state === 'recovering' || now - this.started >= 18000))
+        this.retry()
+      return
+    }
+    if (now < this.retryAt) {
+      this.state = 'recovering'
       return
     }
     this.state = 'settling'
@@ -75,12 +112,12 @@ export class Outputs {
     this.state = 'starting'
     try {
       const child = this.start(this.wanted - sample.screens, () => {
-        if (this.child === child) this.stop('failed')
+        if (this.child === child) this.retry()
       })
       this.child = child
-    } catch (e) {
-      this.stop('failed')
-      throw e
+    } catch (error) {
+      this.retry()
+      console.error(error)
     }
   }
 }

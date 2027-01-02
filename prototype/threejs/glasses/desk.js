@@ -1,5 +1,6 @@
 import { createBend } from './cylinder.js'
 import { createDiagnostics } from './diagnostics.js'
+import { planTurn, sampleTurn } from './motion.js'
 import { openProfiles } from './profiles.js'
 import { createAmbient } from './ambient.js'
 import { mountApps } from './apps.js'
@@ -154,6 +155,17 @@ function displayTints(zones) {
     el('swatches').style.setProperty('--' + side, rgb)
   }
 }
+// Content colour changes arrive from the sampler. Only a breathing preset
+// or the reduced-motion status sequence needs a periodic wake-up.
+let pulseTimer
+function updatePulse() {
+  clearInterval(pulseTimer)
+  if (document.hidden) return
+  if (active && reduce.checked) pulseTimer = setInterval(schedule, 280)
+  else if (!active && light && settings.intensity && !settings.match && !reduce.checked)
+    pulseTimer = setInterval(() => illuminate(performance.now()), 280)
+}
+
 function updateLighting() {
   const match = light && settings.match
   root.dataset.match = match
@@ -169,6 +181,7 @@ function updateLighting() {
     ambient.select(sample)
   }
   if (!match) displayTints(Array(3).fill(colors[position]))
+  updatePulse()
   pulseAt = 0
   schedule()
 }
@@ -254,13 +267,23 @@ function motion(item, now) {
 
 function lookAt(index, at = performance.now()) {
   if (mode === 'focus') return
-  position = Math.max(0, Math.min(2, index))
+  const next = Math.max(0, Math.min(2, index))
+  const target = (next - 1) * step
+  if (next === position && (turn || yaw === target)) {
+    // Don't restart a turn at the boundary. A completed drag may still
+    // need a frame to restore the position indicator.
+    if (!turn) schedule()
+    return
+  }
+  const now = performance.now()
+  const current = turn ? sampleTurn(turn, now) : { yaw, velocity: 0 }
+  turn = planTurn(current.yaw, current.velocity, target, step, now)
+  position = next
   if (position !== settings.position) {
     settings.position = position
     save()
   }
   diagnostics.beginTurn(at)
-  turn = animate(yaw, (position - 1) * step, 370)
   monitor()
   pulseAt = 0
   schedule()
@@ -284,6 +307,7 @@ function summon() {
   el('playback').hidden = !active
   assistant.setAttribute('aria-hidden', String(!active))
   if (active) stage = -1
+  updatePulse()
   requestDock()
 }
 
@@ -338,6 +362,33 @@ function illuminate(now) {
   pulseAt = now + (active ? 80 : 250)
 }
 
+// Pay for one WebGL context and shader setup between interactions. The first
+// visible frame still comes from drawOrb with its own time and energy. A fast
+// summon wins the race and cancels the need for a detached frame.
+function prepareSurface(attempts = 0) {
+  if (active || surface.dataset.renderer || !orb.canDrawBlood()) return
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', () => prepareSurface(), {once:true})
+    return
+  }
+  const prepare = deadline => {
+    if (active || surface.dataset.renderer || !orb.canDrawBlood()) return
+    const focused = document.activeElement
+    if (focused?.isContentEditable || focused?.matches('textarea,input')) {
+      focused.addEventListener('blur', () => prepareSurface(), {once:true})
+      return
+    }
+    if (document.hidden || turn || drag || dock || (deadline && deadline.timeRemaining() < 8)) {
+      // Under sustained pressure, leave setup to the first real request.
+      if (attempts < 8) setTimeout(() => prepareSurface(attempts + 1), 200)
+      return
+    }
+    orb.bloodOrb(0, 0, true, 960)
+  }
+  if (window.requestIdleCallback) requestIdleCallback(prepare)
+  else setTimeout(prepare, 0)
+}
+
 function drawOrb(now, delta) {
   const elapsed = (now - since) / 1000
   const at = elapsed % 12
@@ -383,7 +434,11 @@ function render(now) {
   const delta = Math.max(0, Math.min(.05, (now - last) / 1000))
   last = now
   const previousYaw = yaw
-  if (turn) { yaw = motion(turn, now); if (yaw === turn.to) turn = null }
+  if (turn) {
+    const sample = reduce.checked ? { yaw: turn.to, done: true } : sampleTurn(turn, now)
+    yaw = sample.yaw
+    if (sample.done) turn = null
+  }
   if (dock) { space = motion(dock, now); if (space === dock.to) { dock = null; pulseAt = 0 } }
   // Once settled, no monitor transforms or hit targets need updating.
   const key = [yaw, space, width, position, !!turn, !!drag].join(':')
@@ -415,7 +470,7 @@ function bind() {
   el('switcher').onclick = () => palette.showModal()
   el('help').onclick = () => {
     el('backend').textContent = !orb.canDrawBlood() ? 'Unavailable'
-      : surface.dataset.renderer === 'blood' ? 'Blood · WebGL 2' : 'Blood loaded · Start Jarvis to test WebGL 2'
+      : orb.orbStats?.() || surface.dataset.renderer === 'blood' ? 'Blood · WebGL 2' : 'Blood loaded · WebGL 2 pending'
     guide.showModal()
   }
   for (const dialog of [palette,guide]) {
@@ -482,12 +537,6 @@ function bind() {
   reduce.checked = media.matches
   media.onchange = () => { reduce.checked = media.matches; reduce.onchange() }
   new ResizeObserver(fit).observe(field)
-  // Keep breathing light and the silent state sequence slow on reduced motion.
-  setInterval(() => {
-    if (document.hidden) return
-    if (active && reduce.checked) schedule()
-    else if (!active && light && !reduce.checked) illuminate(performance.now())
-  }, 280)
 }
 
 async function start() {
@@ -520,6 +569,7 @@ async function start() {
   root.dataset.view = 'room'
   root.dataset.ready = 'true'
   if (!orb.canDrawBlood()) warn('The Blood module could not load. Open the standalone preview or run the local server.')
+  else setTimeout(prepareSurface, 320)
   if (stats) window.previewMeasure = { stats, renderer:() => orb.orbStats?.() ?? null }
 }
 start().catch(error => {

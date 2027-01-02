@@ -27,6 +27,18 @@ async function exercise(browser, offline) {
   try {
     await page.goto(offline ? pathToFileURL('build/Spatial-Mac.html').href : url)
     await start()
+    // Content mode should sleep between actual changes, including after
+    // preparing the detached renderer. Check across three former pulse ticks.
+    await page.waitForTimeout(550)
+    const changes = await page.evaluate(async () => {
+      const styles = []
+      const observer = new MutationObserver(() => styles.push(document.body.style.cssText))
+      observer.observe(document.body, {attributes:true, attributeFilter:['style']})
+      await new Promise(done => setTimeout(done, 920))
+      observer.disconnect()
+      return styles.length
+    })
+    assert.equal(changes, 0, 'Dormant Content lighting changed the room')
     const reference = await editor.evaluate(t => parseFloat(getComputedStyle(t).fontSize))
     const original = await palette()
     await key('d')

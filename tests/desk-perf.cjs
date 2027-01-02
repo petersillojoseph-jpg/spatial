@@ -189,4 +189,5 @@ async function main() {
     console.log(JSON.stringify(result, (_, v) => typeof v === 'number' ? +v.toFixed(3) : v, 2))
   } finally { await browser.close() }
 }
-main().catch(error => { console.error(error); process.exitCode = 1 })
+module.exports = { gpuPercent }
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1 })

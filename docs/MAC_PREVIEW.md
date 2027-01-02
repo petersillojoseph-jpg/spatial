@@ -6,6 +6,8 @@ From the repository root, **Node 22+** can build that file with `npm run build:m
 
 ## A minute at the desk
 
+Try reversing a turn halfway with the opposite arrow. A single full turn lasts 260 ms. With reduced motion enabled, the view changes immediately. After startup the preview can prepare one detached Blood frame during idle time. Jarvis remains hidden until you summon it. The [before and after report](MONITOR_UPDATE.md) shows the timing and edge changes.
+
 1. Click the editor and type a line. Select some text, then click **Jarvis** in the rail. The whole workspace eases to the left over 300 ms. Typing and clicking still work in the smaller editor. Choose **Roomy** to enlarge the orb.
 2. Follow the silent cycle or choose Listening, Thinking, Speaking or Muted. Watch how the blue edge responds to the wave while your text stays put. Click **Jarvis** again to restore the full editor.
 3. Drag the room to the right to reveal the left monitor. Open the Alpine story. Look right for the editor and right again for the music player. Try the seek control, then return to your edit. The player is a silent timeline.

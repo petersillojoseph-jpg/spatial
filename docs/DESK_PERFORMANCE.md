@@ -1,5 +1,9 @@
 # Mac workspace responsiveness
 
+See the [monitor update](MONITOR_UPDATE.md) for the current build, paired measurements and downloadable traces. The earlier runs below used a 370 ms transition.
+
+## Original desk measurements
+
 In a fresh 1920 × 1080 Coding profile on an Apple M3, editor input reached the next browser animation callback in **8.05 ms** at the median. An arrow turn took **14.55 ms** to make its first transform change. The full movement took **381.05 ms**, including the deliberate 370 ms transition.
 
 | Browser measurement | Observations | Median | 95th percentile |

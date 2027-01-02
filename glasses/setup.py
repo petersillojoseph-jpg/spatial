@@ -84,7 +84,9 @@ def status():
     for field in ("phase", "screens", "target", "outputs", "refreshHz", "curved", "overlay"):
         if field in info:
             print(f"{field:10} {info[field]}")
-    return 0 if info["phase"] == "tracking" and info["outputs"] in ("existing", "ready") else 1
+    ready = (info["phase"] == "tracking" and info["outputs"] in ("existing", "ready")
+             and info.get("screens", 0) >= info["target"])
+    return 0 if ready else 1
 
 
 def main():

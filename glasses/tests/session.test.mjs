@@ -79,6 +79,7 @@ test('outputs survive transient scene rebuilds, reuse existing screens and stop 
   update(0, 1900)
   update(3, 2800)
   update(0, 3100)
+  assert.equal(outputs.state, 'recovering')
   update(3, 3200)
   assert.deepEqual(calls, [1])
   assert.equal(outputs.state, 'ready')
@@ -93,24 +94,113 @@ test('outputs survive transient scene rebuilds, reuse existing screens and stop 
   assert.deepEqual(calls, [1, 'stop', 2, 'stop'])
 })
 
-test('no unbounded retry on non-functional helper or child exit', () => {
+test('status drops immediately on a lost output and recognizes manual recovery', () => {
+  let launches = 0, stops = 0
+  const outputs = new Outputs(3, () => { launches++; return { stop() { stops++ } } })
+  const at = (screens, now) => outputs.update({ phase: 'tracking', screens }, now)
+  at(2, 0)
+  at(2, 1500)
+  at(3, 1700)
+  assert.equal(outputs.state, 'ready')
+  at(2, 20000)
+  assert.equal(outputs.state, 'recovering')
+  at(3, 21000)
+  assert.equal(outputs.state, 'ready')
+  at(2, 30000)
+  at(2, 33100)
+  assert.equal(outputs.state, 'recovering')
+  at(3, 34000)
+  assert.equal(outputs.state, 'existing')
+  assert.deepEqual([launches, stops], [1, 1])
+})
+
+test('sustained loss closes only our lease and relaunches with the new deficit', () => {
+  const calls = [], exits = []
+  const outputs = new Outputs(3, (n, exit) => {
+    calls.push(n)
+    exits.push(exit)
+    return { stop() { calls.push('stop') } }
+  })
+  const at = (t, screens) => outputs.update({ phase: 'tracking', screens }, t)
+  at(0, 1)
+  at(1500, 1)
+  at(2000, 3)
+  at(3000, 2)
+  at(5999, 2)
+  assert.equal(outputs.state, 'recovering')
+  assert.deepEqual(calls, [2])
+  at(6000, 2)
+  at(6250, 1)
+  at(7999, 2)
+  assert.deepEqual(calls, [2, 'stop'])
+  at(8000, 2)
+  exits[0]() // A late notification from the retired supervisor.
+  at(8500, 3)
+  assert.deepEqual(calls, [2, 'stop', 1])
+  assert.equal(outputs.state, 'ready')
+  at(38500, 3)
+  exits[1]()
+  at(38750, 2)
+  at(40500, 2)
+  assert.deepEqual(calls, [2, 'stop', 1, 'stop', 1])
+  outputs.update({ phase: 'locked' }, 41000)
+  exits[2]()
+  assert.equal(outputs.state, 'idle')
+})
+
+test('brief scene rebuilds cannot indefinitely extend startup or recovery deadlines', () => {
+  for (const onceReady of [false, true]) {
+    const starts = [], stops = []
+    let now = 0, lastGap = -Infinity
+    const outputs = new Outputs(3, n => {
+      assert.ok(now - lastGap >= 1750, 'require 1.5 s of tracking after a 250 ms gap')
+      starts.push([now, n])
+      return { stop() { stops.push(now) } }
+    })
+    for (; now <= 180000; now += 250) {
+      if (now && now % 2500 === 0) {
+        lastGap = now
+        outputs.update({ phase: 'waiting-for-displays' }, now)
+      } else {
+        const screens = onceReady && now === 1750 ? 3 : 1
+        outputs.update({ phase: 'tracking', screens }, now)
+      }
+    }
+    assert.equal(stops[0], onceReady ? 5250 : 19500)
+    assert.equal(starts.length, 3)
+    assert.equal(stops.length, 3)
+    assert.equal(outputs.state, 'failed')
+  }
+})
+
+test('startup timeout and child exits back off twice then wait for a new session', () => {
   let launched = 0, stopped = 0, fail
   const outputs = new Outputs(2, (_, cb) => {
     launched++
     fail = cb
     return { stop() { stopped++ } }
   })
-  const info = { phase: 'tracking', screens: 1 }
-  for (const t of [1, 2000, 23000, 26000, 27000]) outputs.update(info, t)
-  assert.equal(outputs.state, 'failed')
-  assert.equal(launched, 1)
-  assert.equal(stopped, 1)
-  outputs.stop()
-  outputs.update(info, 28000)
-  outputs.update(info, 30000)
+  const at = t => outputs.update({ phase: 'tracking', screens: 1 }, t)
+  for (const t of [0, 1500, 19500, 19750, 21499]) at(t)
+  assert.equal(outputs.state, 'recovering')
+  assert.deepEqual([launched, stopped], [1, 1])
+  at(21500)
   fail()
+  at(21750)
+  at(25499)
+  assert.equal(launched, 2)
+  at(25500)
+  fail()
+  outputs.update({ phase: 'tracking', screens: 2 }, 25750) // stale Mutter count
+  at(26000)
+  at(90000)
   assert.equal(outputs.state, 'failed')
-  assert.equal(stopped, 2)
+  assert.deepEqual([launched, stopped], [3, 3])
+  outputs.update({ phase: 'waiting-for-xreal' }, 91000)
+  outputs.update({ phase: 'waiting-for-xreal' }, 96000)
+  at(97000)
+  at(98500)
+  assert.equal(launched, 4)
 })
 
 test('projected cursor and content keep the same left anchor on any stage', () => {

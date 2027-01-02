@@ -38,9 +38,9 @@ export default class WiredWorkspace extends Extension {
     this.active = folder.get_child('active')
     this.frame = folder.get_child('orb.rgba')
     this.outputs = new Outputs(config.screens, this.launch.bind(this))
-    this.beat = this.report = this.check = 0
+    this.beat = this.report = 0
     this.lock = Main.sessionMode.connect('updated', () => this.tick())
-    this.loop = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
+    this.loop = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
       this.tick()
       return GLib.SOURCE_CONTINUE
     })
@@ -58,16 +58,44 @@ export default class WiredWorkspace extends Extension {
     return { stop() { if (!pipe.is_closed()) pipe.close(null) } }
   }
 
-  tick() {
+  watchFrames() {
+    this.nextProbe = 0
+    // The publisher atomically renames a temporary file into place. Watch
+    // the directory so replacing the inode cannot invalidate our watch.
+    try {
+      this.monitor = this.frame.get_parent().monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null)
+      this.monitor.set_rate_limit(10)
+      this.changed = this.monitor.connect('changed', (monitor, file, other) => {
+        if (monitor === this.monitor && (file?.equal(this.frame) || other?.equal(this.frame)))
+          this.queueFrame()
+      })
+    } catch (error) {
+      this.monitor?.cancel()
+      this.monitor = null
+      console.warn('Spatial using a slower overlay fallback', error)
+    }
+  }
+
+  queueFrame() {
+    if (this.read) {
+      this.dirty = true
+      return
+    }
+    if (this.idle) return
+    this.idle = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      this.idle = null
+      this.tick(true)
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  tick(changed = false) {
     const now = Date.now()
     const clock = Math.floor(GLib.get_monotonic_time() / 1000)
     try {
       const locked = Main.sessionMode.isLocked || Main.sessionMode.isGreeter ||
         (Main.sessionMode.currentMode !== 'user' && Main.sessionMode.parentMode !== 'user')
-      // Poll slowly when disconnected. Check on session changes immediately.
-      if (!locked && clock < this.check) return
       const info = locked ? { phase: 'locked' } : inspect(Extension.lookupByUUID(BREEZY), now)
-      this.check = locked ? 0 : clock + (info.view && config.overlay ? 40 : 250)
       this.outputs.update(info, clock)
       if (!info.view || info.view !== this.view) this.detach()
       if (info.view) {
@@ -77,6 +105,7 @@ export default class WiredWorkspace extends Extension {
           } catch (error) { console.error(error) }
           this.view = info.view
           this.attached = now
+          if (config.overlay) this.watchFrames()
         }
         if (config.overlay && !this.overlayError) {
           try {
@@ -85,8 +114,21 @@ export default class WiredWorkspace extends Extension {
               write(this.active, '1')
               this.beat = clock + 1000
             }
-            if (this.overlay && now - this.overlay.stamp > 2500) this.overlay.animate(0)
-            this.readFrame(info)
+            // A backwards wall-clock step invalidates both sequence baselines.
+            // Release the stale margin without disturbing tracking or outputs.
+            if (now + 250 < Math.max(this.attached, this.lastFrame ?? 0)) {
+              this.overlay?.dispose()
+              this.overlay = this.lastFrame = this.frameId = null
+              this.attached = now
+            }
+            if (this.overlay && clock - this.received > 2500) this.overlay.animate(0)
+            this.overlay?.refreshProjection()
+            // Check once a second for missed events. With no monitor
+            // backend use the 250 ms tracking heartbeat as a slow fallback.
+            if (changed || (!this.idle && clock >= this.nextProbe)) {
+              this.nextProbe = clock + (this.monitor ? 1000 : 250)
+              this.readFrame(info)
+            }
           } catch (error) {
             if (!error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND)) {
               console.error(error)
@@ -95,7 +137,8 @@ export default class WiredWorkspace extends Extension {
           }
         }
       }
-      if (clock >= this.report || info.phase !== this.phase) {
+      if (clock >= this.report || info.phase !== this.phase || this.outputs.state !== this.reportedOutputs) {
+        this.reportedOutputs = this.outputs.state
         this.phase = info.phase
         this.report = clock + 1000
         const report = JSON.stringify({
@@ -113,7 +156,6 @@ export default class WiredWorkspace extends Extension {
       this.detach()
       if (!this.failed) console.error(error)
       this.failed = true
-      this.check = clock + 1000
     }
   }
 
@@ -140,6 +182,7 @@ export default class WiredWorkspace extends Extension {
         const live = inspect(Extension.lookupByUUID(BREEZY), now)
         if (live.view !== info.view || !live.view) return
         this.lastFrame = frame.stamp
+        this.received = Math.floor(GLib.get_monotonic_time() / 1000) - Math.max(0, now - frame.stamp)
         if (!frame.label && !this.overlay) return
         this.overlay ??= new Overlay(live, config.margin)
         this.overlay.frame(frame)
@@ -148,12 +191,22 @@ export default class WiredWorkspace extends Extension {
         console.error(error)
         this.suspendOverlay()
       } finally {
-        if (this.read === read) this.read = null
+        if (this.read === read) {
+          this.read = null
+          if (this.dirty) this.queueFrame()
+          this.dirty = false
+        }
       }
     })
   }
 
   suspendOverlay() {
+    if (this.changed) this.monitor.disconnect(this.changed)
+    this.monitor?.cancel()
+    this.changed = this.monitor = null
+    if (this.idle) GLib.Source.remove(this.idle)
+    this.idle = null
+    this.dirty = false
     if (this.beat) remove(this.active)
     this.beat = 0
     this.read?.cancel()

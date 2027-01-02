@@ -30,6 +30,15 @@ class Installer(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()), patch.object(setup.os, "geteuid", return_value=1000):
             return setup.main()
 
+    def test_partial_status_cannot_report_success(self):
+        with tempfile.TemporaryDirectory() as runtime, patch.dict(setup.os.environ, XDG_RUNTIME_DIR=runtime):
+            status = Path(runtime) / "spatial-glasses/status.json"
+            status.parent.mkdir()
+            for count, result in [(2, 1), (3, 0)]:
+                status.write_text(json.dumps(dict(updated=setup.time.time() * 1000, phase="tracking",
+                                                  screens=count, target=3, outputs="ready")))
+                self.assertEqual(self.call("status"), result)
+
     def test_configuration_install_and_removal(self):
         self.call("install", "--dry-run")
         self.assertFalse(self.path.exists())

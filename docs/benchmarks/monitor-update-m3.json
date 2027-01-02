@@ -1,0 +1,348 @@
+{
+  "baseline": "6551c72018783350182018551cf79944d290e11b",
+  "machine": "Apple M3 Mac, headless Brave, 1×, no glasses",
+  "before": {
+    "desk": {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chromium": "154.0.8037.58",
+      "keyDelayMs": 68,
+      "warmupTurns": 4,
+      "timing": "Animation callback intervals, editor input to next callback, arrow key to first changed transform and to settled view. Excludes physical display latency.",
+      "gpu": "macOS ioreg Device Utilization % is system-wide, including other apps. It may update more slowly than polling. Unavailable counters are skipped.",
+      "gpuPollIntervalMs": 250,
+      "idle": {
+        "frameIntervalMs": {
+          "n": 240,
+          "median": 16.7,
+          "p95": 16.8,
+          "max": 16.8
+        },
+        "gapsOver1_5xIdleMedian": 0,
+        "systemGpuPercent": {
+          "n": 15,
+          "median": 0,
+          "p95": 44,
+          "max": 44
+        }
+      },
+      "typing": {
+        "frameIntervalMs": {
+          "n": 304,
+          "median": 16.7,
+          "p95": 16.7,
+          "max": 16.8
+        },
+        "gapsOver1_5xIdleMedian": 0,
+        "systemGpuPercent": {
+          "n": 20,
+          "median": 76.5,
+          "p95": 85,
+          "max": 98
+        },
+        "inputToRafMs": {
+          "n": 70,
+          "median": 7.35,
+          "p95": 15,
+          "max": 16.9
+        }
+      },
+      "headTurns": {
+        "frameIntervalMs": {
+          "n": 460,
+          "median": 16.7,
+          "p95": 16.8,
+          "max": 16.8
+        },
+        "gapsOver1_5xIdleMedian": 0,
+        "systemGpuPercent": {
+          "n": 30,
+          "median": 78,
+          "p95": 91,
+          "max": 96
+        },
+        "turnFirstUpdateMs": {
+          "n": 20,
+          "median": 14.9,
+          "p95": 16,
+          "max": 17.9
+        },
+        "turnSettledMs": {
+          "n": 20,
+          "median": 381.5,
+          "p95": 382.6,
+          "max": 384.5
+        }
+      }
+    },
+    "first": {
+      "medianFirst": 43.85,
+      "medianSettle": 326.1,
+      "medianLongestGap": 27.8,
+      "worstGap": 50.7,
+      "over25ms": 3,
+      "monotone": true,
+      "drawSetupMedian": 20.5
+    },
+    "seam": [
+      {
+        "scale": 1,
+        "view": "roomy",
+        "side": "top",
+        "jump": 22.38,
+        "signal": 22.62
+      },
+      {
+        "scale": 1,
+        "view": "roomy",
+        "side": "bottom",
+        "jump": 8.35,
+        "signal": 8.58
+      },
+      {
+        "scale": 1,
+        "view": "compact",
+        "side": "top",
+        "jump": 22.36,
+        "signal": 24.83
+      },
+      {
+        "scale": 1,
+        "view": "compact",
+        "side": "bottom",
+        "jump": 10.05,
+        "signal": 11.08
+      },
+      {
+        "scale": 1,
+        "view": "display",
+        "side": "top",
+        "jump": 0,
+        "signal": 0
+      },
+      {
+        "scale": 1,
+        "view": "display",
+        "side": "bottom",
+        "jump": 0,
+        "signal": 0
+      },
+      {
+        "scale": 2,
+        "view": "roomy",
+        "side": "top",
+        "jump": 46.43,
+        "signal": 22.12
+      },
+      {
+        "scale": 2,
+        "view": "roomy",
+        "side": "bottom",
+        "jump": 16.5,
+        "signal": 7.86
+      },
+      {
+        "scale": 2,
+        "view": "compact",
+        "side": "top",
+        "jump": 26.66,
+        "signal": 24.69
+      },
+      {
+        "scale": 2,
+        "view": "compact",
+        "side": "bottom",
+        "jump": 13.82,
+        "signal": 10.67
+      },
+      {
+        "scale": 2,
+        "view": "display",
+        "side": "top",
+        "jump": 0,
+        "signal": 0
+      },
+      {
+        "scale": 2,
+        "view": "display",
+        "side": "bottom",
+        "jump": 0,
+        "signal": 0
+      }
+    ]
+  },
+  "after": {
+    "desk": {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chromium": "154.0.8037.58",
+      "keyDelayMs": 68,
+      "warmupTurns": 4,
+      "timing": "Animation callback intervals, editor input to next callback, arrow key to first changed transform and to settled view. Excludes physical display latency.",
+      "gpu": "macOS ioreg Device Utilization % is system-wide, including other apps. It may update more slowly than polling. Unavailable counters are skipped.",
+      "gpuPollIntervalMs": 250,
+      "idle": {
+        "frameIntervalMs": {
+          "n": 240,
+          "median": 16.7,
+          "p95": 16.7,
+          "max": 16.8
+        },
+        "gapsOver1_5xIdleMedian": 0,
+        "systemGpuPercent": {
+          "n": 15,
+          "median": 9,
+          "p95": 52,
+          "max": 52
+        }
+      },
+      "typing": {
+        "frameIntervalMs": {
+          "n": 306,
+          "median": 16.7,
+          "p95": 16.7,
+          "max": 16.8
+        },
+        "gapsOver1_5xIdleMedian": 0,
+        "systemGpuPercent": {
+          "n": 20,
+          "median": 79,
+          "p95": 84,
+          "max": 84
+        },
+        "inputToRafMs": {
+          "n": 70,
+          "median": 8,
+          "p95": 14.6,
+          "max": 16
+        }
+      },
+      "headTurns": {
+        "frameIntervalMs": {
+          "n": 322,
+          "median": 16.7,
+          "p95": 16.7,
+          "max": 16.8
+        },
+        "gapsOver1_5xIdleMedian": 0,
+        "systemGpuPercent": {
+          "n": 21,
+          "median": 78,
+          "p95": 85,
+          "max": 87
+        },
+        "turnFirstUpdateMs": {
+          "n": 20,
+          "median": 13.25,
+          "p95": 14.9,
+          "max": 15
+        },
+        "turnSettledMs": {
+          "n": 20,
+          "median": 263.75,
+          "p95": 276.1,
+          "max": 278.4
+        }
+      }
+    },
+    "first": {
+      "medianFirst": 45.7,
+      "medianSettle": 319.7,
+      "medianLongestGap": 29.7,
+      "worstGap": 33.3,
+      "over25ms": 5,
+      "monotone": true,
+      "drawSetupMedian": 8.9
+    },
+    "seam": [
+      {
+        "scale": 1,
+        "view": "roomy",
+        "side": "top",
+        "jump": 1.05,
+        "signal": 28.64
+      },
+      {
+        "scale": 1,
+        "view": "roomy",
+        "side": "bottom",
+        "jump": 1.03,
+        "signal": 25.08
+      },
+      {
+        "scale": 1,
+        "view": "compact",
+        "side": "top",
+        "jump": 1.16,
+        "signal": 15.95
+      },
+      {
+        "scale": 1,
+        "view": "compact",
+        "side": "bottom",
+        "jump": 1.29,
+        "signal": 15.53
+      },
+      {
+        "scale": 1,
+        "view": "display",
+        "side": "top",
+        "jump": 1.02,
+        "signal": 16.03
+      },
+      {
+        "scale": 1,
+        "view": "display",
+        "side": "bottom",
+        "jump": 0.98,
+        "signal": 19.46
+      },
+      {
+        "scale": 2,
+        "view": "roomy",
+        "side": "top",
+        "jump": 0.65,
+        "signal": 28.36
+      },
+      {
+        "scale": 2,
+        "view": "roomy",
+        "side": "bottom",
+        "jump": 0.69,
+        "signal": 24.86
+      },
+      {
+        "scale": 2,
+        "view": "compact",
+        "side": "top",
+        "jump": 0.75,
+        "signal": 15.69
+      },
+      {
+        "scale": 2,
+        "view": "compact",
+        "side": "bottom",
+        "jump": 0.78,
+        "signal": 15.25
+      },
+      {
+        "scale": 2,
+        "view": "display",
+        "side": "top",
+        "jump": 0.69,
+        "signal": 16.06
+      },
+      {
+        "scale": 2,
+        "view": "display",
+        "side": "bottom",
+        "jump": 0.57,
+        "signal": 19.46
+      }
+    ]
+  }
+}

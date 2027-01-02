@@ -1,0 +1,48 @@
+{
+  "method": "Chromium page screencast of the offline demo at wall-clock speed. JPEG frames held to their timestamps on a 60 fps video timeline. No interpolation or audio. Capture can miss frames. Use the separate unrecorded timing runs for performance.",
+  "duration": 27.433333333333334,
+  "frames": 934,
+  "used": 837,
+  "chapters": [
+    {
+      "title": "Editor",
+      "at": 0
+    },
+    {
+      "title": "Turn to photo",
+      "at": 0.95
+    },
+    {
+      "title": "Change curvature",
+      "at": 2.59
+    },
+    {
+      "title": "Read and return",
+      "at": 7.81
+    },
+    {
+      "title": "Jarvis opens",
+      "at": 10.45
+    },
+    {
+      "title": "Thinking and speaking",
+      "at": 15.02
+    },
+    {
+      "title": "Restore full width",
+      "at": 19.14
+    },
+    {
+      "title": "Music monitor",
+      "at": 20.28
+    },
+    {
+      "title": "Display view",
+      "at": 23.4
+    },
+    {
+      "title": "Recenter",
+      "at": 25.87
+    }
+  ]
+}

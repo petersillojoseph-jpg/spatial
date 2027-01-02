@@ -18,34 +18,66 @@ function loadModule(name, deps) {
 
 test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplug and teardown', async t => {
   let now = Date.now(), seq = 0, closes = 0, images = 0, readRace = false, anim = true
+  let monotonic = now, monitor, unavailable = false, refreshHz = 0
+  const counts = { exists: 0, metadata: 0, reads: 0, active: 0, status: 0, clips: 0 }
+  const timelines = new Set()
   const original = Date.now
   Date.now = () => now
   t.after(() => { delete globalThis.shellMocks; delete globalThis.stage; Date.now = original })
   const files = new Map(), timers = new Map(), launched = [], callbacks = []
   const runtime = '/run/user/1000'
   const read = name => files.get(runtime + '/spatial-glasses/' + name)
-  const write = code => {
+  const orb = runtime + '/spatial-glasses/orb.rgba'
+  const write = (code, notify = true) => {
     const data = new Uint8Array(session.SIZE)
     data.set([79,82,66,49,code])
     new DataView(data.buffer).setFloat64(8, now, true)
-    files.set(runtime + '/spatial-glasses/orb.rgba', data)
+    files.set(orb, data)
+    if (notify && monitor) {
+      monitor.emit(new File(orb + '.tmp'), new File(orb))
+      monitor.emit(new File(orb), null)
+    }
   }
   class File {
     constructor(path) { this.path = path }
     get_path() { return this.path }
     get_child(name) { return new File(this.path + '/' + name) }
-    query_exists() { return files.has(this.path) }
+    get_parent() { return new File(this.path.slice(0, this.path.lastIndexOf('/'))) }
+    equal(other) { return other.path === this.path }
+    monitor_directory() {
+      if (unavailable) throw Error('unsupported')
+      assert.equal(this.path, runtime + '/spatial-glasses')
+      assert.equal(monitor, undefined)
+      monitor = {
+        set_rate_limit() {},
+        connect(event, cb) { this.emit = (...args) => cb(this, ...args); return 1 },
+        disconnect() { delete this.emit },
+        cancel() { assert.equal(this.emit, undefined); monitor = undefined },
+      }
+      return monitor
+    }
+    query_exists() { counts.exists++; return files.has(this.path) }
     query_info() {
+      if (this.path === orb) counts.metadata++
       if (readRace) throw { matches: () => true }
       const bytes = files.get(this.path)
       return {
         get_file_type: () => bytes ? 'file' : 'folder', get_size: () => bytes.length,
         get_attribute_uint32: k => k === 'unix::mode' ? (bytes ? 0o600 : 0o700) : 1000,
-        get_attribute_uint64: () => now,
+        get_attribute_uint64: () => new DataView(bytes.buffer).getFloat64(8, true),
       }
     }
-    replace_contents(bytes) { files.set(this.path, bytes) }
-    load_contents_async(_, done) { callbacks.push(() => done(this, files.get(this.path))) }
+    replace_contents(bytes) {
+      if (this.path.endsWith('active')) counts.active++
+      else counts.status++
+      files.set(this.path, bytes)
+      monitor?.emit(this, null)
+    }
+    load_contents_async(_, done) {
+      counts.reads++
+      const bytes = files.get(this.path)
+      callbacks.push(() => done(this, bytes))
+    }
     load_contents_finish(result) { return [true, result] }
     delete() { files.delete(this.path) }
   }
@@ -69,6 +101,24 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
       set_string(k, v) { settings[k] = v; return true },
     },
   }
+  class Timeline {
+    static new_for_actor(actor, duration) {
+      assert.equal(actor, host._virtual_displays_overlay)
+      return new Timeline(duration)
+    }
+    constructor(duration) { this.duration = duration; this.handlers = new Map() }
+    connect(name, cb) { this.handlers.set(name, cb); return name }
+    disconnect(name) { this.handlers.delete(name) }
+    start() { this.startTime = monotonic; this.next = 1; timelines.add(this) }
+    stop() { timelines.delete(this); assert.equal(this.handlers.size, 0) }
+    advance() {
+      const elapsed = monotonic - this.startTime
+      if (refreshHz && elapsed < Math.round(1000 * this.next / refreshHz)) return
+      this.next++
+      this.handlers.get('new-frame')(this, Math.min(elapsed, this.duration))
+      if (elapsed >= this.duration) this.handlers.get('completed')?.()
+    }
+  }
   const actors = new Set()
   class Widget {
     constructor(props) { Object.assign(this, props) }
@@ -77,7 +127,7 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
     add_child() {}
     set_content() {}
     set_position() {}
-    set_clip(x,y,w,h) { assert.ok(this.x+w <= 2120 && h === 1080) }
+    set_clip(x,y,w,h) { counts.clips++; assert.ok(this.x+w <= 2120 && h === 1080) }
     get_preferred_width() { return [0,80] }
     queue_redraw() {}
   }
@@ -87,7 +137,7 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   const mode = { currentMode: 'user', connect: () => 1, disconnect() {} }
   const deps = {
     'gi://Gio': {
-      FileQueryInfoFlags: {}, FileCreateFlags: {}, IOErrorEnum: {}, SubprocessFlags: {},
+      FileMonitorFlags: {}, FileQueryInfoFlags: {}, FileCreateFlags: {}, IOErrorEnum: {}, SubprocessFlags: {},
       FileType: { DIRECTORY: 'folder', REGULAR: 'file' }, File: { new_for_path: p => new File(p) },
       Credentials: class { get_unix_user() { return 1000 } },
       Cancellable: class { cancel() { this.c = true } is_cancelled() { return this.c } },
@@ -99,11 +149,12 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
     'gi://GLib': {
       Bytes: class { constructor(data) { assert.equal(data.length, session.SIZE - 16) } },
       getenv: k => k === 'XDG_SESSION_TYPE' ? 'wayland' : runtime,
-      get_monotonic_time: () => now * 1000, mkdir_with_parents: () => 0,
+      get_monotonic_time: () => monotonic * 1000, mkdir_with_parents: () => 0,
       SOURCE_CONTINUE: true, SOURCE_REMOVE: false, Source: { remove: id => timers.delete(id) },
-      timeout_add(_, ms, fn) { timers.set(++seq,fn); return seq },
+      timeout_add(_, ms, fn) { timers.set(++seq, { ms, fn, due: monotonic + ms }); return seq },
+      idle_add(priority, fn) { return this.timeout_add(priority, 0, fn) },
     },
-    'gi://Clutter': { Actor: Widget }, 'gi://Cogl': { PixelFormat: {} },
+    'gi://Clutter': { Actor: Widget, Timeline }, 'gi://Cogl': { PixelFormat: {} },
     'gi://St': { Widget, Label: Widget, Settings: { get: () => ({ enable_animations: anim }) },
       ImageContent: { new_with_preferred_size: () => ({ set_bytes() { images++ } }) } },
     'gi://Shell': { util_set_hidden_from_pick(actor, hidden) { assert.ok(hidden && !actor.reactive) } },
@@ -116,9 +167,15 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   deps['./overlay.js'] = await loadModule('overlay.js', deps)
   const { default: Wired } = await loadModule('extension.js', deps)
   function step(ms = 100, run = true) {
+    monotonic += ms
     now += ms
     view.imu_snapshots.timestamp_ms = now
-    for (const [id, fn] of [...timers]) if (!fn()) timers.delete(id)
+    for (const timeline of timelines) timeline.advance()
+    for (const [id, timer] of [...timers]) {
+      if (!timers.has(id) || monotonic < timer.due) continue
+      timer.due = monotonic + timer.ms
+      if (!timer.fn()) timers.delete(id)
+    }
     if (run) while (callbacks.length) callbacks.shift()()
   }
   const ext = new Wired()
@@ -133,8 +190,56 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
     devices.push({ product: 'Virtual remote monitor' })
     view.monitor_actors.push({ effect: effect() })
   }
+  if (process.env.SPATIAL_SHELL_BENCH === '1') {
+    // The same harness runs against either source tree. Count operations
+    // on the mock clock, never infer CPU time or GPU delivery from them.
+    for (const hz of [0, 1, 20]) {
+      for (const k in counts) counts[k] = 0
+      for (let i = 0; i < 1200; i++) {
+        if (hz && i % (20 / hz) === 0) write(hz === 1 ? 0 : 4)
+        step(50)
+      }
+      console.log({ simulatedPublisherHz: hz, seconds: 60, ...counts })
+    }
+    for (refreshHz of [60, 120]) {
+      const overlay = ext.overlay
+      overlay.animate(0)
+      step(350)
+      counts.clips = 0
+      overlay.animate(.1)
+      let elapsed = 0
+      while (overlay.gap < .1 && elapsed < 500) { step(1); elapsed++ }
+      console.log({ simulatedHz: refreshHz, updates: counts.clips, elapsed })
+      assert.equal(overlay.gap, .1)
+    }
+    devices.pop()
+    view.monitor_actors.pop()
+    step(250)
+    const onLoss = ext.outputs.state
+    for (let i = 0; i < 24; i++) {
+      // Model release of the second owned display and a successful new
+      // request. Leave the physical headset in place for the entire test.
+      if (closes && devices.length > 1 && launched.length === 1) {
+        devices.pop()
+        view.monitor_actors.pop()
+      }
+      if (launched.length > 1 && devices.length === 1) {
+        for (let n = 0; n < Number(launched[1].at(-1)); n++) {
+          devices.push({ product: 'Virtual remote monitor' })
+          view.monitor_actors.push({ effect: effect() })
+        }
+      }
+      step(250)
+    }
+    console.log({ onLoss, after6s: ext.outputs.state, screens: devices.length, launches: launched.length })
+    ext.disable()
+    return
+  }
+  assert.ok(monitor)
+  const before = counts.reads
   write(2)
   step()
+  assert.equal(counts.reads, before + 1)
   step(150)
   assert.equal(actors.size, 1)
   assert.equal(images, 1)
@@ -143,7 +248,13 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   assert.equal(ext.overlay.gap, .1)
   assert.equal(ext.overlay.label.text, 'Listening')
   for (const { effect: e } of view.monitor_actors) assert.equal(e.u_actor_to_display_ratios[0], 3/.9)
+  const first = view.monitor_actors[0].effect
+  first._prepared_pipeline = {}
+  first.u_actor_to_display_ratios = [3,1]
+  step(250)
+  assert.equal(first.u_actor_to_display_ratios[0], 3/.9)
   readRace = true
+  write(2)
   step()
   assert.equal(closes, 0)
   readRace = false
@@ -154,6 +265,29 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   write(4)
   step()
   assert.equal(ext.overlay.gap, .1)
+  // Coalesce multiple replacements while an earlier read is in flight.
+  const prior = counts.reads
+  write(2)
+  step(50, false)
+  write(3)
+  step(50, false)
+  write(4)
+  step(50)
+  step(10)
+  assert.equal(counts.reads, prior + 2)
+  assert.equal(ext.overlay.label.text, 'Speaking')
+  write(1, false)
+  step(1000)
+  assert.equal(ext.overlay.label.text, 'Connecting')
+  // Wall time can jump backwards while the Shell tick clock keeps advancing.
+  now -= 60000
+  write(0)
+  step()
+  assert.equal(ext.overlay?.gap ?? 0, 0)
+  assert.equal(closes, 0)
+  write(4)
+  step()
+  assert.equal(ext.overlay.gap, .1)
   write(0)
   step()
   assert.equal(ext.overlay.gap, 0)
@@ -161,7 +295,8 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   step()
   assert.equal(ext.overlay.label.text, 'Mic muted')
   view.show_banner = true
-  step()
+  step(250)
+  assert.equal(monitor, undefined)
   assert.equal(actors.size, 0)
   assert.equal(read('active'), undefined)
   assert.deepEqual(settings, { 'monitor-wrapping-scheme': 'vertical' })
@@ -170,7 +305,7 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   write(1)
   step(100, false)
   mode.isLocked = true
-  step()
+  step(250)
   assert.equal(closes, 1)
   assert.equal(actors.size, 0)
   assert.equal(read('active'), undefined)
@@ -180,12 +315,24 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   step()
   assert.equal(actors.size, 1)
   host._is_effect_running = false
-  step()
+  step(250)
   step(5100)
   assert.equal(actors.size, 0)
   assert.equal(read('active'), undefined)
   assert.equal(launched.length, 1)
+  host._is_effect_running = true
+  unavailable = true
+  const warn = t.mock.method(console, 'warn', () => {})
+  step(250)
+  assert.equal(warn.mock.callCount(), 1)
+  anim = true
+  write(4)
+  step(250)
+  step(150)
+  assert.ok(ext.overlay.gap > 0 && ext.overlay.gap < .1)
   ext.disable()
+  assert.equal(monitor, undefined)
+  assert.equal(timelines.size, 0)
   assert.equal(timers.size, 0)
   assert.equal(files.has(runtime + '/spatial-glasses/status.json'), false)
 })

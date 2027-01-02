@@ -27,7 +27,7 @@
 <div id="room" aria-hidden="true"></div>
 <main id="desk" aria-label="Virtual workspace">
   <div id="field">
-    <div id="rim"></div>
+    <div id="rim" aria-hidden="true"></div>
     <div id="projection">
       <section class="screen" aria-label="Browser monitor"></section>
       <section class="screen" aria-label="Editor monitor"></section>
@@ -68,7 +68,7 @@
   <div title="95th percentile of the latest 120 animation intervals"><small>Frame p95</small><b id="frame-time">—</b></div>
   <div title="Editor input to next animation callback, 95th percentile"><small>Typing p95</small><b id="type-time">—</b></div>
   <div title="Last turn command to first visible transform update"><small>Turn start</small><b id="turn-start">—</b></div>
-  <div title="Last turn command to completion, including the 370 ms animation"><small>Settled</small><b id="turn-end">—</b></div>
+  <div title="Last turn command to completion, including the animation"><small>Settled</small><b id="turn-end">—</b></div>
   <div title="Mac-wide GPU usage, including other apps. Requires the optional local GPU server."><small>System GPU</small><b id="gpu-use">Server only</b></div>
   <button id="metrics-reset" title="Clear timing samples" aria-label="Reset measurements">↺</button>
   <button id="metrics-close" aria-label="Close diagnostics" title="Close diagnostics (D)">×</button>

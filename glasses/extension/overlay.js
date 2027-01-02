@@ -63,35 +63,55 @@ export class Overlay {
     this.animate(this.reserve)
   }
 
+  applyProjection() {
+    project(this.effects, this.gap)
+    this.pipelines = this.effects.map(effect => effect._prepared_pipeline)
+  }
+
+  refreshProjection() {
+    // Breezy writes its default uniforms when Cogl supplies a new pipeline.
+    if (this.gap && this.effects.some((e, i) => e._prepared_pipeline !== this.pipelines[i]))
+      this.applyProjection()
+  }
+
+  stopAnimation() {
+    if (!this.timeline) return
+    this.timeline.disconnect(this.frameSignal)
+    this.timeline.disconnect(this.endSignal)
+    this.timeline.stop()
+    this.timeline = null
+  }
+
   animate(goal) {
     if (this.goal === goal) return
-    if (this.timer) GLib.Source.remove(this.timer)
-    this.timer = null
+    this.stopAnimation()
     this.goal = goal
     const from = this.gap
-    const start = GLib.get_monotonic_time()
-    const animate = St.Settings.get().enable_animations
-    const step = () => {
-      const t = !animate ? 1 : Math.min(1, (GLib.get_monotonic_time() - start) / 300000)
+    const step = t => {
       try {
         this.gap = t === 1 ? goal : from + (goal - from) * (t * t * (3 - 2 * t))
-        project(this.effects, this.gap)
+        this.applyProjection()
         const revealed = Math.round(this.width * this.gap)
         this.root.x = this.edge - revealed
         this.root.set_clip(0, 0, revealed, this.root.height)
         this.root.opacity = Math.round(255 * this.gap / this.reserve)
         this.root.visible = this.gap > 0
-        if (t < 1) return GLib.SOURCE_CONTINUE
       } catch (error) {
         this.failed = true
         console.error(error)
+        this.stopAnimation()
         this.restore()
       }
-      this.timer = null
-      return GLib.SOURCE_REMOVE
     }
-    if (animate) this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, step)
-    else step()
+    if (!St.Settings.get().enable_animations || from === goal) return step(1)
+    // Bind to Breezy's mapped output, since our own root starts hidden.
+    this.timeline = Clutter.Timeline.new_for_actor(this.box, 300)
+    this.frameSignal = this.timeline.connect('new-frame', (_, ms) => step(Math.min(1, ms / 300)))
+    this.endSignal = this.timeline.connect('completed', () => {
+      this.stopAnimation()
+      if (this.gap !== goal) step(1)
+    })
+    this.timeline.start()
   }
 
   restore() {
@@ -107,10 +127,11 @@ export class Overlay {
 
   dispose() {
     if (!this.root) return
-    if (this.timer) GLib.Source.remove(this.timer)
+    this.stopAnimation()
     if (this.watcher) this.box.disconnect(this.watcher)
     this.restore()
     this.root.destroy()
+    this.effects = this.pipelines = []
     this.root = this.image = this.view = this.box = null
   }
 }
