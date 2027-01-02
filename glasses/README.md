@@ -1,6 +1,6 @@
 # Wired XREAL workspace on Bazzite
 
-[Download Wired Workspace for Linux x64](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.2.0/Wired-Workspace-linux-x64.tar.gz). Extract the entire archive, open **Wired Workspace** and double-click **Workspace**. Choose **Start workspace** after completing the setup below. Keep the extracted files together. The portable app includes the launcher and Jarvis. Breezy, the driver and Codex CLI are separate installations.
+[Download Wired Workspace for Linux x64](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.2.1/Wired-Workspace-linux-x64.tar.gz). Extract the entire archive, open **Wired Workspace** and double-click **Workspace**. Choose **Start workspace** after completing the setup below. Keep the extracted files together. The portable app includes the launcher and Jarvis. Breezy, the driver and Codex CLI are separate installations.
 
 Use Bazzite **Desktop Mode on Wayland**. The launcher detects your session. This page covers GNOME. For **KDE Plasma 6**, use the [KWin setup and desktop overlay guide](KDE.md). Gaming Mode is unsupported. The [Mac preview](../docs/MAC_PREVIEW.md) runs independently.
 

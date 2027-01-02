@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -16,18 +16,18 @@ jobs:
       - name: Prepare isolated X server
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils dbus imagemagick libgtk-3-0 libnss3 libasound2 libxss1 libgbm1
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils xdotool dbus imagemagick libgtk-3-0 libnss3 libasound2 libxss1 libgbm1
       - name: Fetch and verify the published Linux x64 build
         run: |
           mkdir -p build
           cd build
-          url="https://github.com/${{ github.repository }}/releases/download/wired-v0.2.0/Wired-Workspace-linux-x64.tar.gz"
+          url="https://github.com/${{ github.repository }}/releases/download/wired-v0.2.1/Wired-Workspace-linux-x64.tar.gz"
           curl --fail --location --retry 3 --remote-name "$url"
           curl --fail --location --retry 3 --remote-name "$url.sha256"
-          sha256sum -c ../scripts/wired-v0.2.0.sha256
+          sha256sum -c ../scripts/wired-v0.2.1.sha256
       - name: Launch both packaged windows in a disposable home
         run: dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1000x24' python3 scripts/check-wired.py --launch --capture build/linux-shots
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wired-linux-shots
           path: build/linux-shots/*.png

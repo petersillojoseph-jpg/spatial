@@ -2,7 +2,7 @@
 
 Work across independent monitors with a physical keyboard and mouse. Turn your head to bring one screen into view. Keep the monitor full size and let Jarvis float over it, or make space beside your work.
 
-**[Download Wired Workspace for Bazzite · Linux x86-64](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.2.0/Wired-Workspace-linux-x64.tar.gz)** · [SHA-256](scripts/wired-v0.2.0.sha256) · [GNOME](glasses/README.md) · [KDE Plasma 6](glasses/KDE.md) · [Screenshots and tests](docs/WIRED_TRIAL.md)
+**[Download Wired Workspace for Bazzite · Linux x86-64](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.2.1/Wired-Workspace-linux-x64.tar.gz)** · [SHA-256](scripts/wired-v0.2.1.sha256) · [GNOME](glasses/README.md) · [KDE Plasma 6](glasses/KDE.md) · [Screenshots and tests](docs/WIRED_TRIAL.md)
 
 **Hardware trial.** The archive includes the runtime, launcher, standalone Jarvis and offline preview. No Node or source build is needed. Real virtual monitors require a working [Breezy Desktop](https://github.com/wheaney/breezy-desktop) installation, access and driver. Physical Bazzite and XREAL xbx a01+ testing is pending.
 
@@ -62,7 +62,7 @@ Choose **1** for Coding, **2** for Study or **3** for Entertainment. Each profil
 
 ## Mac benchmarks
 
-**Wired Workspace 0.2 trial.** A 1,800-line comparison with 20 replacements took **0.43 ms median** using bounded Myers in Rust/WebAssembly, against 37.60 ms for a reference JavaScript LCS matrix. The reference is a benchmark for the new feature. Algorithm and implementation both differ. In the Mac preview, 20 simulated turns settled in 264.1 ms median. First Side summon took 328 ms versus 320.6 ms in the preceding build. [Reproduction steps and results](docs/WIRED_TRIAL.md#measurements).
+**Wired Workspace 0.2.1 trial.** A 1,800-line comparison with 20 replacements took **0.43 ms median** using bounded Myers in Rust/WebAssembly, against 37.60 ms for a reference JavaScript LCS matrix. The reference is a benchmark for the new feature. Algorithm and implementation both differ. In the Mac preview, 20 simulated turns settled in 264.1 ms median. First Side summon took 328 ms versus 320.6 ms in the preceding build. [Reproduction steps and results](docs/WIRED_TRIAL.md#measurements).
 
 ### Earlier optimization passes
 

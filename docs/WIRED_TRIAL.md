@@ -1,6 +1,6 @@
-# Wired Workspace 0.2 trial
+# Wired Workspace 0.2.1 trial
 
-[Portable Linux x64 archive](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.2.0/Wired-Workspace-linux-x64.tar.gz) · [Checksum](../scripts/wired-v0.2.0.sha256) · [GNOME setup](../glasses/README.md) · [Plasma setup](../glasses/KDE.md) · [Standalone Build](../desktop/README.md#build-with-jarvis)
+[Portable Linux x64 archive](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.2.1/Wired-Workspace-linux-x64.tar.gz) · [Checksum](../scripts/wired-v0.2.1.sha256) · [GNOME setup](../glasses/README.md) · [Plasma setup](../glasses/KDE.md) · [Standalone Build](../desktop/README.md#build-with-jarvis)
 
 This trial packages the launcher, both Wayland adapters, Jarvis and an offline desk. Breezy Desktop supplies real tracking and virtual displays. A working Breezy setup and a calibrated XR session are prerequisites. For voice and tasks, use the existing Codex CLI login. No sign-in, camera or microphone is required for the offline preview.
 
@@ -11,7 +11,7 @@ This trial packages the launcher, both Wayland adapters, Jarvis and an offline d
 | Portable package | Verified the runtime digest, archive paths, relative link, executable, Linux x64 ELF, app resources, renderer notices and three Wasm modules | Physical display output remains untested |
 | Launcher | 12 Node tests. Playwright exercised GNOME, Plasma and offline layouts at four sizes, each with one, two and three monitors | Fixture responses supply the displayed device status |
 | Display adapters | 11 JavaScript and 23 Python tests covering Shell lifecycle, projection, frame expiry, helper processes, KWin requests, lock and reconnect | Simulated desktop services and disposable test processes |
-| Desktop | 60 Node tests. Isolated Electron verified the Blood overlay feed, hidden, stationary and disconnected cases | No live overlay was observed through a lens |
+| Desktop | 61 Node tests. Isolated Electron verified the Blood overlay feed, hidden, stationary and disconnected cases | No live overlay was observed through a lens |
 | Build | [16 Electron checks](../screenshots/standalone/results.json) passed twice with zero external network or device permission requests. Verified packaged Wasm loading, target context, task interruption, stale edits, drag loss, input shortcuts and reduced motion | Real window and source files. Synthetic landmarks, media and Codex transport |
 | Preview | Browser suite passed, including animated and reduced-motion overlay, full projection width, input focus, profile persistence, selection and curved hit testing | Local sample apps and a simulated viewport |
 | Diff | Two native Rust tests and three Node integration tests, including 400 deterministic randomized comparisons against a reference distance | Limit of 256 insertions or deletions. Larger rewrites show an exact replacement span |

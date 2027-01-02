@@ -32,6 +32,14 @@ class Codex extends EventEmitter {
     const fail = (err) => {
       if (this.closed) return
       this.closed = true
+      // Report actionable startup failures to both pending requests and
+      // the disconnect listener. Keep local paths and pipe errors private.
+      if (err.code === 'ENOENT')
+        err = Error('Install Codex CLI, sign in with codex login, then choose Reconnect.')
+      else if (err.code === 'EACCES')
+        err = Error('Codex CLI could not start. Check its executable permissions and reconnect.')
+      else if (['EPIPE', 'ECONNRESET', 'ERR_STREAM_DESTROYED'].includes(err.code))
+        err = Error('Codex CLI stopped. Check your installation and reconnect.')
       for (const call of this.calls.values()) {
         clearTimeout(call.timer)
         call.reject(err)
@@ -41,7 +49,7 @@ class Codex extends EventEmitter {
     }
     child.on('error', fail)
     child.stdin.on('error', fail)
-    child.on('exit', (code) => fail(new Error('Codex exited (' + code + '). Check the CLI and reconnect.')))
+    child.on('exit', () => fail(new Error('Codex CLI stopped. Check your installation and reconnect.')))
     createInterface({ input: child.stdout }).on('line', (line) => {
       let msg
       try {

@@ -233,7 +233,7 @@ export default function Build({c, grab, close, act, disabled, voiceTitle}) {
   }, [c.state])
   async function submit(e) {
     e.preventDefault()
-    if (!draft.trim() || sending || busy || syncing || loading) return
+    if (!c.connected || !c.effort || !draft.trim() || sending || busy || syncing || loading) return
     send(true)
     try {
       if (file) {
@@ -297,6 +297,10 @@ export default function Build({c, grab, close, act, disabled, voiceTitle}) {
             <button disabled={locked || c.active} onClick={choose}>Choose another folder</button>
           </div>}
       </div>
+      {c.error && <div className="build-warning" role="alert">
+        <span>{c.error}</span>
+        <button title="Dismiss" aria-label="Dismiss" onClick={()=>c.setError('')}><X/></button>
+      </div>}
       <div className="build-target" id="build-target" role="status">
         {syncing ? <RefreshCw/> : target ? <Check/> : <Crosshair/>}
         <strong title={file?.path}>{file?.path || 'Build'}</strong>

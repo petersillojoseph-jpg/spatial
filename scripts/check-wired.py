@@ -152,6 +152,9 @@ def launch(folder, capture):
     # locally, even if an actual signed-in CLI exists on the runner.
     home = folder.parent / "home"
     home.mkdir(mode=0o700)
+    project = home / "Projects/JARVIS"
+    project.mkdir(parents=True)
+    (project / "motion.ts").write_text("export const duration = 300\n")
     env = {k: os.environ[k] for k in ("DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS") if k in os.environ}
     env.update(HOME=str(home), PATH="/usr/bin:/bin", LC_ALL="C.UTF-8", XDG_SESSION_TYPE="x11",
                XDG_CURRENT_DESKTOP="Xvfb", XDG_RUNTIME_DIR=str(home), XDG_CONFIG_HOME=str(home / ".config"),
@@ -176,7 +179,21 @@ def launch(folder, capture):
             window = find_window(env, title, proc)
             require(window, title + " disappeared during startup")
             if capture:
+                if title == "JARVIS":
+                    # Xvfb starts its pointer directly over the draggable orb.
+                    # XGetImage cannot capture an obscured area of a window.
+                    # Record any covering X11 surfaces and move off the HUD.
+                    print(subprocess.check_output(["xwininfo", "-root", "-tree"], env=env,
+                                                  text=True, timeout=3))
+                    subprocess.run(["xdotool", "mousemove", "1", "1"], env=env, check=True, timeout=3)
+                    time.sleep(.5)
                 capture_window(env, window, capture / filename)
+                if title == "JARVIS":
+                    subprocess.run(["xdotool", "windowfocus", window, "key", "ctrl+b"],
+                                   env=env, check=True, timeout=4)
+                    time.sleep(1)
+                    require(find_window(env, title, proc) == window, "Build lost its window")
+                    capture_window(env, window, capture / "build.png")
         for title, proc in processes.items():
             require(find_window(env, title, proc), title + " did not stay open alongside the other window")
         print("Both packaged windows are mapped concurrently in Xvfb. Jarvis is offline.")

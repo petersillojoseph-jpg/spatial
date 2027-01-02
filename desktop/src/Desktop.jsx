@@ -957,7 +957,7 @@ export default function Desktop() {
             />
           </div>
         </footer>
-        {c.error && (
+        {c.error && !building && (
           <div className="warning" role="alert">
             {c.error}
             <Button title="Dismiss" icon={X} action={() => c.setError('')} />

@@ -285,6 +285,9 @@ async function run() {
     await js('window.denyCamera=true')
     await click('#build-hand')
     await wait("window.denied && document.querySelector('#build-hand').getAttribute('aria-pressed') === 'false'")
+    await wait("!!document.querySelector('.build-warning')")
+    assert(await js(`document.querySelector('.build-warning').getBoundingClientRect().top >=
+      document.querySelector('.build-bar').getBoundingClientRect().bottom`))
     await key('ArrowDown')
     await range(2, 2)
     await key('ArrowDown', true)
