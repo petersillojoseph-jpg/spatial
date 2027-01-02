@@ -1,5 +1,24 @@
 # Development plan
 
+## Current build · Wired glasses, physical keyboard and mouse
+
+The first goal is to work across several independent desktops while seeing one clearly at a time. Start on the Mac, then test the wired XREAL xbx a01+ with stock Breezy Desktop on Bazzite GNOME. The previous Quest work stays available below.
+
+| Step | Scope | Acceptance |
+| --- | --- | --- |
+| 1 · [Mac preview](MAC_PREVIEW.md) · implemented | One 50° diagonal viewport, three interactive samples, manual turns, Code, Focus and Cinema, preset lighting and the actual Blood-rendered Jarvis. | Type, select and scroll. Summon and dismiss Jarvis. Switch monitors and check exact restoration of the original content, selection, scroll, scale and pointer targets. Try reduced motion. |
+| 2 · [Performance](ORB_BENCHMARK.md) · measured on Mac | Keep Blood responsible for the visual design. Use Rust for projection and the silent timeline, C for the high-volume vertex buffer, WebGL shaders for drawing and JavaScript for input, accessible controls and scheduling. | Measure the original, buffered and directly presented paths on the same Mac. Check equivalent pixels before accepting a gain. Record callback spacing separately. |
+| 3 · Hardware trial · pending | Try two independent outputs on stock Breezy with ordinary 2D video and USB data, then three. Use real apps and the physical keyboard and mouse. | Verify clarity, drift, recentering, pointer transfer, focus and reconnect. Confirm the negotiated refresh rate and frame pacing before adding effects or purchasing a licence. |
+| 4 · Jarvis on glasses · pending | Reuse the existing assistant and its permissions. Feed only state and normalized levels to one click-through layer outside the cloned monitors. Start with preset light and offer an off switch. | Check that the overlay appears once, avoids adjacent displays, yields to calibration and disappears on lock or disconnect. Restore the original view even on failure. Test the existing authorized Codex CLI voice session separately. |
+
+The monitor fills the available area while Jarvis is dormant. Ease the entire view left over 300 ms, keep the left edge fixed, and reserve the rightmost 10% for Compact or 20% for Roomy. Keep the same size throughout listening, thinking, speaking and mute. Never move the keyboard focus just to show the orb.
+
+Only pursue more native code where measurements identify a cost. The next renderer experiment should profile Blood geometry and WebGL submission separately. A 120 Hz frame allows 8.33 ms for **all** work. The aspirational 1 ms orb budget is still open. Verify compositor timing on the target machine before drawing conclusions about glasses performance.
+
+Hand tracking for building objects, live colour sampling and physical light control stay outside this pass. The Mac rehearsal has no live voice, wake word or capture. Reuse the current Jarvis capabilities in the later desktop integration.
+
+## Quest reference and longer-term features
+
 Build a seated workspace that keeps Linux applications running on the computer while the headset owns layout, interaction and presentation. Run as a standalone Horizon OS application on Quest 3. Keep the computer usable and recoverable if the headset disconnects. No rooting, OS replacement or external tracking equipment is required by the design.
 
 **Implemented** means code that runs in the browser. **Simulated** means a stand-in for data, hardware or services. Everything in the production column is **planned**. Device gates require real equipment. [Feasibility](FEASIBILITY.md) lists open assumptions. [Roadmap](ROADMAP.md) maps work to the ten issues.

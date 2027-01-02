@@ -1,5 +1,11 @@
 # Evidence and gaps
 
+## Wired glasses preview on the Mac
+
+The [standalone preview](MAC_PREVIEW.md) and the served build passed Playwright checks on an M3 Mac using Brave. The offline file ran with network access disabled and reduced motion. The served build ran with motion enabled. The [checks](../tests/glasses.cjs) cover the actual rendered blue waveform, both docking scales, all four silent states, focus during summon, text selection, scroll, file switching, drag turns, preset isolation, lighting, a local article and the silent player. Both Rust unit tests, the simulator suite, the desktop production build and all 46 desktop unit tests passed.
+
+The [measurements](ORB_BENCHMARK.md) include 720 timed frames per path for the running room and each isolated size. Twelve isolated frame pairs were pixel-identical. The original Blood geometry module is preserved byte for byte at the start of the packed module. This check used the shipped Blood binary and rebuilt the C helper. Live voice, a physical headset, Breezy, a paired host and desktop Electron end-to-end input were outside this run.
+
 ## Preserved
 
 - Original [Three.js implementation](../prototype/threejs/), score, animation rigs, shaders, environment maps, hand meshes, licensing notices and design notes. Repository tooling uses root-relative paths.

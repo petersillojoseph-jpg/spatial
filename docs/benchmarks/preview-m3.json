@@ -1,0 +1,110 @@
+{
+  "base": "ddffb20322e9c06a81c1ab4ce8228acc6d290531",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "chromium": "154.0.8037.58",
+  "trials": 6,
+  "warmup": 60,
+  "frames": 120,
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "medianCadenceMs": 16.665,
+  "before": {
+    "files": {
+      "/src/bloodOrb.js": "65c7a579a778f915bc423f5a03e9ac28274eb58bc6152f6021aefc7ac893daf4",
+      "/src/orb.wasm": "b0a5d705f3e63011556bab87e2c4df9b90533e7d2e00259413bb4c7e85c04f46"
+    },
+    "renderer": null,
+    "observations": 720,
+    "spacingMs": {
+      "median": 16.665,
+      "p95": 16.67,
+      "max": 16.67
+    },
+    "gapsOverOneAndHalfIntervals": 0,
+    "estimatedMissingIntervals": 0,
+    "orbPresentationMs": {
+      "median": 6.1375,
+      "p95": 6.325,
+      "max": 7.425
+    },
+    "trialMediansMs": [
+      6.165,
+      6.15,
+      6.105,
+      6.1675,
+      6.125,
+      6.125
+    ]
+  },
+  "buffered": {
+    "files": {
+      "/src/bloodOrb.js": "526633dbf6bcb80d23f5a91b545ccb6be111f92c0fe8993d345dea41f103dc41",
+      "/src/orb.wasm": "dd0b223f827254ffe1cb260cdd826ed6d1657d3fbd1e1501e27e248d424e7559"
+    },
+    "renderer": {
+      "backend": "blood+wasm-buffer",
+      "vertices": 65006,
+      "batches": 218,
+      "submissions": 27,
+      "jsCallbacks": 8
+    },
+    "observations": 720,
+    "spacingMs": {
+      "median": 16.665,
+      "p95": 16.67,
+      "max": 16.67
+    },
+    "gapsOverOneAndHalfIntervals": 0,
+    "estimatedMissingIntervals": 0,
+    "orbPresentationMs": {
+      "median": 4.79,
+      "p95": 5.14,
+      "max": 7.31
+    },
+    "trialMediansMs": [
+      4.7875,
+      4.795,
+      4.815,
+      4.7925,
+      4.765,
+      4.795
+    ]
+  },
+  "after": {
+    "files": {
+      "/src/bloodOrb.js": "526633dbf6bcb80d23f5a91b545ccb6be111f92c0fe8993d345dea41f103dc41",
+      "/src/orb.wasm": "dd0b223f827254ffe1cb260cdd826ed6d1657d3fbd1e1501e27e248d424e7559"
+    },
+    "renderer": {
+      "backend": "blood+wasm-buffer",
+      "vertices": 65006,
+      "batches": 218,
+      "submissions": 27,
+      "jsCallbacks": 8
+    },
+    "observations": 720,
+    "spacingMs": {
+      "median": 16.665,
+      "p95": 16.67,
+      "max": 16.67
+    },
+    "gapsOverOneAndHalfIntervals": 0,
+    "estimatedMissingIntervals": 0,
+    "orbPresentationMs": {
+      "median": 4.835,
+      "p95": 5.28,
+      "max": 7.15
+    },
+    "trialMediansMs": [
+      4.5875,
+      5.025,
+      4.875,
+      4.825,
+      4.825,
+      4.845
+    ]
+  },
+  "orbPresentationReductionPct": 21.222
+}

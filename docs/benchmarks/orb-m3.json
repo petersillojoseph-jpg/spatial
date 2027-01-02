@@ -1,0 +1,233 @@
+{
+  "revision": "ddffb20322e9c06a81c1ab4ce8228acc6d290531",
+  "inputs": [
+    "bloodOrb.js",
+    "orb.wasm"
+  ],
+  "control": false,
+  "singleDraw": false,
+  "beforeSha256": [
+    "65c7a579a778f915bc423f5a03e9ac28274eb58bc6152f6021aefc7ac893daf4",
+    "b0a5d705f3e63011556bab87e2c4df9b90533e7d2e00259413bb4c7e85c04f46"
+  ],
+  "afterSha256": [
+    "526633dbf6bcb80d23f5a91b545ccb6be111f92c0fe8993d345dea41f103dc41",
+    "dd0b223f827254ffe1cb260cdd826ed6d1657d3fbd1e1501e27e248d424e7559"
+  ],
+  "platform": "darwin",
+  "arch": "arm64",
+  "chromium": "154.0.8037.58",
+  "trials": 6,
+  "frames": 120,
+  "warmup": 40,
+  "baseline": {
+    "vertices": 65006,
+    "batches": 218,
+    "submissions": 218,
+    "jsCallbacks": 129374
+  },
+  "modes": {
+    "desktop": {
+      "name": "desktop",
+      "width": 800,
+      "height": 458,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+      "current": {
+        "backend": "blood+wasm-buffer",
+        "vertices": 65006,
+        "batches": 218,
+        "submissions": 27,
+        "jsCallbacks": 8
+      },
+      "pixels": {
+        "frames": 6,
+        "channels": 8793600,
+        "changed": 0,
+        "maxDelta": 0,
+        "meanAbsoluteError": 0,
+        "worstMAE": 0
+      },
+      "submitMs": {
+        "before": {
+          "n": 720,
+          "median": 4.6,
+          "p95": 4.86
+        },
+        "after": {
+          "n": 720,
+          "median": 2.67,
+          "p95": 2.8
+        },
+        "speedup": 1.722846,
+        "reductionPct": 41.956523,
+        "pairedMedians": [
+          [
+            4.505,
+            2.5975
+          ],
+          [
+            4.57,
+            2.6275
+          ],
+          [
+            4.5275,
+            2.65
+          ],
+          [
+            4.635,
+            2.7
+          ],
+          [
+            4.7475,
+            2.73
+          ],
+          [
+            4.62,
+            2.695
+          ]
+        ]
+      },
+      "throughSyncMs": {
+        "before": {
+          "n": 720,
+          "median": 5.94,
+          "p95": 6.675
+        },
+        "after": {
+          "n": 720,
+          "median": 3.795,
+          "p95": 3.97
+        },
+        "speedup": 1.565217,
+        "reductionPct": 36.11111,
+        "pairedMedians": [
+          [
+            5.8525,
+            3.7125
+          ],
+          [
+            6.025,
+            3.7625
+          ],
+          [
+            5.81,
+            3.785
+          ],
+          [
+            5.945,
+            3.82
+          ],
+          [
+            6.11,
+            3.87
+          ],
+          [
+            5.975,
+            3.8475
+          ]
+        ]
+      }
+    },
+    "compact": {
+      "name": "compact",
+      "width": 960,
+      "height": 660,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+      "current": {
+        "backend": "blood+wasm-buffer",
+        "vertices": 65006,
+        "batches": 218,
+        "submissions": 27,
+        "jsCallbacks": 8
+      },
+      "pixels": {
+        "frames": 6,
+        "channels": 15206400,
+        "changed": 0,
+        "maxDelta": 0,
+        "meanAbsoluteError": 0,
+        "worstMAE": 0
+      },
+      "submitMs": {
+        "before": {
+          "n": 720,
+          "median": 4.65,
+          "p95": 4.83
+        },
+        "after": {
+          "n": 720,
+          "median": 2.73,
+          "p95": 2.84
+        },
+        "speedup": 1.703297,
+        "reductionPct": 41.290322,
+        "pairedMedians": [
+          [
+            4.57,
+            2.635
+          ],
+          [
+            4.7625,
+            2.8
+          ],
+          [
+            4.675,
+            2.76
+          ],
+          [
+            4.655,
+            2.7575
+          ],
+          [
+            4.635,
+            2.765
+          ],
+          [
+            4.64,
+            2.7225
+          ]
+        ]
+      },
+      "throughSyncMs": {
+        "before": {
+          "n": 720,
+          "median": 6.1,
+          "p95": 6.42
+        },
+        "after": {
+          "n": 720,
+          "median": 3.99,
+          "p95": 4.125
+        },
+        "speedup": 1.528822,
+        "reductionPct": 34.590164,
+        "pairedMedians": [
+          [
+            6.03,
+            3.89
+          ],
+          [
+            6.18,
+            4.0175
+          ],
+          [
+            6.1275,
+            4.01
+          ],
+          [
+            6.1275,
+            4.005
+          ],
+          [
+            6.0625,
+            4
+          ],
+          [
+            6.085,
+            3.9775
+          ]
+        ]
+      }
+    }
+  }
+}

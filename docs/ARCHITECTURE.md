@@ -1,5 +1,9 @@
 # Architecture
 
+## Mac glasses preview
+
+[The glasses entry point](../prototype/threejs/glasses/) keeps three DOM app surfaces mounted in a single clipped, perspective-projected 16:9 view. [Rust](../shared/glasses/layout.rs) supplies angular spacing, drag limits, target scales and synthetic energy through WebAssembly. The existing Blood workspace module supplies the easing curve, light pulse, switch and status plate. The [orb](../shared/orb/README.md) streams Blood vertices through a C buffer into WebGL 2. The preview mounts that canvas directly, avoiding a synchronous copy into another canvas. The host handles only layout, state, local samples and user input. It has no bridge, microphone or live assistant dependency. See the [guide](MAC_PREVIEW.md).
+
 ## Implemented reference
 
 The [Three.js source](../prototype/threejs/) runs locally. Pointer and key events change the workspace model. A separate score replays scripted events for the film. Both feed damped world transforms, surface textures, hand rigs, scene passes and GLSL compositing. The assistant draws a procedural 2D overlay using the scene camera's projections. Browser storage holds user settings and a desk snapshot. No native service participates.

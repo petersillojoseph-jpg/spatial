@@ -1,5 +1,9 @@
 # Setup, tests and capture
 
+## Mac glasses preview
+
+Run `npm run build:mac` to package the standalone file. With a local server running, `node tests/glasses.cjs` checks the animated server version and offline file with reduced motion. `node tests/orb-batch.mjs` compares Blood primitive and vertex streams. Both tests run under `npm test`. Run the [two benchmarks](ORB_BENCHMARK.md) on an otherwise idle Mac, separately from the browser suite. Set `PORT` for non-default loopback ports. See the [manual checks](MAC_PREVIEW.md).
+
 ## Bazzite screen bridge
 
 Use the [host test procedure](../bazzite-bridge/README.md) for Rust checks, synthetic encoder tests, isolated portal tests, single-viewer WebRTC checks and the consent-based GNOME check. The browser suite does not open the desktop picker.

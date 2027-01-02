@@ -1,6 +1,47 @@
 # Spatial
 
-A mixed-reality workspace for Meta Quest 3 and a wireless Bazzite GNOME desktop. Spatial is the internal project name. The workspace stays unbranded.
+Work across three virtual monitors with a physical keyboard and mouse. Look left for a browser, straight ahead for an editor and right for a music player. Jarvis stays out of sight until you summon it.
+
+**[Download the Mac preview and interactive benchmarks](downloads/Spatial-Mac.zip?raw=1)** · [Controls](docs/MAC_PREVIEW.md) · [Benchmarks](#mac-benchmarks) · [Development plan](#wired-glasses-plan)
+
+Unzip the download and open `Spatial-Mac.html` in a WebGL 2 browser. The second file, `Spatial-Mac-Benchmarks.html`, lets you compare typical and slower frames. Both run offline without an account or installation.
+
+![The running Mac preview with the editor shifted left and the blue Blood waveform speaking in the right margin](screenshots/mac-preview.png)
+
+## Try the Mac preview
+
+Use **← / →** or drag the room to look around. Press **J** to summon Jarvis, **A** to compare Compact and Roomy, **W** for presets and adaptive light, and **V** for the simulated glasses view. Press **Esc** to leave the editor before using shortcuts.
+
+The preview simulates a 50° diagonal field of view with local sample apps. Blood draws the orb live. A silent timeline drives listening, thinking and speaking. The preview never opens a microphone, camera, desktop capture or voice session.
+
+To build from source with Node 22+, run `npm run build:mac` and open `build/Spatial-Mac.html`. With Python 3 you can also run `npm start` and open [the local desk](http://127.0.0.1:4173/glasses/).
+
+## Mac benchmarks
+
+**Jarvis used 21.2% less main-thread time in the running workspace**, saving 1.30 ms per frame. The table compares the original Blood adapter with the optimized version on an Apple M3 Mac in headless Brave using WebGL 2 and Metal. Each result covers 720 observations per version.
+
+| Work timed | Median before | Median after | Time saved | 95th percentile before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Jarvis draw in the 1920 × 1080 workspace | 6.138 ms | 4.835 ms | 21.2% | 6.325 → 5.280 ms |
+| Compact orb alone, 960 × 660 | 4.650 ms | 2.730 ms | 41.3% | 4.830 → 2.840 ms |
+| Desktop orb alone, 800 × 458 | 4.600 ms | 2.670 ms | 42.0% | 4.860 → 2.800 ms |
+
+A C buffer now receives Blood geometry directly in WebAssembly. JavaScript callbacks fell from 129,374 to 8 on the reference frame. WebGL multi-draw reduced draw submissions from 218 to 27. **All 12 sampled image pairs matched pixel for pixel.**
+
+The workspace test times Jarvis drawing and any canvas copy while the room runs. Browser animation callbacks remained about 16.67 ms apart in both versions. Display refresh, motion-to-photon latency and performance on glasses still need hardware measurements.
+
+[Method and reproduction steps](docs/ORB_BENCHMARK.md) · [Workspace data](docs/benchmarks/preview-m3.json) · [Orb data](docs/benchmarks/orb-m3.json)
+
+## Wired glasses plan
+
+1. **Mac preview — built.** Try three monitor positions in Code, Focus and Cinema. Jarvis reserves 10% or 20% of the view while active. Dismissing it restores the full editor and preserves the selection and scroll position.
+2. **Rendering — measured on Mac.** Blood draws the waveform, Rust handles projection and motion inputs, and C batches vertices for WebGL. Next, profile geometry generation and GPU submission separately. The compact orb still exceeds the 1 ms submission target.
+3. **Wired XREAL trial — next.** Start with two independent desktops on stock Breezy Desktop under Bazzite GNOME, then try three. Verify readability, drift, recentering, pointer transfer, refresh rate and reconnects with the physical keyboard and mouse.
+4. **Live Jarvis — planned.** Reuse the existing assistant and authorized Codex CLI voice session. Show one click-through overlay, route only state and sound levels to it, and test that lock, calibration and disconnect restore the full monitor.
+
+[Full development plan and acceptance checks](docs/DEVELOPMENT_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md)
+
+## Desktop tools and Quest prototype
 
 **Jarvis showcase** · [Watch the highlights (47 seconds)](renders/Jarvis-Highlights.mp4) · [Full walkthrough (2 minutes 2 seconds)](renders/Jarvis-Showcase.mp4)
 
