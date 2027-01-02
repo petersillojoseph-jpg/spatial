@@ -2,20 +2,23 @@
 
 Work across independent monitors with a physical keyboard and mouse. Turn your head to bring one screen into view. Keep the monitor full size and let Jarvis float over it, or make space beside your work.
 
-**[Download Wired Workspace for Bazzite · Linux x86-64](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.2.1/Wired-Workspace-linux-x64.tar.gz)** · [SHA-256](scripts/wired-v0.2.1.sha256) · [GNOME](glasses/README.md) · [KDE Plasma 6](glasses/KDE.md) · [Screenshots and tests](docs/WIRED_TRIAL.md)
+**[Download Wired Workspace for Bazzite · Linux x86-64](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.3.0/Wired-Workspace-linux-x64.tar.gz)** · [SHA-256](scripts/wired-v0.3.0.sha256) · [GNOME](glasses/README.md) · [KDE Plasma 6](glasses/KDE.md) · [First launch, screenshots and tests](docs/FIRST_LAUNCH.md)
 
-**Hardware trial.** The archive includes the runtime, launcher, standalone Jarvis and offline preview. No Node or source build is needed. Real virtual monitors require a working [Breezy Desktop](https://github.com/wheaney/breezy-desktop) installation, access and driver. The [Linux download test](docs/WIRED_TRIAL.md#launching-the-published-archive-on-linux) opened the launcher, Jarvis and Build under Ubuntu using a virtual display. Physical Bazzite and XREAL xbx a01+ testing is pending.
+**Wired Workspace 0.3 · hardware trial.** The portable download includes the launcher, standalone Jarvis, an offline preview and a first-launch installer for Breezy Desktop. No Node setup is needed. A live Bazzite desktop and physical XREAL xbx a01+ glasses still need testing.
 
-1. Use Bazzite **Desktop Mode** on Wayland. Set up Breezy once using the guide for your desktop. Connect the glasses with video and USB data. Extend the desktop at 1920 × 1080 in normal 2D mode. Enable XR and check calibration in Breezy.
-2. Extract the complete folder to your Linux home directory and double-click **Wired Workspace → Workspace**. Start with two monitors, including the glasses, then choose **Start workspace**. GNOME may require one sign-out to load the companion. Reopen Workspace after signing in. Leave it open for reconnects on KDE.
-3. Choose **Jarvis → Overlay** and **Open Jarvis**. The click-through orb uses the original Blood renderer. GNOME also offers **Side**. On KDE the optional XWayland window follows the pointer's display and its final placement depends on KWin and Breezy.
-4. For another launch, use **Setup & shortcuts** to add Workspace to Applications. Keep the extracted folder in place. **Try preview** opens a silent sample desk without glasses.
+1. In Bazzite **Desktop Mode** on Wayland, extract the whole folder into your Linux home directory. Double-click **Wired Workspace → Workspace**.
+2. On a clean, supported desktop, select **Install & start**. Workspace verifies the downloads, prepares GNOME or builds the Plasma effect in a temporary Distrobox, then asks for driver authorization in the system terminal. Keep the terminal open. Save your work and sign out and back in once when prompted. Existing installations skip this step.
+3. Workspace reopens to start XR and open Breezy. Check your access and calibration there. Connect video and USB data, turn off built-in anchoring and extend the desktop in normal 1920 × 1080 2D mode. Choose two or three **Monitors**, including the glasses. If needed, use **Start workspace**. Keep Workspace open for reconnects on KDE.
+4. Choose **Jarvis → Overlay** and **Open Jarvis**. The click-through orb uses the original Blood renderer. GNOME also offers **Side**. On KDE the optional XWayland window follows the pointer's display and its final placement depends on KWin and Breezy.
+5. For another launch, use **Setup & shortcuts** to add Workspace to Applications. Keep the extracted folder in place. **Try preview** opens a silent sample desk without glasses.
 
 ![Full-width editor and Jarvis overlay in the offline preview](screenshots/wired/editor-roomy.png)
 
 ## Build with standalone Jarvis
 
 Open **Jarvis → Build** or press **Ctrl+B** in the regular window. Choose a project and file, then select lines by dragging or by pointing and pinching with **Hands** enabled. Release, point briefly and hold an open palm to start voice. Ask for a change, then open **Changes** to review the file. A fist ends voice. Keyboard and mouse work throughout.
+
+**Up to three cameras** can cover your desk in standalone Jarvis. Choose **Settings → Motion → Camera gestures** and set mirroring per camera. One view controls the pointer at a time. After losing tracking, point briefly to resume. [Camera setup](desktop/README.md#hand-tracking-with-multiple-cameras) · [Handoff screenshots and measurements](docs/FIRST_LAUNCH.md#hand-tracking)
 
 Tasks and voice use your existing signed-in Codex CLI. Its configured tools can modify files and run commands. Selecting lines supplies a target without submitting a task. Build stays in the standalone app. The glasses overlay and silent preview never run this workflow.
 
@@ -62,6 +65,8 @@ Choose **1** for Coding, **2** for Study or **3** for Entertainment. Each profil
 
 ## Mac benchmarks
 
+**Wired Workspace 0.3.0 · hand controls.** With three synthetic camera feeds on an Apple M3, sending detection to background workers reduced the 95th-percentile UI frame gap from **40.3 ms to 16.8 ms**. The same local model ran in both cases. This measures UI responsiveness during idle scanning. [Results, tradeoffs and raw data](docs/FIRST_LAUNCH.md#hand-tracking).
+
 **Wired Workspace 0.2.1 trial.** A 1,800-line comparison with 20 replacements took **0.43 ms median** using bounded Myers in Rust/WebAssembly, against 37.60 ms for a reference JavaScript LCS matrix. The reference is a benchmark for the new feature. Algorithm and implementation both differ. In the Mac preview, 20 simulated turns settled in 264.1 ms median. First Side summon took 328 ms versus 320.6 ms in the preceding build. [Reproduction steps and results](docs/WIRED_TRIAL.md#measurements).
 
 ### Earlier optimization passes
@@ -107,9 +112,10 @@ The workspace test times Jarvis drawing and any canvas copy while the room runs.
 3. **[Bazzite GNOME companion](glasses/README.md) · ready for hardware trials.** The extension checks for fresh XREAL tracking, turns on Breezy's horizontal textured curve and fills missing virtual desktops up to a target of three. Stock Breezy owns head tracking and recentering. Use the host's keyboard and mouse.
 4. **Live Jarvis · desktop side tested.** The optional Linux feed shares the existing Blood orb and a fixed status code with a click-through layer. Jarvis keeps its usual Codex CLI session. Verify the actual GNOME projection, pointer alignment, calibration, lock and disconnect on hardware before daily use.
 5. **[Plasma 6 adapter](glasses/KDE.md) · hardware trial pending.** Confirm Breezy’s KWin display count and the desktop overlay after unplugging, locking and switching monitors. Existing displays stay under Breezy's control.
-6. **[Standalone Build](docs/build/PLAN.md) · simulated inputs tested.** Verify physical camera gestures and a live session in a disposable project before using it with daily work.
+6. **[First launch](docs/FIRST_LAUNCH.md) · installer built.** Check GNOME and Plasma on clean Bazzite hosts, including driver authorization, sign-in, activation and reuse after reconnecting.
+7. **[Standalone Build](docs/build/PLAN.md) · simulated inputs tested.** Verify multi-camera handoff on real webcams and a live session in a disposable project before using it with daily work.
 
-For development, unzip the [Bazzite source package](downloads/Spatial-Bazzite.zip?raw=1) and follow the [GNOME Wayland setup guide](glasses/README.md). To rebuild from a checkout, run `python3 scripts/package-bazzite.py`. The archive includes the companion and desktop sources. Install Breezy separately. This first trial has not run on physical glasses.
+For development, unzip the [Bazzite source package](downloads/Spatial-Bazzite.zip?raw=1) and follow the [GNOME Wayland setup guide](glasses/README.md). To rebuild from a checkout, run `python3 scripts/package-bazzite.py`. The archive includes the companion and desktop sources. Use the portable release for guided installation. The source edition uses your existing Breezy installation.
 
 [Full development plan and acceptance checks](docs/DEVELOPMENT_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md)
 

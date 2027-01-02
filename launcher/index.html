@@ -44,7 +44,15 @@
 </div>
 <div class="info"><div class="message"><h1><i id="dot"></i><span id="heading">Checking your desktop…</span></h1><p id="description" aria-live="polite"></p></div>
 <button class="primary" id="main" disabled><span id="action">Checking…</span><svg><use href="#back"/></svg></button></div>
-<section class="options" aria-label="Display preferences">
+<section id="steps" class="options" aria-label="First launch" hidden>
+  <div class="line"><span class="step">1</span><div class="grow"><b id="buildTitle">Get Breezy Desktop</b>
+    <p id="buildDetail"></p></div></div>
+  <div class="line"><span class="step">2</span><div class="grow"><b>Authorize the XR driver</b>
+    <p>Enter your password only in the system terminal. The driver installs USB rules and a background service.</p></div></div>
+  <div class="line"><span class="step">3</span><div class="grow"><b>Sign back in once</b>
+    <p id="finishDetail">Workspace reopens to enable XR. Finish access and calibration in Breezy, then connect your glasses.</p></div></div>
+</section>
+<section id="options" class="options" aria-label="Display preferences">
   <div class="line"><svg><use href="#monitor"/></svg><div class="grow"><b>Monitors</b><p id="count">Includes the display in your glasses</p></div>
     <div class="seg" id="screens" role="group" aria-label="Monitor count"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
   </div>
@@ -54,7 +62,7 @@
     <div class="seg" id="placement" role="group" aria-label="Jarvis placement"><button data-v="off">Off</button><button data-v="side"><svg><use href="#side"/></svg>Side</button><button data-v="overlay"><svg><use href="#layers"/></svg>Overlay</button></div>
     <select id="margin" aria-label="Jarvis size"><option value="compact">Compact</option><option value="roomy">Roomy</option></select></div>
 </section>
-<footer><span id="system"></span><span class="grow"></span><button id="breezy">Breezy Desktop <svg><use href="#ext"/></svg></button>
+<footer><span id="system"></span><span class="grow"></span><button id="helpSetup" hidden>Setup guide <svg><use href="#ext"/></svg></button><button id="breezy">Breezy Desktop <svg><use href="#ext"/></svg></button>
 <button id="jarvis">Open Jarvis <svg><use href="#ext"/></svg></button></footer>
 </main>
 <dialog id="menu"><div class="title"><h2>Setup &amp; shortcuts</h2><button data-close aria-label="Close setup">×</button></div>

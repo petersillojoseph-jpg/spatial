@@ -41,6 +41,7 @@ import Network from './Network'
 import Hud from './Hud'
 import Blood, { Still } from './Blood'
 import Hands from './Hands'
+import CameraChoices from './CameraChoices'
 import Build from './Build'
 
 function Button({ title, icon: Icon, selected = false, action, ...props }) {
@@ -83,6 +84,7 @@ function HudMotion({ reduced, children }) {
 function Preferences({ c, still, setStill }) {
   const [devices, setDevices] = useState([]),
     [voice, setVoice] = useState('Codex default')
+  const canSeeCameras = c.cameraStatus.some(s => s.state === 'Live')
   useEffect(() => {
     let mounted = true
     const refresh = () =>
@@ -93,17 +95,21 @@ function Preferences({ c, still, setStill }) {
         })
         .catch(c.fail)
     refresh()
+    navigator.mediaDevices.addEventListener('devicechange', refresh)
+    return () => {
+      mounted = false
+      navigator.mediaDevices.removeEventListener('devicechange', refresh)
+    }
+  }, [canSeeCameras])
+  useEffect(() => {
+    let mounted = true
     api
       .settings()
       .then((v) => {
         if (mounted) setVoice(v)
       })
       .catch(() => {})
-    navigator.mediaDevices.addEventListener('devicechange', refresh)
-    return () => {
-      mounted = false
-      navigator.mediaDevices.removeEventListener('devicechange', refresh)
-    }
+    return () => { mounted = false }
   }, [])
   const busy = c.active || !!c.work || c.pending
   const prefs = c.prefs.current
@@ -294,14 +300,11 @@ function Preferences({ c, still, setStill }) {
               </span>
               <span className="toggle">
                 <Blood kind="switch" args={[+c.hand]} />
-                <input type="checkbox" checked={c.hand} onChange={(e) => c.setHand(e.target.checked)} />
+                <input id="camera-enabled" type="checkbox" checked={c.hand} onChange={(e) => c.setHand(e.target.checked)} />
               </span>
             </label>
 
-            <p>
-              Open your palm to start voice. Hold a fist to end it. Pinch a picture to move it, then release
-              to throw. Tracking runs locally. JARVIS remembers this setting on launch.
-            </p>
+            <CameraChoices c={c} devices={devices} />
           </>
         )}
       </motion.div>

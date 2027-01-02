@@ -1,4 +1,8 @@
-// Run after npm run build. The production renderer, preload and Session operate
+// Run after npm run build. Add --cameras for multi-camera gesture tests,
+// --measure-detector to time idle MediaPipe with one synthetic stream, or both
+// flags to time three streams. Append --camera-fallback for direct inference.
+// BUILD_CAPTURE is an absolute output directory.
+// The production renderer, preload and Session operate
 // on a disposable project. Only the transport and input devices are simulated.
 const { app, BrowserWindow, session, ipcMain, net, protocol } = require('electron')
 const { EventEmitter } = require('node:events')
@@ -12,6 +16,12 @@ const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'build-smoke-'))
 const project = path.join(runtime, 'Projects', 'JARVIS')
 const dist = path.resolve(__dirname, '../dist')
 const capture = process.env.BUILD_CAPTURE
+const benchmark = process.argv.includes('--measure-detector')
+const fallback = process.argv.includes('--camera-fallback')
+const cameraTest = benchmark || process.argv.includes('--cameras') || process.argv.includes('--single')
+const cameras = require('./camera-checks.cjs')
+const workerTest = !benchmark && cameraTest && !fallback &&
+  fs.readdirSync(path.join(dist,'assets')).some(name=>name.startsWith('cameraWorker-'))
 const checks = []
 app.setPath('userData', runtime)
 app.setPath('home', runtime)
@@ -19,8 +29,15 @@ process.env.HOME = runtime
 process.env.CODEX_HOME = path.join(runtime, '.codex')
 const Session = require('../electron/session')
 app.commandLine.appendSwitch('mute-audio')
+app.commandLine.appendSwitch('use-fake-device-for-media-stream')
 app.commandLine.appendSwitch('disable-background-networking')
 app.commandLine.appendSwitch('force-prefers-reduced-motion')
+if (cameraTest) {
+  // A hidden test window must still deliver normal video frame callbacks.
+  app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
+  app.commandLine.appendSwitch('disable-renderer-backgrounding')
+  app.commandLine.appendSwitch('disable-background-timer-throttling')
+}
 protocol.registerSchemesAsPrivileged([{
   scheme: 'jarvis', privileges: { secure: true, standard: true, supportFetchAPI: true },
 }])
@@ -95,23 +112,39 @@ class FixtureClient extends EventEmitter {
 
 // Replace the detector module with synthetic landmarks only in this private
 // session. The packaged gesture classifier and tracking logic still run.
+const landmarks = `
+function synthetic(pose) {
+  if (!pose) return { landmarks: [] }
+  const { kind, x, y } = pose
+  const p = Array.from({length: 21}, () => ({ x, y: y + .16 }))
+  p[0].y = y + .25
+  p[9].y = y + .10
+  if (kind !== 'fist') p[8].y = y
+  p[4] = { x: kind === 'pinch' ? x : x + .18, y }
+  if (kind === 'palm') for (const i of [12,16,20]) p[i].y = y
+  return { landmarks: [p] }
+}`
 const detector = `
+${landmarks}
 export const FilesetResolver = { forVisionTasks() {} }
-export const HandLandmarker = { createFromOptions: () => ({
-  close() {},
-  detectForVideo() {
-    if (!window.pose) return { landmarks: [] }
-    const { kind, x, y } = window.pose
-    const p = Array.from({length: 21}, () => ({ x, y: y + .16 }))
-    p[0].y = y + .25
-    p[9].y = y + .10
-    if (kind !== 'fist') p[8].y = y
-    p[4] = { x: kind === 'pinch' ? x : x + .18, y }
-    if (kind === 'palm') for (const i of [12,16,20]) p[i].y = y
-    return { landmarks: [p] }
-  },
-}) }
-`
+export const HandLandmarker = { createFromOptions: () => {
+  if (window.cameras) window.cameras.detectors++
+  return {
+    close() { if (window.cameras) window.cameras.detectors-- },
+    detectForVideo(video) {
+      if (window.cameras) window.cameras.localSamples++
+      return synthetic(window.cameraSample ? cameraSample(video) : window.pose)
+    },
+  }
+} }`
+const worker = `
+${landmarks}
+onmessage = ({data}) => {
+  if (!(data.frame instanceof VideoFrame)) throw Error('Missing frame')
+  data.frame.close()
+  postMessage(data.stop ? {type:'error'} : {type:'result', ...synthetic(data.pose)})
+}
+postMessage({type:'ready'})`
 
 // No real peer connection, microphone, camera or media permissions.
 function devices() {
@@ -126,6 +159,7 @@ function devices() {
       this.onconnectionstatechange()
     }
   }
+  navigator.mediaDevices.enumerateDevices = async () => [{deviceId: 'default-camera', kind: 'videoinput', label: 'Default camera'}]
   navigator.mediaDevices.getUserMedia = async options => {
     if (options.audio) {
       const context = new AudioContext()
@@ -153,7 +187,7 @@ function devices() {
 }
 
 async function until(condition, name) {
-  const limit = Date.now() + 7000
+  const limit = Date.now() + (benchmark ? 20000 : 7000)
   while (Date.now() < limit) {
     if (await condition()) return
     await sleep(40)
@@ -195,7 +229,9 @@ async function run() {
     const asset = path.resolve(dist, '.' + decodeURIComponent(new URL(url).pathname))
     if (!url.startsWith('jarvis://app/') || !asset.startsWith(dist + path.sep))
       return new Response(null, { status: 403 })
-    if (asset.includes('/vision_bundle-'))
+    if (workerTest && asset.includes('/cameraWorker-'))
+      return new Response(worker, { headers: { 'Content-Type': 'text/javascript' } })
+    if (!benchmark && asset.includes('/vision_bundle-'))
       return new Response(detector, { headers: { 'Content-Type': 'text/javascript' } })
     if (/^changes-[\w-]+\.wasm$/.test(path.basename(asset))) changesRequests++
     return net.fetch(pathToFileURL(asset).href)
@@ -215,6 +251,7 @@ async function run() {
   const handlers = {
     connect: () => host.connect(),
     logging: () => false,
+    settings: () => 'Codex default',
     selectImage: () => false,
     wake: () => ({ enabled: false, background: false }),
     gestures: (enabled = hand) => ({ enabled: hand = !!enabled, paused: false }),
@@ -269,6 +306,9 @@ async function run() {
   try {
     await win.loadURL('jarvis://app/index.html')
     await js('(' + devices.toString() + ')()')
+    if (cameraTest) await js('(' + cameras.install.toString() + ')()')
+    if (workerTest) await js('(' + cameras.syntheticWorkers.toString() + ')()')
+    else if (fallback || !benchmark) await js('window.Worker = undefined')
     await wait("document.body.innerText.includes('Codex ready')")
     assert(await js("matchMedia('(prefers-reduced-motion: reduce)').matches"))
     await wait("!!document.querySelector('canvas.orb[data-renderer=blood]')")
@@ -282,6 +322,23 @@ async function run() {
       'lines ' + start + '–' + end)
     const key = async (key, shift = false, ctrl = false) => js(`document.querySelector('.build-lines').dispatchEvent(
       new KeyboardEvent('keydown', { bubbles: true, key: '${key}', shiftKey: ${shift}, ctrlKey: ${ctrl} }))`)
+    if (cameraTest) {
+      const common = {js, click, wait, check}
+      const measurements = benchmark ?
+        await cameras.measure({...common,amount:process.argv.includes('--cameras') ? 3 : 1,
+          bundle:fs.readdirSync(path.join(dist,'assets')).find(n=>n.startsWith('vision_bundle-'))}) :
+        await cameras.run({...common,shot,wc,win,requests,key,range,workerTest,single:process.argv.includes('--single')})
+      assert.equal(permissions, 0)
+      assert.equal(network, 0)
+      check('Zero external traffic and no host device access')
+      console.log(JSON.stringify({...measurements, raw:undefined}))
+      if (capture) fs.writeFileSync(path.join(capture, 'results.json'), JSON.stringify({
+        environment: benchmark ? 'Isolated Electron, real local detector, synthetic blank cameras, mock RPC' :
+          'Isolated Electron, synthetic cameras, landmarks, voice and RPC, temporary project',
+        electron: process.versions.electron, network, permissions, checks, measurements,
+      }, null, 2) + '\n')
+      return
+    }
     await js('window.denyCamera=true')
     await click('#build-hand')
     await wait("window.denied && document.querySelector('#build-hand').getAttribute('aria-pressed') === 'false'")

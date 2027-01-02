@@ -53,3 +53,12 @@ dialog{border:1px solid #a8c8f235;border-radius:21px;padding:25px;width:min(94vw
   #diagram{bottom:3px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.step{flex:0 0 32px;height:32px;display:grid;place-items:center;color:#bfdbff;border-radius:50%;font-size:14px;font-weight:600;background:#213248;border:1px solid #87baff38;transition:background .28s,color .28s}
+.step.done{background:#183a38;color:#83f3c7;border-color:#6fe0b739}
+.step.active{color:#071627;background:#acd8ff;box-shadow:0 0 18px #8ac6ff48}
+#steps p{max-width:72ch}
+#steps .line{padding-block:8px}
+[data-state=installing] #dot{animation:busyGlow 1.6s ease-in-out infinite alternate}
+@keyframes busyGlow{from{opacity:.44}to{opacity:1;box-shadow:0 0 19px #98ccff}}
+@media(max-height:705px){#steps p{font-size:12px}#steps .line{padding-block:6px}}
+@media(prefers-reduced-motion:reduce){[data-state=installing] #dot{animation:none}}

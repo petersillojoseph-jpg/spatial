@@ -1,6 +1,6 @@
 import { clamp } from './spatial.mjs'
 
-const lostAfter = 160
+export const lostAfter = 160
 const confirmAfter = 55
 
 // Keep input in viewport fractions so the response is consistent across window sizes.

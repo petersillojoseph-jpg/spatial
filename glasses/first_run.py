@@ -13,13 +13,11 @@ import os
 from pathlib import Path, PurePosixPath
 import platform
 import re
-import shutil
 import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
-import time
 
 from breezy_assets import release, VERSION
 
@@ -142,7 +140,8 @@ def blockers(kind):
             return 'Custom user directories detected. Follow the Breezy guide to keep your paths intact.'
     if not re.fullmatch(r'/[a-zA-Z0-9_./-]+',str(home)):
         return 'Breezy setup needs a standard home folder without spaces or special characters.'
-    for name in (home/'.local', data, config, binary, data/'systemd', data/'gnome-shell',
+    for name in (home/'bin', home/'.local', home/'.local/state', home/'.local/state/xr_driver',
+                 data, config, binary, data/'systemd', data/'systemd/user', data/'gnome-shell',
                  data/'gnome-shell/extensions', data/'applications', data/'glib-2.0/schemas',
                  home/'.local/lib', home/'.local/lib64', home/'.bash_profile', config/'plasma-workspace/env'):
         if name.is_symlink() or (name.exists() and (name.stat().st_uid != os.getuid()
@@ -171,7 +170,9 @@ def blockers(kind):
     if missing:
         return 'Missing host tools — ' + ', '.join(missing) + '. Check your Bazzite desktop image.'
     if not terminal():
-        return 'Open a supported host terminal such as Ptyxis or Konsole before setup.'
+        return 'A supported host terminal such as Ptyxis or Konsole is required for setup.'
+    if os.statvfs('/var/tmp').f_flag & getattr(os,'ST_NOEXEC',0):
+        return 'This host restricts execution in /var/tmp. Use the manual Breezy guide.'
     if kind == 'gnome':
         shell = run(['/usr/bin/gnome-shell','--version']).stdout
         if not re.search(r'\b(4[6-9]|5[01])\b',shell):
@@ -322,7 +323,7 @@ def finish(kind):
         if not driver.is_file() or driver.is_symlink() or driver.stat().st_mode & 0o022:
             return result('retry','Check the XR driver installation and sign back in.')
         if run(['/usr/bin/systemctl','--user','is-active','--quiet','xr-driver']).returncode:
-            return result('retry','Waiting for the XR driver service. Check again after startup.')
+            return result('retry','Waiting for the XR driver service. Check again after startup.', starting=True)
         if run([str(driver),'--breezy-desktop','--enable']).returncode:
             return result('retry','Open Breezy Desktop, enable XR and check your access.')
         return record(kind,'complete','Setup finished. Check your access and tracking in Breezy Desktop.')

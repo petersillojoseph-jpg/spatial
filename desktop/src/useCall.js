@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { WakeListener, voiceCommand } from './wake.mjs'
 import { Voice } from './voice.mjs'
+import { readCameras } from './cameraInput.mjs'
 
 export const api = window.jarvis
 export const describe = (error) =>
@@ -30,6 +31,21 @@ export function useCall() {
   const [panel, setPanel] = useState(''),
     [selected, setSelected] = useState(null),
     [started, setStarted] = useState(0)
+  const [cameras, setCameras] = useState(() => {
+    try { return readCameras(localStorage.handCameras) } catch { return null }
+  })
+  const [cameraStatus, setCameraStatus] = useState([])
+  const lastCamera = useRef(null)
+  const [activeCamera, setActiveCamera] = useState(null)
+  const [cameraRetry, retry] = useState(0)
+  function selectCameras(value) {
+    try {
+      localStorage.handCameras = JSON.stringify(value)
+      setCameras(value)
+    } catch {
+      fail('Could not save camera choices. Check local storage and try again.')
+    }
+  }
   const [hand, setHandEnabled] = useState(false),
     [handPaused, setHandPaused] = useState(true),
     [pending, setPending] = useState(false)
@@ -387,7 +403,9 @@ export function useCall() {
     hand,
     handPaused,
     setHand,
-    cameraUnavailable: () => setHandEnabled(false),
+    cameras, selectCameras, cameraStatus, setCameraStatus, activeCamera, setActiveCamera, lastCamera,
+    cameraRetry, retryCameras: () => retry(n => n+1),
+    cameraUnavailable: () => { setHandEnabled(false); setHand(false) },
     status,
     pending,
   }

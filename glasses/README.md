@@ -1,6 +1,6 @@
 # Wired XREAL workspace on Bazzite
 
-[Download Wired Workspace for Linux x64](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.2.1/Wired-Workspace-linux-x64.tar.gz). Extract the entire archive, open **Wired Workspace** and double-click **Workspace**. Choose **Start workspace** after completing the setup below. Keep the extracted files together. The portable app includes the launcher and Jarvis. Breezy, the driver and Codex CLI are separate installations.
+[Download Wired Workspace for Linux x64](https://github.com/petersillojoseph-jpg/spatial/releases/download/wired-v0.3.0/Wired-Workspace-linux-x64.tar.gz). Extract the entire archive, open **Wired Workspace** and double-click **Workspace**. Choose **Install & start** if offered. The [first-launch guide](../docs/FIRST_LAUNCH.md) explains the driver prompt, sign-in and automatic resume. Keep the extracted files together. The portable app includes the launcher and Jarvis. Codex CLI is separate.
 
 Use Bazzite **Desktop Mode on Wayland**. The launcher detects your session. This page covers GNOME. For **KDE Plasma 6**, use the [KWin setup and desktop overlay guide](KDE.md). Gaming Mode is unsupported. The [Mac preview](../docs/MAC_PREVIEW.md) runs independently.
 
@@ -16,9 +16,9 @@ Use Bazzite **Desktop Mode on Wayland**. The launcher detects your session. This
 
 ## First GNOME connection
 
-1. Use your regular desktop account with [Breezy Desktop for GNOME](https://github.com/wheaney/breezy-desktop#gnome-setup), its driver and active access. The host needs GNOME Shell 46–51, `gnome-extensions`, `/usr/bin/python3`, the desktop session bus, PipeWire, GStreamer and Breezy's `virtualdisplay` helper. The launcher leaves the driver, permissions, trial and licence under Breezy's control.
+1. Use your regular desktop account with [Breezy Desktop for GNOME](https://github.com/wheaney/breezy-desktop#gnome-setup), its driver and active access. The host needs GNOME Shell 46–51, `gnome-extensions`, `/usr/bin/python3`, the desktop session bus, PipeWire, GStreamer and Breezy's `virtualdisplay` helper. Use the bundled installer on a clean host or the upstream guide for manual setup. Breezy manages trial and licence access.
 2. Connect the glasses with **video and USB data**. Choose **Join** in GNOME Displays and standard 2D mode on the glasses. Disable any competing built-in anchoring. Keep a regular display available during setup.
-3. Enable the Breezy extension in GNOME Extensions or use **Setup & shortcuts → Enable installed Breezy extension**. Turn on XR and complete calibration in Breezy. Check that content stays in place as you turn your head.
+3. If setup did not already enable the Breezy extension, enable it in GNOME Extensions or use **Setup & shortcuts → Enable installed Breezy extension**. Turn on XR and complete calibration in Breezy. Check that content stays in place as you turn your head.
 4. In Workspace choose **Monitors** and **Start workspace**. The first run installs the companion under your user account. If GNOME needs to discover the extension or reload updated code, save your work, sign out and back in once, then open Workspace again. The launcher never signs you out. It can stage the companion in the same login cycle as an installed but disabled Breezy extension.
 5. Start with two displays and verify text, cursor alignment and comfortable motion before trying three. The count includes the glasses. A target of three adds up to two independent virtual desktops at 1920 × 1080 and 60 Hz. Your glasses can use a different refresh rate. Arrange the outputs horizontally and move app windows with your keyboard and mouse. The reviewed Breezy defaults for recenter and cursor-to-focused-display are **Ctrl+Super+Space** and **Ctrl+Super+period**.
 
@@ -81,7 +81,7 @@ The launcher also offers **Stop workspace** and **Remove workspace companion** u
 
 ## Integration and test notes
 
-The tested source interface is [Breezy 2.13.1](https://github.com/wheaney/breezy-desktop/tree/5775d63cdedb696171970cec7d69aacb479ce3d9). The extension targets the GNOME versions in its metadata. Private interfaces may change between releases. No Breezy code or driver is installed by these scripts.
+The tested source interface is [Breezy 2.13.1](https://github.com/wheaney/breezy-desktop/tree/5775d63cdedb696171970cec7d69aacb479ce3d9). The extension targets the GNOME versions in its metadata. Private interfaces may change between releases. The companion commands leave Breezy and the driver alone. The separate first-launch installer runs the upstream setup when requested.
 
 - The adapter reads [Breezy's active effect](https://github.com/wheaney/breezy-desktop/blob/5775d63cdedb696171970cec7d69aacb479ce3d9/gnome/src/extension.js#L222-L275) and only the timestamp of its latest IMU sample. Breezy applies rotations, manages the cursor and owns recentering. The adapter does not read USB data or write driver control files.
 - The foreground supervisor runs the installed [virtualdisplay helper](https://github.com/wheaney/breezy-desktop/blob/5775d63cdedb696171970cec7d69aacb479ce3d9/ui/src/virtualdisplaymanager.py#L52-L76). Breezy uses Mutter and local PipeWire streams for virtual outputs. No existing desktop is requested for capture. Nothing is sent across the network by this companion. Only child processes it owns are stopped. Temporary helpers are separate from the Breezy UI's saved list.

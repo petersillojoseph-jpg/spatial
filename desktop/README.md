@@ -30,7 +30,7 @@ Use **Build** in the regular Jarvis window. If you’re in the 3D room, select *
 3. Drag across lines in **Source**, or click a line and Shift-click the other end. With the source focused, use ↑ or ↓ to move and Shift+↑ or Shift+↓ to extend. Check the path, line numbers and **Voice target set** before making a request.
 4. Type a request and choose **Send**, or say it during a Codex voice call. For example, select the easing calculation and ask “Make this ease out faster and add a test.” Selecting lines alone starts no task.
 
-**Optional hand tracking.** Click **Hands off** to enable the camera. Point at a line, pinch, move to the other end and release. If tracking drops during the drag, your previous selection stays in place. After releasing, point briefly, then hold an open palm for about half a second to start voice. Hold a fist to end the call. Click **Hands on** to disable tracking. The setting applies across Jarvis and persists between launches.
+**Optional hand tracking.** Click **Hands off** to enable the [selected cameras](#hand-tracking-with-multiple-cameras). Point at a line, pinch, move to the other end and release. If tracking drops during the drag, your previous selection stays in place. After releasing, point briefly, then hold an open palm for about half a second to start voice. Hold a fist to end the call. Click **Hands on** to disable tracking. The setting applies across Jarvis and persists between launches.
 
 ![Build showing the selected lines beside the Blood HUD during a simulated voice call](../screenshots/standalone/voice.png)
 
@@ -64,6 +64,8 @@ Run `bash scripts/install-wake.sh` once for personal use, restart the installed 
 
 Wake listens when Codex is ready and idle. Lock and suspend pause it. No pre-wake speech is sent. Speech after activation can reach Codex under your account with full desktop permissions. The phrase does not identify the speaker. Disable wake around untrusted speakers and media.
 
+## Scene and image controls
+
 **Scene.** Drag the window by its top bar. Drag the orb within the app, or double-click it to recenter. A generated room backdrop shifts with the pointer. A projected sphere, inclined orbits and sound-driven ribbons animate independently. The desktop remains private behind the app. Enable Reduce motion for a stationary view.
 
 **Images.** Drag a photo slowly to suspend it or flick it to bounce. Scroll over a picture to adjust depth. Double-click for a full preview. Use the strip to recall a picture or select it and use the arrow keys. Edit sends the selected image and your instructions to Codex. Imported photos appear locally.
@@ -72,7 +74,21 @@ Wake listens when Codex is ready and idle. Lock and suspend pause it. No pre-wak
 
 On the first request, allow JARVIS to take screenshots if GNOME asks. The portal remembers your decision for the installed launcher. You can revoke access in desktop privacy settings. Other desktops may prompt differently.
 
-**Camera.** Enable the hand icon or Settings → Motion → Camera gestures. Hold a visible open palm for about half a second anywhere in the frame to start voice. Hold a fist to end the call. To grab a picture, aim the dot and pinch your thumb and index finger together. Move and separate them to release. After a grab, relax your hand or move it out of frame before using a palm to start voice. In a live room, pinch also moves screens and selects a window. Tracking runs locally. JARVIS remembers your choice across launches. When enabled, the camera starts with the app and pauses during screen lock or sleep. Unlocking restores gestures without reopening a voice call. The camera stays on after a fist so another palm can reconnect. Turn it off with the hand icon.
+## Hand tracking with multiple cameras
+
+Start with the hand button or open **Settings → Motion → Camera gestures**. By default, enabling gestures opens one system camera. An open palm held for about half a second starts voice. A fist ends voice and leaves gestures enabled. Pinch to move a picture or select a range in Build. Return briefly to pointing before opening your palm for voice.
+
+1. In **Motion**, choose one to three cameras. A front view and a side or overhead view can cover different parts of your desk. If the device list is empty, enable camera gestures once so the system can expose the available cameras. Choosing a device while gestures are on immediately opens that camera.
+2. Use **Mirror** on each selected device to reverse horizontal movement. Move your finger toward the right side of the screen to check the direction. Use **System default** to clear the explicit list and return to one camera.
+3. All selected cameras stay open while tracking is enabled. The first to see a hand owns the pointer. The header shows the controlling camera and the number of available feeds. The active view keeps control while it can see your hand. Move out of that view for another camera to take over. The app uses one pointer and does not combine stereo positions or track two independent hands.
+4. When **Point to resume** appears, point steadily for a moment before pinching or using voice. A lost camera or hand cancels an unfinished drag. On device changes Jarvis retries missing and busy feeds. For a denied camera, check system permissions, then use **Retry** or turn gestures back on. Explicit device choices never fall back to a different camera.
+5. Turn gestures off with the hand button to release every stream. The app also releases the streams on desktop lock and sleep notifications and restores selected devices when the session resumes. Check that the desktop reports lock events before relying on automatic pause.
+
+Jarvis saves the enabled setting, camera IDs and mirror choices on this device. Video stays local, is processed transiently and is never sent to Codex. Video requests exclude camera audio. Voice has its own microphone setting and sends live audio during calls. Anyone in view could start a call with an open palm, so disable gestures when you leave the desk.
+
+The camera scheduler checks up to 18 idle frames per second across the selected feeds. While tracking, only the controlling camera runs detection at up to 30 samples per second. A dedicated worker for each stream keeps its tracker history separate. One shared limit prevents frame queues from building up. If a worker cannot run, its camera uses the local renderer instead. Hardware performance and the number of simultaneous USB streams depend on the device, driver and hub bandwidth.
+
+## Tasks, agents and research
 
 **Tasks.** GPT-6.1 Terra is the initial task model. Choose a model offered by your account and an effort level using the sliders. These choices persist locally. Voice uses Codex realtime separately. Changing model, effort or working folder starts fresh task context. Earlier messages remain visible until cleared. Ending voice closes the microphone. Stop task interrupts work.
 
@@ -157,6 +173,9 @@ Normal builds use the committed `src/hud.wasm`. After editing the Blood sources 
 - `npm run install:linux` builds a standalone per-user launcher with a bundled Electron runtime. Requires desktop-file-utils. Quit an older window before relaunching.
 - `npm test` runs offline session, input and Blood drawing tests.
 - `npm run build && ./node_modules/.bin/electron scripts/build-smoke.cjs` checks Build in an isolated Electron window. It uses temporary files, simulated camera and voice input, and a mock Codex connection. Set `BUILD_CAPTURE` to a scratch directory to save screenshots.
+- After building, run `npm run test:build -- --cameras` to exercise multiple synthetic views, selection handoff, disconnects and resume. Add `--camera-fallback` to test the direct detector path.
+- Run `npm run test:build -- --measure-detector` to time the packaged MediaPipe model on one synthetic blank stream. Add `--cameras` for three streams and `--camera-fallback` for a comparison on the renderer thread. These timing tests exclude physical camera latency and recognition accuracy.
+
 - `/usr/bin/python3 tests/screenshot_portal.py` verifies full-screen screenshot requests on a private D-Bus with a simulated portal. Requires dbus-python, PyGObject and dbus-daemon.
 - `npm run build && npm run test:overlay` uses synthetic activity and an isolated Electron window to compare the published pixels to the Blood HUD, including hidden mode. This runs without Codex, a microphone or glasses.
 - `npm run build && npm run test:desktop` checks the actual UI, CLI sign-in and controls in an isolated profile.

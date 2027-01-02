@@ -1,0 +1,3017 @@
+{
+  "baseline": {
+    "environment": "Isolated Electron, real local detector, synthetic blank cameras, mock RPC",
+    "electron": "45.4.1",
+    "network": 0,
+    "permissions": 0,
+    "checks": [
+      "Standalone Build opened a real temporary project with the Blood renderer",
+      "Local MediaPipe detector processed blank frames from every selected source and released all streams",
+      "Zero external traffic and no host device access"
+    ],
+    "measurements": {
+      "model": "MediaPipe HandLandmarker on synthetic blank 480 \u00d7 360 video. Two seconds of warmup, six seconds idle. Synchronous detector calls including returned landmarks, excluding display, camera capture and startup. Durations in milliseconds.",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M3",
+      "amount": 1,
+      "elapsedMs": 6008,
+      "callbackGapsMs": {
+        "count": 359,
+        "median": 15.799999952316284,
+        "p95": 33.700000047683716,
+        "max": 39.39999997615814,
+        "above25": 176
+      },
+      "backend": "renderer",
+      "streams": [
+        {
+          "id": "desk",
+          "frames": 177,
+          "calls": 177
+        }
+      ],
+      "median": 17.40000009536743,
+      "p95": 18.09999990463257,
+      "totalMs": 3091.1000002622604,
+      "calls": 177,
+      "raw": [
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.199999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.899999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.199999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.899999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.899999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.199999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.40000009536743,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.199999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 20.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.40000009536743,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.09999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 16.899999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.40000009536743,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.09999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.899999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.59999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.199999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.899999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.40000009536743,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.59999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.40000009536743,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        }
+      ]
+    }
+  },
+  "single": {
+    "environment": "Isolated Electron, real local detector, synthetic blank cameras, mock RPC",
+    "electron": "45.4.1",
+    "network": 0,
+    "permissions": 0,
+    "checks": [
+      "Standalone Build opened a real temporary project with the Blood renderer",
+      "Local MediaPipe detector processed blank frames from every selected source and released all streams",
+      "Zero external traffic and no host device access"
+    ],
+    "measurements": {
+      "model": "MediaPipe HandLandmarker on synthetic blank 480 \u00d7 360 video. Two seconds of warmup, six seconds idle. Synchronous detector calls including returned landmarks, excluding display, camera capture and startup. Durations in milliseconds.",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M3",
+      "amount": 1,
+      "elapsedMs": 6003,
+      "callbackGapsMs": {
+        "count": 359,
+        "median": 16.699999928474426,
+        "p95": 17.899999976158142,
+        "max": 18.800000071525574,
+        "above25": 0
+      },
+      "backend": "worker",
+      "streams": [
+        {
+          "id": "desk",
+          "frames": 177,
+          "calls": 89
+        }
+      ],
+      "median": 23.799999952316284,
+      "p95": 26.09999990463257,
+      "totalMs": 2069.5000005960464,
+      "calls": 89,
+      "raw": [
+        {
+          "input": "desk",
+          "duration": 25.09999990463257,
+          "roundTrip": 25.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 21.899999976158142,
+          "roundTrip": 22.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 22.600000023841858,
+          "roundTrip": 22.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.699999928474426,
+          "roundTrip": 23.699999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24,
+          "roundTrip": 24.09999990463257,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.5,
+          "roundTrip": 23.700000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.59999990463257,
+          "roundTrip": 23.59999990463257,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 19.800000071525574,
+          "roundTrip": 19.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.300000071525574,
+          "roundTrip": 17.40000009536743,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "roundTrip": 17.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 28.399999976158142,
+          "roundTrip": 28.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 20.899999976158142,
+          "roundTrip": 21,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 22.09999990463257,
+          "roundTrip": 22.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.200000047683716,
+          "roundTrip": 23.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.799999952316284,
+          "roundTrip": 24.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.300000071525574,
+          "roundTrip": 24.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.799999952316284,
+          "roundTrip": 24,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 18.100000023841858,
+          "roundTrip": 18.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.90000009536743,
+          "roundTrip": 18,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 27.200000047683716,
+          "roundTrip": 27.200000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25,
+          "roundTrip": 25.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.300000071525574,
+          "roundTrip": 24.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.100000023841858,
+          "roundTrip": 24.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.5,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.5,
+          "roundTrip": 25.699999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.700000047683716,
+          "roundTrip": 25.90000009536743,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.800000071525574,
+          "roundTrip": 24.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.199999928474426,
+          "roundTrip": 24.299999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.200000047683716,
+          "roundTrip": 25.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.800000071525574,
+          "roundTrip": 25.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.199999928474426,
+          "roundTrip": 25.299999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.300000071525574,
+          "roundTrip": 24.40000009536743,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.299999952316284,
+          "roundTrip": 24.299999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.199999928474426,
+          "roundTrip": 24.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.90000009536743,
+          "roundTrip": 24,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.200000047683716,
+          "roundTrip": 24.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 18.300000071525574,
+          "roundTrip": 18.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "roundTrip": 17.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.5,
+          "roundTrip": 17.700000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.40000009536743,
+          "roundTrip": 17.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 30.799999952316284,
+          "roundTrip": 31,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.59999990463257,
+          "roundTrip": 25.699999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.800000071525574,
+          "roundTrip": 24.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 18.899999976158142,
+          "roundTrip": 19,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "roundTrip": 17.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 20,
+          "roundTrip": 20.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 22.100000023841858,
+          "roundTrip": 22.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 22.699999928474426,
+          "roundTrip": 22.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 26.09999990463257,
+          "roundTrip": 26.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.800000071525574,
+          "roundTrip": 24.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.5,
+          "roundTrip": 24.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.199999928474426,
+          "roundTrip": 24.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.100000023841858,
+          "roundTrip": 24.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.799999952316284,
+          "roundTrip": 23.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24,
+          "roundTrip": 24.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.200000047683716,
+          "roundTrip": 24.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24,
+          "roundTrip": 24,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.800000071525574,
+          "roundTrip": 23.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 26.399999976158142,
+          "roundTrip": 26.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.799999952316284,
+          "roundTrip": 24.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.40000009536743,
+          "roundTrip": 24.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.299999952316284,
+          "roundTrip": 24.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.399999976158142,
+          "roundTrip": 24.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.300000071525574,
+          "roundTrip": 24.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24,
+          "roundTrip": 24,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.899999976158142,
+          "roundTrip": 24.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.800000071525574,
+          "roundTrip": 23.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.700000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.5,
+          "roundTrip": 23.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 21.300000071525574,
+          "roundTrip": 21.40000009536743,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 20.199999928474426,
+          "roundTrip": 20.299999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 20.800000071525574,
+          "roundTrip": 20.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 22.200000047683716,
+          "roundTrip": 22.200000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.699999928474426,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 20.700000047683716,
+          "roundTrip": 20.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 22.299999952316284,
+          "roundTrip": 22.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.199999928474426,
+          "roundTrip": 23.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.5,
+          "roundTrip": 23.59999990463257,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.700000047683716,
+          "roundTrip": 26,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.5,
+          "roundTrip": 25.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.700000047683716,
+          "hands": 0,
+          "worker": true
+        }
+      ]
+    }
+  },
+  "direct3": {
+    "environment": "Isolated Electron, real local detector, synthetic blank cameras, mock RPC",
+    "electron": "45.4.1",
+    "network": 0,
+    "permissions": 0,
+    "checks": [
+      "Standalone Build opened a real temporary project with the Blood renderer",
+      "Local MediaPipe detector processed blank frames from every selected source and released all streams",
+      "Zero external traffic and no host device access"
+    ],
+    "measurements": {
+      "model": "MediaPipe HandLandmarker on synthetic blank 480 \u00d7 360 video. Two seconds of warmup, six seconds idle. Synchronous detector calls including returned landmarks, excluding display, camera capture and startup. Durations in milliseconds.",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M3",
+      "amount": 3,
+      "elapsedMs": 6016,
+      "callbackGapsMs": {
+        "count": 360,
+        "median": 16.5,
+        "p95": 40.300000071525574,
+        "max": 45.40000009536743,
+        "above25": 89
+      },
+      "backend": "renderer",
+      "streams": [
+        {
+          "id": "desk",
+          "frames": 177,
+          "calls": 29
+        },
+        {
+          "id": "side",
+          "frames": 176,
+          "calls": 30
+        },
+        {
+          "id": "top",
+          "frames": 176,
+          "calls": 30
+        }
+      ],
+      "median": 23.100000023841858,
+      "p95": 25,
+      "totalMs": 2013.0999997854233,
+      "calls": 89,
+      "raw": [
+        {
+          "input": "top",
+          "duration": 23.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 22.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 22.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 22.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 25,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 24,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 22.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.59999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.199999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 19.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 17.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 21.40000009536743,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 26.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 24.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.59999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 18.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 20.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 17.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 17.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 24.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 24.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.199999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 25.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.5,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 18.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 17.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 17.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 19.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 28.700000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 25.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 24,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.40000009536743,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 22.09999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 22.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 22.399999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 22.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 22.800000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 22.600000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 22.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.199999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.59999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.299999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 21.200000047683716,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 22,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 21.699999928474426,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 22.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 22.899999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 22.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 22.899999976158142,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 22.799999952316284,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.100000023841858,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 23,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 23.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "desk",
+          "duration": 24.59999990463257,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "top",
+          "duration": 23.300000071525574,
+          "hands": 0,
+          "worker": false
+        },
+        {
+          "input": "side",
+          "duration": 22.899999976158142,
+          "hands": 0,
+          "worker": false
+        }
+      ]
+    }
+  },
+  "worker3": {
+    "environment": "Isolated Electron, real local detector, synthetic blank cameras, mock RPC",
+    "electron": "45.4.1",
+    "network": 0,
+    "permissions": 0,
+    "checks": [
+      "Standalone Build opened a real temporary project with the Blood renderer",
+      "Local MediaPipe detector processed blank frames from every selected source and released all streams",
+      "Zero external traffic and no host device access"
+    ],
+    "measurements": {
+      "model": "MediaPipe HandLandmarker on synthetic blank 480 \u00d7 360 video. Two seconds of warmup, six seconds idle. Synchronous detector calls including returned landmarks, excluding display, camera capture and startup. Durations in milliseconds.",
+      "platform": "darwin",
+      "arch": "arm64",
+      "cpu": "Apple M3",
+      "amount": 3,
+      "elapsedMs": 6001,
+      "callbackGapsMs": {
+        "count": 359,
+        "median": 16.699999928474426,
+        "p95": 16.800000071525574,
+        "max": 18.799999952316284,
+        "above25": 0
+      },
+      "backend": "worker",
+      "streams": [
+        {
+          "id": "desk",
+          "frames": 176,
+          "calls": 29
+        },
+        {
+          "id": "side",
+          "frames": 176,
+          "calls": 29
+        },
+        {
+          "id": "top",
+          "frames": 176,
+          "calls": 30
+        }
+      ],
+      "median": 23.600000023841858,
+      "p95": 25.5,
+      "totalMs": 2054.2999999523163,
+      "calls": 88,
+      "raw": [
+        {
+          "input": "top",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.59999990463257,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.5,
+          "roundTrip": 23.59999990463257,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.299999952316284,
+          "roundTrip": 23.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.199999928474426,
+          "roundTrip": 23.299999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.699999928474426,
+          "roundTrip": 23.699999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.799999952316284,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.300000071525574,
+          "roundTrip": 23.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 25,
+          "roundTrip": 25.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.700000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.5,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.800000071525574,
+          "roundTrip": 23.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.799999952316284,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.700000047683716,
+          "roundTrip": 24,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.200000047683716,
+          "roundTrip": 23.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.199999928474426,
+          "roundTrip": 23.199999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.700000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.5,
+          "roundTrip": 23.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.699999928474426,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 25.100000023841858,
+          "roundTrip": 25.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 24.199999928474426,
+          "roundTrip": 24.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.300000071525574,
+          "roundTrip": 24.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 24.299999952316284,
+          "roundTrip": 24.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.59999990463257,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.700000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.699999928474426,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.90000009536743,
+          "roundTrip": 23.90000009536743,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.299999952316284,
+          "roundTrip": 23.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.199999928474426,
+          "roundTrip": 23.299999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.40000009536743,
+          "roundTrip": 23.59999990463257,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 25.5,
+          "roundTrip": 25.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 24.600000023841858,
+          "roundTrip": 24.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 21.200000047683716,
+          "roundTrip": 21.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 17.100000023841858,
+          "roundTrip": 17.299999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 17.300000071525574,
+          "roundTrip": 17.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 27.799999952316284,
+          "roundTrip": 27.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 24.899999976158142,
+          "roundTrip": 25.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "roundTrip": 23.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.5,
+          "roundTrip": 23.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.5,
+          "roundTrip": 23.59999990463257,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.899999976158142,
+          "roundTrip": 18,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 17.699999928474426,
+          "roundTrip": 17.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 28.899999976158142,
+          "roundTrip": 29,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.899999976158142,
+          "roundTrip": 24.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 24.200000047683716,
+          "roundTrip": 24.299999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.899999976158142,
+          "roundTrip": 24,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 24.799999952316284,
+          "roundTrip": 24.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 24.200000047683716,
+          "roundTrip": 24.200000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.299999952316284,
+          "roundTrip": 23.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 22.899999976158142,
+          "roundTrip": 23,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 20.899999976158142,
+          "roundTrip": 21.100000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 22.200000047683716,
+          "roundTrip": 22.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23,
+          "roundTrip": 23,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.700000047683716,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.799999952316284,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.399999976158142,
+          "roundTrip": 25.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 24.399999976158142,
+          "roundTrip": 24.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.699999928474426,
+          "roundTrip": 23.799999952316284,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.800000071525574,
+          "roundTrip": 23.800000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.700000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.5,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.100000023841858,
+          "roundTrip": 23.200000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 21.300000071525574,
+          "roundTrip": 21.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 17.299999952316284,
+          "roundTrip": 17.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 17.399999976158142,
+          "roundTrip": 17.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 17.300000071525574,
+          "roundTrip": 17.40000009536743,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 28.699999928474426,
+          "roundTrip": 28.699999928474426,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 22.299999952316284,
+          "roundTrip": 22.5,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.100000023841858,
+          "roundTrip": 23.200000047683716,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.40000009536743,
+          "roundTrip": 23.59999990463257,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.5,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.799999952316284,
+          "roundTrip": 23.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.800000071525574,
+          "roundTrip": 24,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.600000023841858,
+          "roundTrip": 23.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.399999976158142,
+          "roundTrip": 23.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 23.300000071525574,
+          "roundTrip": 23.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 23.399999976158142,
+          "roundTrip": 23.399999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 23.899999976158142,
+          "roundTrip": 23.899999976158142,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 24.300000071525574,
+          "roundTrip": 24.300000071525574,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "desk",
+          "duration": 25.600000023841858,
+          "roundTrip": 25.600000023841858,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "side",
+          "duration": 25,
+          "roundTrip": 25,
+          "hands": 0,
+          "worker": true
+        },
+        {
+          "input": "top",
+          "duration": 24.299999952316284,
+          "roundTrip": 24.399999976158142,
+          "hands": 0,
+          "worker": true
+        }
+      ]
+    }
+  }
+}

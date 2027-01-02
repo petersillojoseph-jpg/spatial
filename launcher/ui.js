@@ -29,9 +29,31 @@ function render(next) {
   session=next
   const {pref,started,state,kind,message,data}=session
   const kde=kind==='kde', linux=kind!=='other'
+  const first=['install','installing','relogin','activation'].includes(state)
   body.dataset.state=state
+  id('steps').hidden=!first
+  id('options').hidden=first
+  id('helpSetup').hidden=!first
+  id('buildTitle').textContent=kde?'Build Breezy Desktop in Distrobox':'Download Breezy Desktop for GNOME'
+  id('buildDetail').textContent=kde?
+    'A temporary Fedora container matches KWin and Qt to your desktop. The first build can take several minutes.':
+    'Workspace verifies the release and installs the Breezy and Workspace extensions for your account.'
+  id('finishDetail').textContent=state==='relogin'?'Keep the extracted folder in place. After signing in, check access and calibration in Breezy.':
+    'Workspace reopens to enable XR. Check your Breezy access, connect the glasses and calibrate.'
+  const active=state==='install'?0:data.step<4?1:data.step<6?2:3
+  const steps=document.querySelectorAll('#steps .step')
+  steps.forEach((s,i)=>{
+    s.className='step'+(active>i+1?' done':active===i+1?' active':'')
+    s.textContent=active>i+1?'✓':i+1
+  })
+  id('diagram').textContent=state==='installing'?'Setting up · '+active+' of 3':'Layout preview'
   options(pref)
   const [heading,label,command]=({
+    install:[data.retry?'Finish setting up Breezy':'Set up Breezy Desktop',data.retry?'Retry setup':'Install & start','install'],
+    installing:['Setting up your workspace','Installing…','inspect'],
+    relogin:['Ready for sign-in','Check again','init'],
+    activation:['Finish setup','Check again','init'],
+    manual:['Check your installation','Setup guide','guide'],
     idle:['Set up your workspace','Start workspace','start'],
     setup:['Breezy Desktop required','Setup guide','guide'],
     login:['Sign back in to finish','Check again','start'],
@@ -45,9 +67,10 @@ function render(next) {
   })[state] || ['Check your desktop','Try again','start']
   action=command
   id('heading').textContent=heading
-  id('description').textContent=message||'Start with Breezy Desktop and one extended XREAL display. The companion adds the remaining monitors.'
+  id('description').textContent=message||(first?'Install Breezy 2.13.1 and its driver for this Bazzite desktop. You can try the preview without installing.':
+    'Start with one extended XREAL display. The companion adds the remaining monitors.')
   id('action').textContent=label
-  id('main').disabled=busy
+  id('main').disabled=busy || state==='installing'
   id('count').textContent=data.screens ? data.screens+' connected · '+pref.screens+' requested'+(data.refreshHz?' · '+data.refreshHz+' Hz':''):'Includes the display in your glasses'
   id('system').textContent=kde?'Plasma 6 · Wayland':kind==='gnome'?'GNOME · Wayland':'Offline preview'
   id('curveRow').hidden=kde
@@ -57,11 +80,13 @@ function render(next) {
   id('displays').hidden=!linux
   id('jarvis').hidden=action==='jarvis'
   id('trial').hidden=action==='trial'
-  id('breezy').hidden=!linux
-  id('extensions').hidden=id('remove').hidden=kind!=='gnome'
+  id('breezy').hidden=!linux || (first && state!=='activation')
+  id('extensions').hidden=id('remove').hidden=kind!=='gnome' || first
   id('shortcut').hidden=!linux
   id('check').hidden=!linux
-  id('instructions').textContent=kde?'Enable Breezy in Desktop Effects and turn on XR. Use a separate 1080p display. The optional XWayland overlay follows the pointer. Set the curve in Breezy.':
+  id('instructions').textContent=first?
+    'Setup uses the official installer, which can report an installation event. The driver sets up hardware access and a user service that can run after sign-out. Keep the extracted folder in place until setup finishes.':
+    kde?'Enable Breezy in Desktop Effects and turn on XR. Use a separate 1080p display. The optional XWayland overlay follows the pointer. Set the curve in Breezy.':
     !linux?'The diagram shows a sample layout. Use the workspace menu in the preview to change its settings.':
     'Install Breezy Desktop with its driver first. Connect USB video and data, choose Join Displays and turn off the glasses’ built-in anchoring.'
   id('detail').textContent=(data.overlay?'Overlay · '+data.overlay+'    ':'')+
@@ -125,9 +150,10 @@ for (const name of fields) for(const button of id(name).children) {
 }
 id('margin').onchange=()=>change('margin',id('margin').value)
 press('curve',()=>change('curve',id('curve').getAttribute('aria-checked')!=='true'))
+press('helpSetup',()=>run('guide'))
 press('more',()=>id('menu').showModal())
 window.addEventListener('focus',()=>{
-  if(!busy && action==='guide')run(session.started?'inspect':'init')
+  if(!busy && (action==='guide'||session?.state==='installing'))run(session.started?'inspect':'init')
 })
 press('main',()=>request(action))
 press('proceed',()=>{id('confirm').close();run(confirm)})

@@ -32,15 +32,22 @@ Extract the whole folder onto a local Linux filesystem. Open Workspace.
 Keep the hidden .runtime folder beside it. You can move the entire folder.
 Use Setup and shortcuts to add or remove the Applications shortcut.
 
-Try preview works without glasses. For real monitors, use GNOME or Plasma 6
-on Wayland with Breezy Desktop installed, enabled and working. Connect XREAL
-video and USB data. Use an extended 1920 x 1080 display in normal 2D mode.
-Choose a screen count and press Start. Save your work before disconnecting.
-Breezy controls tracking, access and driver setup.
+Try preview works without glasses. On a clean Bazzite Wayland desktop choose
+Install & start. The launcher checks the upstream archives. Plasma uses
+a temporary Distrobox to compile against your KWin and Qt versions. Allow
+the XR driver through your terminal's sudo prompt. Save your work and sign
+out and back in once. Open Workspace again if it does not reopen by itself.
+Keep the entire folder in place until setup finishes.
 
-Open Jarvis uses your existing Codex CLI sign-in for tasks and voice. Its
-tools can change files with your account permissions. Choose a project
-carefully. This download does not install Codex, Breezy or system packages.
+Existing Breezy installations and access are reused. Check the access and
+calibration prompts in Breezy. Connect XREAL video and USB data. Choose an
+extended 1920 x 1080 display in normal 2D mode with built-in anchoring off.
+Start with two monitors. Save your work before disconnecting.
+
+Open Jarvis uses a separately installed, signed-in Codex CLI for tasks
+and voice. Its tools can change files with your account permissions.
+Press Ctrl+B in the regular Jarvis window to open Build. To add cameras,
+enable Camera gestures in Settings and select your preferred views.
 
 If the launcher does not open, check that extraction preserved executable
 permissions and symbolic links. Do not run it as root or disable the sandbox.
@@ -116,9 +123,10 @@ def payload():
     sources["desktop/dist/room/ASSETS.md"] = ("# Assets and provenance\n" + assets +
         "\nOrbital image: [NASA Blue Marble](https://commons.wikimedia.org/wiki/File:BlueMarble-2001-2002.jpg).\n").encode()
     fixed = (
-        "launcher/main.cjs", "launcher/host.cjs", "launcher/package.json", "launcher/preload.cjs",
+        "launcher/main.cjs", "launcher/host.cjs", "launcher/install.cjs", "launcher/package.json", "launcher/preload.cjs",
         "launcher/index.html", "launcher/ui.js", "launcher/style.css", "launcher/art/mark.svg",
         "launcher/art/orb.png", "desktop/package.json", "desktop/LICENSE", "glasses/README.md",
+        "glasses/first_run.py", "glasses/breezy_assets.py", "glasses/kwin_build.py",
         "glasses/KDE.md", "glasses/monitors.py", "glasses/setup.py", "glasses/kde.py",
         "prototype/threejs/glasses/alps.jpg", "prototype/threejs/glasses/dunes.jpg",
     )

@@ -1,104 +1,107 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-
-import { HandMotion } from './handMotion.mjs'
+import { HandMotion, lostAfter } from './handMotion.mjs'
 import { classify, clamp } from './spatial.mjs'
+import { CameraFocus } from './cameraInput.mjs'
+import { CameraStreams } from './cameraStreams.mjs'
+
 export default function Hands({ controller: c, grab }) {
   const current = useRef(c),
-    [gesture, setGesture] = useState('Starting'),
-    cursor = useRef()
+    [gesture, setGesture] = useState('Away'),
+    cursor = useRef(),
+    streams = useRef()
   current.current = c
   useEffect(() => {
-    const video = document.createElement('video')
-    const motion = new HandMotion()
-    let ended = false,
-      detector,
-      stream,
-      cameraFrame,
-      displayFrame,
-      last = '',
-      triggered = false,
-      held = false,
-      blocked = false
-    video.muted = true
-    const close = () => {
+    // Only an opaque token outlives this session. A held pose at unlock or
+    // after switching sources must never re-trigger a call or a selection.
+    const focus = new CameraFocus(current.current.lastCamera.current)
+    let ended = false, motion = new HandMotion(), pending = null,
+      displayFrame, last = 'Away', triggered = false, held = false, blocked = false
+
+    const release = (slot) => {
+      if (pending?.slot === slot) pending.cancelled = true
+      focus.queued.delete(slot)
+      if (focus.owner !== slot) return
       if (held) grab.current?.end(true)
       grab.current?.resetPinches?.()
-      held = false
-      if (cameraFrame != null) video.cancelVideoFrameCallback(cameraFrame)
+      triggered = held = blocked = false
+      motion = new HandMotion()
+      focus.clear()
       cancelAnimationFrame(displayFrame)
-      stream?.getTracks().forEach((t) => t.stop())
-      detector?.close()
-      detector = null
-      video.srcObject = null
-    }
-    const fail = (e) => {
-      close()
+      displayFrame = null
+      if (cursor.current) {
+        cursor.current.hidden = true
+        cursor.current.classList.remove('holding')
+      }
       if (!ended) {
-        current.current.cameraUnavailable()
-        current.current.fail(e)
+        setGesture(last = 'Away')
+        current.current.setActiveCamera(null)
       }
     }
-    const sample = () => {
-      if (ended) return
+    const sample = async source => {
+      if (ended || pending) return
+      const now = performance.now()
+      if (focus.owner && now - focus.seen > lostAfter) release(focus.owner)
+      const slot = focus.offer(source, now)
+      if (!slot) return
+      const request = pending = { slot, token:slot.token, cancelled:false }
       try {
-        const now = performance.now()
-        const p = detector.detectForVideo(video, now).landmarks[0]
+        const { video, detector } = slot
+        const result = await detector.detectForVideo(video, now)
+        if (ended || slot.closed || request.cancelled || slot.token !== request.token ||
+            performance.now() - now > lostAfter) return
+        const p = result.landmarks[0]
         const kind = classify(p, motion.pinching, video.videoWidth / video.videoHeight)
-        if (kind !== 'Away') {
-          motion.sample(kind, clamp((0.88 - p[8].x) / 0.76, 0, 1), clamp((p[8].y - 0.12) / 0.76, 0, 1), now)
+        if (kind === 'Away') return
+        if (focus.owner !== slot) {
+          current.current.lastCamera.current = slot.token
+          current.current.setActiveCamera(slot.id)
         }
-        cameraFrame = video.requestVideoFrameCallback(sample)
-      } catch (e) {
-        fail(e)
+        focus.accept(slot, now)
+        const x = slot.mirrored ? 1 - p[8].x : p[8].x
+        motion.sample(kind, clamp((x - 0.12) / 0.76, 0, 1), clamp((p[8].y - 0.12) / 0.76, 0, 1), now)
+        // An empty scene costs no continuous pointer animation.
+        if (displayFrame == null) displayFrame = requestAnimationFrame(render)
+      } catch {
+        if (!ended && !slot.closed) streams.current.unavailable(slot, 'Error')
+      } finally {
+        pending = null
       }
     }
     const render = () => {
-      if (ended) return
+      if (ended || !focus.owner) return
       const now = performance.now()
       const position = motion.position(now)
-      const kind = motion.gesture
+      if (!position) return release(focus.owner)
+      const stable = motion.candidate === motion.gesture
+      const dwell = motion.seen - motion.since
+      const kind = focus.ready(motion.gesture, dwell, stable) ? motion.gesture : 'Point to resume'
       const dot = cursor.current
       if (kind !== last) {
         last = kind
         setGesture(kind)
         triggered = false
       }
-      dot.hidden = !position
+      dot.hidden = false
       if (held && kind !== 'Pinch') {
-        grab.current?.end(!position, motion.since)
+        grab.current?.end(false, motion.since)
         held = false
       }
-      if (!position) {
-        blocked = false
-        grab.current?.resetPinches?.()
-      } else {
-        const x = position.x * (innerWidth - 1)
-        const y = position.y * (innerHeight - 1)
-        dot.style.translate = x + 'px ' + y + 'px'
-        const stable = motion.candidate === kind
-        const dwell = motion.seen - motion.since
-        if (motion.confirmed && kind === 'Pinch') {
-          if (!triggered) {
-            triggered = true
-            held = !!grab.current?.start(x, y, motion.since)
-            blocked = held
-          }
+      const x = position.x * (innerWidth - 1)
+      const y = position.y * (innerHeight - 1)
+      dot.style.translate = x + 'px ' + y + 'px'
+      if (!focus.guarded) {
+        if (motion.confirmed && kind === 'Pinch' && !triggered) {
+          triggered = true
+          held = !!grab.current?.start(x, y, motion.since)
+          blocked = held
         }
         if (held && stable) grab.current?.move(x, y)
         const waiting = grab.current?.pose?.(motion.confirmed ? kind : null, now)
         if (kind === 'Point' && dwell > 160 && !waiting) blocked = false
         const c = current.current
         if (stable && !triggered && dwell > 420) {
-          if (
-            kind === 'Open palm' &&
-            !waiting &&
-            !blocked &&
-            !c.active &&
-            c.connected &&
-            !c.pending &&
-            !c.work
-          ) {
+          if (kind === 'Open palm' && !waiting && !blocked && !c.active && c.connected && !c.pending && !c.work) {
             triggered = true
             c.start()
           }
@@ -111,33 +114,36 @@ export default function Hands({ controller: c, grab }) {
       dot.classList.toggle('holding', held)
       displayFrame = requestAnimationFrame(render)
     }
-    ;(async () => {
-      const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision')
-      const files = await FilesetResolver.forVisionTasks(new URL('/wasm', location.href).href)
-      if (ended) return
-      detector = await HandLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: new URL('/hand_landmarker.task', location.href).href },
-        runningMode: 'VIDEO',
-        numHands: 1,
-      })
-      if (ended) return close()
-      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 360 }, audio: false })
-      if (ended) return close()
-      stream.getVideoTracks()[0].onended = () => fail('Camera disconnected')
-      video.srcObject = stream
-      await video.play()
-      if (ended) return close()
-      cameraFrame = video.requestVideoFrameCallback(sample)
-      displayFrame = requestAnimationFrame(render)
-    })().catch(fail)
+    streams.current = new CameraStreams({
+      frame:sample, release,
+      change:states => current.current.setCameraStatus(states),
+      fail:message => {
+        current.current.cameraUnavailable()
+        current.current.fail(message)
+      },
+    })
     return () => {
       ended = true
-      close()
+      streams.current.dispose()
+      current.current.setActiveCamera(null)
+      current.current.setCameraStatus([])
     }
   }, [])
+  useEffect(() => streams.current.select(c.cameras), [c.cameras])
+  useEffect(() => { if (c.cameraRetry) streams.current.retry(true) }, [c.cameraRetry])
+
+  const states = c.cameraStatus
+  const count = states.filter(s=>s.state==='Live').length
+  const owner = states.findIndex(s=>s.id===c.activeCamera) + 1
+  const total = states.length
+  let label = 'Opening cameras…'
+  if (count) {
+    const prefix = total === 1 ? 'Camera on' : owner ? 'Cam ' + owner + ' · ' + count + '/' + total : count + '/' + total + ' cameras'
+    label = gesture === 'Point to resume' ? 'Cam ' + owner + ' · ' + gesture : prefix + ' · ' + gesture
+  } else if (total && states.every(s=>s.state!=='Opening')) label = 'Check cameras'
   return (
     <>
-      <span className="gesture">Camera on · {gesture}</span>
+      <span className="gesture" data-count={count} data-active={owner}>{label}</span>
       {/* Hand coordinates are viewport-relative, independent of the header layout. */}
       {createPortal(<i ref={cursor} hidden className="pointer" />, document.body)}
     </>

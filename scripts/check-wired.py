@@ -73,10 +73,11 @@ def inspect(folder):
             "Invalid app entry")
     require(not (app / "launcher/entry.cjs").exists(), "Duplicate launcher entry")
     for name in ("entry.cjs", "launcher/package.json", "launcher/index.html", "launcher/style.css",
-                 "launcher/host.cjs", "launcher/main.cjs", "launcher/preload.cjs", "launcher/ui.js",
+                 "launcher/host.cjs", "launcher/install.cjs", "launcher/main.cjs", "launcher/preload.cjs", "launcher/ui.js",
                  "launcher/art/mark.svg", "launcher/art/orb.png", "desktop/package.json", "desktop/LICENSE",
                  "desktop/electron/main.js", "desktop/electron/build.js", "desktop/electron/preload.js",
                  "desktop/dist/index.html", "desktop/dist/hand_landmarker.task", "desktop/dist/desktop-hud.html",
+                 "glasses/first_run.py", "glasses/breezy_assets.py", "glasses/kwin_build.py",
                  "glasses/setup.py", "glasses/monitors.py", "glasses/kde.py", "glasses/extension/metadata.json",
                  "glasses/extension/extension.js", "preview/Spatial-Mac.html", "notices/renderer.txt"):
         require((app / name).is_file() and (app / name).stat().st_size, "Missing app file " + name)
@@ -90,6 +91,7 @@ def inspect(folder):
             require(resolved.is_relative_to(app) and resolved.is_file(), f"Unresolved {ref} in {name}")
     for image in ("alps.jpg", "dunes.jpg"):
         require((app / "prototype/threejs/glasses" / image).is_file(), "Missing preview " + image)
+    require(any((app / "desktop/dist/assets").glob("cameraWorker-*.js")), "Missing hand tracking worker")
     for prefix in ("changes", "orb", "hud"):
         require(any((app / "desktop/dist/assets").glob(prefix + "-*.wasm")), f"Missing {prefix} module")
     print("Verified SHA-256, extraction, Linux x64 ELF, launcher, Jarvis, assets, notices and display adapters.")
@@ -141,7 +143,32 @@ def capture_window(env, window, output):
     print(f"Saved {output.name} ({width} × {height})")
 
 
-def launch(folder, capture):
+def check_cameras(folder, home, env, capture):
+    # Both shipping entry points have already run and exited. In just this
+    # disposable extraction, use the test harness as Electron's main module.
+    # Keep the shipped preload, renderer, worker, model and runtime intact.
+    app = folder / ".runtime/resources/app"
+    scripts = app / "desktop/scripts"
+    scripts.mkdir()
+    for name in ("build-smoke.cjs", "camera-checks.cjs"):
+        (scripts / name).write_bytes((ROOT / "desktop/scripts" / name).read_bytes())
+    (app / "entry.cjs").write_text("require('./desktop/scripts/build-smoke.cjs')\n")
+    for name, flags in [("gestures", []), ("detector", ["--measure-detector"])]:
+        destination = (capture or home).resolve() / name
+        run_env = dict(env, BUILD_CAPTURE=str(destination))
+        subprocess.run([folder / "Workspace", "--ozone-platform=x11", "--use-gl=angle",
+                        "--use-angle=swiftshader", "--cameras", *flags],
+                       env=run_env, cwd=home, stdin=subprocess.DEVNULL, check=True, timeout=120)
+        report = json.loads((destination / "results.json").read_text())
+        require(report["network"] == 0 and report["permissions"] == 0, "Unexpected host access")
+        if name == "detector":
+            metrics = report["measurements"]
+            require(metrics["backend"] == "worker" and len(metrics["streams"]) == 3 and
+                    all(s["calls"] for s in metrics["streams"]), "Packaged camera workers did not run")
+        print("Linux camera check passed:", name)
+
+
+def launch(folder, capture, cameras):
     require(platform.system() == "Linux" and platform.machine() == "x86_64" and os.getuid() != 0,
             "Run as a regular user in a Linux x86-64 CI session.")
     require(virtual_display(os.getenv("DISPLAY", "")), "Start an isolated X server with xvfb-run.")
@@ -160,6 +187,13 @@ def launch(folder, capture):
                XDG_CURRENT_DESKTOP="Xvfb", XDG_RUNTIME_DIR=str(home), XDG_CONFIG_HOME=str(home / ".config"),
                XDG_CACHE_HOME=str(home / ".cache"), XDG_DATA_HOME=str(home / ".local/share"),
                CODEX_HOME=str(home / ".codex"), JARVIS_CODEX="/usr/bin/false")
+    helper = folder / ".runtime/resources/app/glasses/first_run.py"
+    for kind in ("gnome", "kde"):
+        output = subprocess.check_output(["/usr/bin/python3", "-E", "-s", "-B", helper, "probe", kind],
+                                         env=env, cwd=home, timeout=8)
+        require(json.loads(output)["phase"] == "unsupported", "Setup offered on an unsupported desktop")
+        require(not (home / ".local/state/wired-workspace").exists(), "Setup touched an unsupported home")
+    print("Both packaged setup probes declined X11 without changing the user profile.")
     common = [folder / "Workspace", "--ozone-platform=x11", "--mute-audio",
               "--use-fake-device-for-media-stream", "--disable-background-networking"]
     processes = {}
@@ -206,17 +240,20 @@ def launch(folder, capture):
                 except subprocess.TimeoutExpired:
                     os.killpg(proc.pid, signal.SIGKILL)
                     proc.wait()
+    if cameras:
+        check_cameras(folder, home, env, capture)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--launch", action="store_true", help="Launch both windows on an isolated Linux Xvfb display.")
+    parser.add_argument("--cameras", action="store_true", help="Exercise packaged hand controls after --launch.")
     parser.add_argument("--capture", type=Path, help="Save workspace.png and jarvis.png during --launch.")
     args = parser.parse_args()
-    if args.capture and not args.launch:
-        parser.error("--capture requires --launch")
+    if (args.capture or args.cameras) and not args.launch:
+        parser.error("--capture and --cameras require --launch")
     with tempfile.TemporaryDirectory() as tmp:
         unpacked = extract(Path(tmp).resolve())
         inspect(unpacked)
         if args.launch:
-            launch(unpacked, args.capture)
+            launch(unpacked, args.capture, args.cameras)

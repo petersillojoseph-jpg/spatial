@@ -10,7 +10,8 @@ tracked = subprocess.check_output(['git', 'ls-files', '-z', '--', 'desktop', 'gl
                                   'prototype/threejs', 'shared/orb'], cwd=root).decode().split('\0')
 files = sorted(p for p in tracked if p and not p.startswith('prototype/threejs/glasses/'))
 for required in ('glasses/README.md', 'glasses/setup.py', 'glasses/monitors.py', 'glasses/extension/extension.js',
-                 'glasses/kde.py', 'desktop/package-lock.json', 'desktop/electron/orb-feed.js',
+                 'glasses/kde.py', 'glasses/first_run.py', 'glasses/breezy_assets.py', 'glasses/kwin_build.py',
+                 'desktop/src/cameraWorker.js', 'desktop/package-lock.json', 'desktop/electron/orb-feed.js',
                  'desktop/src/orbFeed.mjs', 'desktop/native/changes.rs', 'desktop/src/changes.wasm'):
     if required not in files:
         raise ValueError('Stage the source first: ' + required)

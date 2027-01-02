@@ -5,6 +5,7 @@ const fs = require('node:fs/promises')
 const {spawn} = require('node:child_process')
 const {Workspace,atomic,command} = require('./host.cjs')
 
+const {FirstRun} = require('./install.cjs')
 const root = path.resolve(__dirname,'..')
 const ui = path.join(__dirname,'index.html')
 const origin = pathToFileURL(ui).href
@@ -12,7 +13,7 @@ const marker = 'X-Wired-Workspace=true'
 const application = 'wired-workspace.desktop'
 const home = app.getPath('home')
 const binaryHome = process.env.XDG_BIN_HOME || path.join(home,'.local/bin')
-let win, preview, desk, timer, last, pending = Promise.resolve()
+let win, preview, desk, setup, timer, watch, last, pending = Promise.resolve()
 app.setName('Wired Workspace')
 app.setDesktopName(application)
 function raise(w) {
@@ -103,9 +104,12 @@ async function shortcut() {
   return {pinned:true,notice:'Added to Applications. Keep this folder in place.'}
 }
 async function dispatch(name,value) {
+  if (['install','installing','relogin','activation'].includes(desk.state) &&
+      ['set','start','stop','remove','extensions'].includes(name)) return desk.snapshot()
   switch(name) {
-    case 'init': return desk.init()
-    case 'inspect': return desk.inspect()
+    case 'init': return setup.init()
+    case 'install': return setup.launch()
+    case 'inspect': return setup.watching || setup.awaitingService ? setup.refresh() : desk.inspect()
     case 'start': return desk.start()
     case 'set': return desk.set(value)
     case 'stop': return desk.stop()
@@ -137,9 +141,22 @@ async function dispatch(name,value) {
     default: throw Error('Unknown workspace action')
   }
 }
+function watchInstaller() {
+  if (!setup.watching || !win || win.isDestroyed()) {
+    watch?.close()
+    watch=null
+  } else if (!watch) {
+    try {
+      watch=require('node:fs').watch(path.join(home,'.local/state/wired-workspace'),(_,name)=>{
+        if(!name || name===desk.kind+'.json') pulse(180)
+      })
+      watch.on('error',()=>{watch?.close();watch=null;pulse(1000)})
+    } catch { /* The timer also checks terminal exit and missed writes. */ }
+  }
+}
 function pulse(ms) {
   clearTimeout(timer)
-  if(!win || win.isDestroyed() || !desk.started) return
+  if(!win || win.isDestroyed() || !(desk.started || setup.watching || setup.awaitingService)) return
   timer=setTimeout(async()=>{
     try {
       const state=await serial('inspect')
@@ -162,7 +179,9 @@ function serial(name,value) {
       if(['start','init','inspect'].includes(name)) return desk.change('blocked',notice)
       return {notice,error:true,...desk.snapshot()}
     } finally {
-      if(win && !win.isDestroyed()) pulse(desk.kind==='kde'?6000:win.isVisible()&&!win.isMinimized()?1250:12000)
+      watchInstaller()
+      if(win && !win.isDestroyed()) pulse(setup.awaitingService?2000:setup.watching?(watch && !setup.launchUntil?20000:2000):
+        desk.kind==='kde'?6000:win.isVisible()&&!win.isMinimized()?1250:12000)
     }
   })
   pending=work.catch(()=>{})
@@ -171,6 +190,7 @@ function serial(name,value) {
 function boot() {
   restrict(session.defaultSession)
   desk=new Workspace({root,directory:app.getPath('userData')})
+  setup=new FirstRun(desk,{open,breezy,config:app.getPath('appData'),executable:app.isPackaged?process.execPath:null})
   win=new BrowserWindow({width:946,height:802,minWidth:740,minHeight:670,show:false,
     title:'Wired Workspace',autoHideMenuBar:true,backgroundColor:'#0b111d',
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
@@ -182,7 +202,7 @@ function boot() {
   })
   win.once('ready-to-show',()=>win.show())
   win.on('restore',()=>pulse(100))
-  win.on('closed',()=>{clearTimeout(timer);win=null;preview?.close()})
+  win.on('closed',()=>{clearTimeout(timer);watch?.close();watch=null;win=null;preview?.close()})
   for (const name of ['display-added','display-removed','display-metrics-changed'])
     screen.on(name,()=>pulse(650))
   win.loadFile(ui)

@@ -21,14 +21,15 @@ jobs:
         run: |
           mkdir -p build
           cd build
-          url="https://github.com/${{ github.repository }}/releases/download/wired-v0.2.1/Wired-Workspace-linux-x64.tar.gz"
+          url="https://github.com/${{ github.repository }}/releases/download/wired-v0.3.0/Wired-Workspace-linux-x64.tar.gz"
           curl --fail --location --retry 3 --remote-name "$url"
           curl --fail --location --retry 3 --remote-name "$url.sha256"
-          sha256sum -c ../scripts/wired-v0.2.1.sha256
+          sha256sum -c ../scripts/wired-v0.3.0.sha256
       - name: Launch both packaged windows in a disposable home
-        run: dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1000x24' python3 scripts/check-wired.py --launch --capture build/linux-shots
+        run: dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1000x24' python3 scripts/check-wired.py --launch --cameras --capture build/linux-shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
         with:
           name: wired-linux-shots
-          path: build/linux-shots/*.png
+          path: build/linux-shots/
           if-no-files-found: error

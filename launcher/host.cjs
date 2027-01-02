@@ -111,13 +111,16 @@ class Workspace {
     this.message=''
     this.data={}
   }
-  async init() {
+  async loadPreferences() {
     await fs.mkdir(this.dir,{recursive:true,mode:0o700})
     const saved=await readJSON(this.file).catch(()=>null)
     this.pref=preferences(saved?.[this.kind],this.kind)
     this.all=saved && typeof saved==='object' && !Array.isArray(saved) ? saved : {}
+  }
+  async init() {
+    await this.loadPreferences()
     if (this.kind === 'other') return this.change('unsupported','Use Bazzite Desktop Mode with GNOME or Plasma 6 on Wayland. The preview works without glasses.')
-    if (saved?.[this.kind]?.resume === true) return this.start()
+    if (this.all[this.kind]?.resume === true) return this.start()
     if (this.kind === 'gnome') {
       const current=await this.report(this.runtime)
       if (current) {

@@ -1,0 +1,118 @@
+{
+  "environment": "Isolated Electron, synthetic cameras, landmarks, voice and RPC, temporary project",
+  "electron": "45.4.1",
+  "network": 0,
+  "permissions": 0,
+  "checks": [
+    "Standalone Build opened a real temporary project with the Blood renderer",
+    "Default hand tracking activates a single video-only stream",
+    "Selecting three cameras while tracking is off leaves hardware closed and enforces the limit",
+    "One busy camera leaves the two available selected streams usable",
+    "Retry restores a busy camera without reopening healthy streams",
+    "While pointing, standby cameras perform no detection and cannot start another gesture",
+    "Identical open palms and fists on overlapping cameras produce one simulated call and one stop",
+    "Idle scanning shares one aggregate budget across all three sources",
+    "Losing a camera mid-pinch cancels the drag and a palm on the next camera cannot start voice",
+    "Neutral point re-arms the new view. Selection survives reconnection without sending a request",
+    "Mirror changes update the pointer and persist for just the selected view",
+    "Desktop suspend closes every detector and stream. Resume restores just the selected devices",
+    "A worker failure keeps the stream open and resumes gestures through the local detector",
+    "Camera settings fit seven window widths",
+    "Removing a camera, returning to system default and turning tracking off release the selected streams",
+    "A camera opening after tracking is turned off is released immediately",
+    "All cameras denied disables tracking and device changes never request permission again",
+    "Zero external traffic and no host device access"
+  ],
+  "measurements": {
+    "backend": "worker",
+    "method": "Synthetic 480 × 360 canvas sources, 30 fps requested. A separate video element per stream counts delivered video frame callbacks. Calls count entries to a stub detector, excluding actual model, camera and CPU costs.",
+    "active": {
+      "elapsedMs": 3006,
+      "streams": [
+        {
+          "id": "desk",
+          "frames": 88,
+          "calls": 86
+        }
+      ],
+      "callbackGapsMs": {
+        "count": 179,
+        "median": 16.700000047683716,
+        "p95": 18.5,
+        "max": 18.799999952316284,
+        "above25": 0
+      }
+    },
+    "idle": {
+      "elapsedMs": 3003,
+      "streams": [
+        {
+          "id": "desk",
+          "frames": 88,
+          "calls": 45
+        }
+      ],
+      "callbackGapsMs": {
+        "count": 179,
+        "median": 16.700000047683716,
+        "p95": 18.399999976158142,
+        "max": 18.700000047683716,
+        "above25": 0
+      }
+    },
+    "threeActive": {
+      "elapsedMs": 3002,
+      "streams": [
+        {
+          "id": "desk",
+          "frames": 88,
+          "calls": 86
+        },
+        {
+          "id": "side",
+          "frames": 88,
+          "calls": 0
+        },
+        {
+          "id": "top",
+          "frames": 88,
+          "calls": 0
+        }
+      ],
+      "callbackGapsMs": {
+        "count": 179,
+        "median": 16.700000047683716,
+        "p95": 18.59999990463257,
+        "max": 19.100000023841858,
+        "above25": 0
+      }
+    },
+    "threeIdle": {
+      "elapsedMs": 3003,
+      "streams": [
+        {
+          "id": "desk",
+          "frames": 89,
+          "calls": 15
+        },
+        {
+          "id": "side",
+          "frames": 89,
+          "calls": 15
+        },
+        {
+          "id": "top",
+          "frames": 89,
+          "calls": 15
+        }
+      ],
+      "callbackGapsMs": {
+        "count": 179,
+        "median": 16.699999928474426,
+        "p95": 18.399999976158142,
+        "max": 18.90000009536743,
+        "above25": 0
+      }
+    }
+  }
+}

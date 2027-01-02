@@ -2,7 +2,7 @@
 
 ## Portable Linux and standalone Build
 
-See [the trial report](WIRED_TRIAL.md) for the archive, scripted launcher fixtures, standalone hand selection and voice tests, benchmark reproduction and pending physical checks. Run desktop tests separately from the browser suite. The isolated Build test uses a temporary project and fake transport.
+See [first launch and multi-camera checks](FIRST_LAUNCH.md) for 0.3.0 and [the earlier trial report](WIRED_TRIAL.md) for the archive, scripted launcher fixtures, standalone hand selection and voice tests, benchmark reproduction and pending physical checks. Run desktop tests separately from the browser suite. The isolated Build test uses a temporary project and fake transport.
 
 ## Mac glasses preview
 
