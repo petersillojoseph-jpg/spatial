@@ -1,26 +1,35 @@
 // Source: shared/orb. The two clients ship independently. Blood generates
 // the geometry. Only time, normalized energy and layout reach the module.
 let kernel,
+  packer,
   pending,
   renderer,
   disabled = false
 export function preloadBloodOrb() {
-  if (pending || disabled) return
+  if (pending || disabled) return pending
   pending = fetch(new URL('./orb.wasm', import.meta.url))
     .then((r) => {
       if (!r.ok) throw Error('Orb module unavailable')
       return r.arrayBuffer()
     })
     .then((bytes) => WebAssembly.compile(bytes))
-    .then((m) => {
+    .then(async (m) => {
+      const [buffer] = WebAssembly.Module.customSections(m, 'spatial.orb.buffer.v1')
+      packer = await WebAssembly.compile(buffer)
       kernel = m
     })
     .catch(fallback)
+  return pending
 }
 function fallback() {
   disabled = true
   renderer = null
   console.warn('Using the Canvas orb')
+}
+
+// For the preview benchmark. Counts submissions, not GPU completion time.
+export function orbStats() {
+  return renderer ? { ...renderer.stats } : null
 }
 
 function create() {
@@ -66,7 +75,24 @@ function create() {
   gl.useProgram(program)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE)
-  const vertices = new Float32Array(80000 * 7)
+  // WebAssembly links the Blood GL calls directly to the C buffer module.
+  // Fixed memory keeps these views valid without copying or reallocation.
+  const stats = { backend: 'blood+wasm-buffer', vertices: 0, batches: 0, submissions: 0, jsCallbacks: 0 }
+  const { exports: env } = new WebAssembly.Instance(packer, {
+    env: {
+      cos(x) { stats.jsCallbacks++; return Math.cos(x) },
+      sin(x) { stats.jsCallbacks++; return Math.sin(x) },
+    },
+  })
+  const { draw_orb } = new WebAssembly.Instance(kernel, { env }).exports
+  const { buffer } = env.memory
+  const base = env.beginFrame(1, 1)
+  const n = env.maxBatches()
+  const modes = new Int32Array(buffer, base, n)
+  const firsts = new Int32Array(buffer, base + 4 * n, n)
+  const counts = new Int32Array(buffer, base + 8 * n, n)
+  const vertices = new Float32Array(buffer, base + 12 * n, env.maxVertices() * 7)
+  const multi = gl.getExtension('WEBGL_multi_draw')
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, vertices.byteLength, gl.DYNAMIC_DRAW)
   for (const [index, count, offset] of [
@@ -77,70 +103,7 @@ function create() {
     gl.enableVertexAttribArray(index)
     gl.vertexAttribPointer(index, count, gl.FLOAT, false, 28, offset)
   }
-  // The native orb uses only 2D transforms, additive ink and GL primitives.
-  // Stage all vertices into one upload per frame, never read pixels back.
-  const stack = [],
-    batches = new Int32Array(1024)
-  let a, b, c, d, r, g, blue, alpha, size, cursor, start, batch
-  const env = {
-    glPushMatrix() {
-      stack.push(a, b, c, d)
-    },
-    glPopMatrix() {
-      d = stack.pop()
-      c = stack.pop()
-      b = stack.pop()
-      a = stack.pop()
-    },
-    glTranslated() {}, // draw_orb is centred at (0,0)
-    glScaled(x, y) {
-      a *= x
-      b *= x
-      c *= y
-      d *= y
-    },
-    glRotated(degrees) {
-      const angle = (degrees * Math.PI) / 180,
-        co = Math.cos(angle),
-        si = Math.sin(angle)
-      const x = a,
-        y = b
-      a = x * co + c * si
-      b = y * co + d * si
-      c = c * co - x * si
-      d = d * co - y * si
-    },
-    glBlendFunc() {}, // fixed additive pass above
-    glLineWidth() {}, // portable WebGL lines are one device pixel
-    glPointSize(n) {
-      size = n
-    },
-    glBegin(mode) {
-      start = cursor / 7
-      batches[batch++] = mode
-      batches[batch++] = start
-    },
-    glEnd() {
-      batches[batch++] = cursor / 7 - start
-    },
-    glColor4d(x, y, z, w) {
-      r = x
-      g = y
-      blue = z
-      alpha = w
-    },
-    glVertex2d(x, y) {
-      vertices[cursor++] = a * x + c * y
-      vertices[cursor++] = b * x + d * y
-      vertices[cursor++] = r
-      vertices[cursor++] = g
-      vertices[cursor++] = blue
-      vertices[cursor++] = alpha
-      vertices[cursor++] = size
-    },
-  }
-  const { draw_orb } = new WebAssembly.Instance(kernel, { env }).exports
-  return (time, energy, compact, width) => {
+  function render(time, energy, compact, width) {
     if (gl.isContextLost()) return null
     const w = compact ? 960 : Math.min(width, 1600)
     const h = compact ? 660 : Math.round((w * 458) / 800)
@@ -149,18 +112,32 @@ function create() {
       surface.height = h
       gl.viewport(0, 0, w, h)
     }
-    a = 2 / (compact ? 620 : 800)
-    d = (-a * w) / h
-    b = c = cursor = batch = 0
-    size = 1
+    const sx = 2 / (compact ? 620 : 800)
+    stats.jsCallbacks = 0
+    env.beginFrame(sx, (-sx * w) / h)
     draw_orb(time, Math.max(0, Math.min(1, energy)), compact ? 0.8 : 1)
-    if (!cursor || cursor > vertices.length || batch > batches.length || stack.length)
-      throw Error('Bad orb frame')
+    const batch = env.endFrame()
+    const count = firsts[batch - 1] + counts[batch - 1]
     gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices, 0, cursor)
-    for (let i = 0; i < batch; i += 3) gl.drawArrays(batches[i], batches[i + 1], batches[i + 2])
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices, 0, count * 7)
+    // Coalesce adjacent equal modes only. Primitive boundaries and the
+    // additive pass order must survive even for strips and loops.
+    let submissions = 0
+    for (let i = 0; i < batch; ) {
+      let stop = i + 1
+      if (multi) while (stop < batch && modes[i] === modes[stop]) stop++
+      if (stop > i + 1) multi.multiDrawArraysWEBGL(modes[i], firsts, i, counts, i, stop - i)
+      else gl.drawArrays(modes[i], firsts[i], counts[i])
+      i = stop
+      submissions++
+    }
+    stats.batches = batch
+    stats.vertices = count
+    stats.submissions = submissions
     return surface
   }
+  render.stats = stats
+  return render
 }
 
 // Call and composite in the same frame. Null keeps the original Canvas path.

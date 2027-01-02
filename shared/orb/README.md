@@ -8,12 +8,26 @@ The 3D workspace uses the existing demo panel edge profile in its shader for sam
 
 The embedded 3D workspace calls `preloadBloodOrb()` alongside its room assets. The local asset listener closes at pairing, so waiting for the first visible voice frame can miss the download. The request is shared with the first draw. It never delays pairing or video. The normal desktop and standalone simulator still load the module on first draw.
 
+## Batched drawing
+
+[Blood](src/orb.blood) generates every vertex and colour. The [web adapter](bloodOrb.js) links its drawing imports directly to a small [C module](buffer.c) compiled to WebAssembly. That module applies the original matrix transforms and packs seven floats per vertex in a fixed buffer. JavaScript views that memory directly for one WebGL upload per frame. When available, `WEBGL_multi_draw` groups consecutive batches of the same primitive type without connecting separate strips or changing blend order. The standard draw loop still works without that extension.
+
+The [packer](pack.mjs) preserves the Blood binary as the beginning of `orb.wasm` and appends the helper in a custom section called `spatial.orb.buffer.v1`. Keep the section when deploying. The desktop, preview and embedded viewer still need just two files. No native process, extra URL, shared-memory permissions or changes to microphone access are required.
+
+`orbStats()` reports the last frame's vertices, primitive batches, GL draw submissions and callbacks from Wasm to JavaScript. Four rotations account for eight sine and cosine callbacks. The old adapter made 129,374 callbacks on the reference frame. These counts measure how much work crosses the language boundary. For timing and pixel comparisons run `node tests/orb-perf.cjs` from the repository root with Playwright installed and the baseline commit available. Set `BROWSER` to your Chromium-family executable if needed.
+
 ## Rebuilding
 
-Normal desktop, static and Rust builds use the committed orb.wasm and bloodOrb.js in each client. No native renderer process is required. For geometry changes, use Blood 0.0.23 and wasm-ld on PATH, or Rust with the bundled linker. Run from the Spatial repository root.
+Normal desktop, static and Rust builds use the committed orb.wasm and bloodOrb.js in each client. No native renderer process is required. Rebuilding requires Node, Clang with the wasm32 target and either wasm-ld on PATH or Rust with the bundled linker. Use Blood 0.0.23 for geometry changes. Run from the Spatial repository root.
 
 ```sh
+# Full rebuild, including Blood geometry
 bash shared/orb/build.sh
+
+# Alternatively, keep the existing Blood geometry and rebuild just the buffer
+bash shared/orb/build.sh --buffer-only
+
+node tests/orb-batch.mjs
 cmp desktop/src/orb.wasm prototype/threejs/src/orb.wasm
 cmp desktop/src/bloodOrb.js prototype/threejs/src/bloodOrb.js
 ```
