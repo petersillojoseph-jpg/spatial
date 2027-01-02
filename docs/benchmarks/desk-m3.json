@@ -1,0 +1,75 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "chromium": "154.0.8037.58",
+  "keyDelayMs": 68,
+  "warmupTurns": 4,
+  "timing": "Animation callback intervals, editor input to next callback, arrow key to first changed transform and to settled view. Excludes physical display latency.",
+  "gpu": "macOS ioreg Device Utilization % is system-wide, including other apps. It may update more slowly than polling. Unavailable counters are skipped.",
+  "gpuPollIntervalMs": 250,
+  "idle": {
+    "frameIntervalMs": {
+      "n": 240,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8
+    },
+    "gapsOver1_5xIdleMedian": 0,
+    "systemGpuPercent": {
+      "n": 15,
+      "median": 0,
+      "p95": 28,
+      "max": 28
+    }
+  },
+  "typing": {
+    "frameIntervalMs": {
+      "n": 306,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8
+    },
+    "gapsOver1_5xIdleMedian": 0,
+    "systemGpuPercent": {
+      "n": 20,
+      "median": 54,
+      "p95": 64,
+      "max": 64
+    },
+    "inputToRafMs": {
+      "n": 70,
+      "median": 8.05,
+      "p95": 15.8,
+      "max": 16.1
+    }
+  },
+  "headTurns": {
+    "frameIntervalMs": {
+      "n": 459,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8
+    },
+    "gapsOver1_5xIdleMedian": 0,
+    "systemGpuPercent": {
+      "n": 30,
+      "median": 77.5,
+      "p95": 84,
+      "max": 85
+    },
+    "turnFirstUpdateMs": {
+      "n": 20,
+      "median": 14.55,
+      "p95": 15,
+      "max": 15.2
+    },
+    "turnSettledMs": {
+      "n": 20,
+      "median": 381.05,
+      "p95": 381.6,
+      "max": 381.8
+    }
+  }
+}

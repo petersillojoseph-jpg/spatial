@@ -4,6 +4,16 @@
 
 Run `npm run build:mac` to package the standalone file. With a local server running, `node tests/glasses.cjs` checks the animated server version and offline file with reduced motion. `node tests/orb-batch.mjs` compares Blood primitive and vertex streams. Both tests run under `npm test`. Run the [two benchmarks](ORB_BENCHMARK.md) on an otherwise idle Mac, separately from the browser suite. Set `PORT` for non-default loopback ports. See the [manual checks](MAC_PREVIEW.md).
 
+The [desk settings suite](../tests/desk-settings.cjs) checks profile switching and retention, storage denial, calibration extremes, local colour changes, hidden player catch-up and the diagnostics overlay. Both served and offline builds run in `npm test`. Run `npm run benchmark:desk` with a local server to [measure simulated turns and editor inputs](DESK_PERFORMANCE.md). Run `npm run benchmark:wave` without a server for the [isolated GLSL experiment](WAVE_GPU.md). Use `-- --quick` for a quick waveform check. Keep timing runs separate.
+
+For a manual Mac counter check, run `npm run start:gpu` and open [the local GPU view](http://127.0.0.1:4193/glasses/?gpu). Press D, type, press Esc and look around. Check for measurements and close the overlay. A plain request without the diagnostics header must return 404. The same preview without the GPU query and the standalone build should perform no polling.
+
+The [curvature test](../tests/curvature.cjs) checks round trips through the cylindrical projection, compares interior pixels of the photo to an independent projection and drags a selection at curved coordinates. It runs at 1× on the server and at 2× offline.
+
+## Bazzite wired workspace
+
+Run `npm run test:glasses` for the mocked Shell, projection, actual desktop frame format, disposable display helpers and isolated installer checks. In `desktop`, run `npm test` and `npm run build && npm run test:overlay` for the desktop feed and offscreen Electron smoke test. Use the [hardware checklist](../glasses/README.md) separately. Neither the mock Shell nor a Mac browser verifies GNOME compositing or XREAL tracking.
+
 ## Bazzite screen bridge
 
 Use the [host test procedure](../bazzite-bridge/README.md) for Rust checks, synthetic encoder tests, isolated portal tests, single-viewer WebRTC checks and the consent-based GNOME check. The browser suite does not open the desktop picker.

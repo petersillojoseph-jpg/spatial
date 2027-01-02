@@ -576,7 +576,13 @@ export default function Desktop() {
   useEffect(() => {
     if (c.background && inRoom) leaveRoom()
   }, [c.background])
-  if (c.background) return null
+  const hud = {
+    levels: c.levels,
+    status: c.status,
+    still: reduced,
+    working: !!c.work && c.status === c.work,
+  }
+  if (c.background) return api.orbFrame ? <Hud {...hud} overlayOnly /> : null
   const item = ([id, Icon]) => (
     <motion.button
       type="button"
@@ -694,7 +700,7 @@ export default function Desktop() {
             }}
             transition={spring}
           >
-            <Hud levels={c.levels} status={c.status} still={reduced} />
+            <Hud {...hud} />
             <div
               className="grip"
               title="Drag orb · Double-click to recenter"

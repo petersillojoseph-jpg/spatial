@@ -37,6 +37,7 @@ const actions = [
   'settings',
   'gestures',
 ]
+if (process.isMainFrame && process.argv.includes('--spatial-glasses')) actions.push('orbReady', 'orbFrame')
 contextBridge.exposeInMainWorld('jarvis', {
   ...Object.fromEntries(
     actions.map((action) => [action, (...args) => ipcRenderer.invoke('jarvis:' + action, ...args)]),

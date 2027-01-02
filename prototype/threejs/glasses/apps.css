@@ -1,10 +1,12 @@
 /* Geometry is relative to the monitor, including when its view shrinks for Jarvis. */
 .sample-app {
+  /* Scale type and its line boxes, leaving the monitor and artwork at their calibrated size. */
+  --sample-unit: calc(1cqw * var(--type-scale, 1));
   position: absolute;
   inset: 0;
   overflow: hidden;
   font:
-    1.54cqw/1.35 -apple-system,
+    calc(1.54 * var(--sample-unit)) / 1.35 -apple-system,
     BlinkMacSystemFont,
     'Helvetica Neue',
     sans-serif;
@@ -88,7 +90,7 @@
   background:
     radial-gradient(ellipse at 0 92%, #e9904710, transparent 27%),
     linear-gradient(112deg, #12151eef, #11141cef 52%, #151924ed);
-  --sample-line: 2.79cqw;
+  --sample-line: calc(2.79 * var(--sample-unit));
 }
 .sample-sidebar {
   grid-row: 1 / -1;
@@ -97,7 +99,7 @@
 }
 .sample-explorer {
   margin: 1.65cqw 0 1.15cqw 2.25cqw;
-  font-size: 1.27cqw;
+  font-size: calc(1.27 * var(--sample-unit));
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.105em;
@@ -107,8 +109,8 @@
 .sample-files button {
   display: flex;
   align-items: center;
-  height: 3.35cqw;
-  font-size: 1.58cqw;
+  height: max(3.35cqw, 3 * var(--sample-unit));
+  font-size: calc(1.58 * var(--sample-unit));
   border-radius: 0.58cqw;
   gap: 1.1cqw;
 }
@@ -137,7 +139,7 @@
   background-color: #c3dcff12;
 }
 .sample-ts {
-  font-size: 1.37cqw;
+  font-size: calc(1.37 * var(--sample-unit));
   font-weight: 650;
   color: #5dbaff;
   line-height: 1;
@@ -155,7 +157,7 @@
   display: flex;
   gap: 1cqw;
   align-items: center;
-  font-size: 1.46cqw;
+  font-size: calc(1.46 * var(--sample-unit));
   height: 73%;
   padding: 0 0.61cqw 0 1.16cqw;
   border: 1px solid var(--sample-edge);
@@ -166,11 +168,11 @@
 }
 .sample-tab button {
   border-radius: 0.4cqw;
-  font-size: 1.95cqw;
+  font-size: calc(1.95 * var(--sample-unit));
   font-weight: 300;
   line-height: 1;
-  width: 2.1cqw;
-  height: 2.1cqw;
+  width: max(2.1cqw, 2.1 * var(--sample-unit));
+  height: max(2.1cqw, 2.1 * var(--sample-unit));
   text-align: center;
 }
 .sample-editor .sample-reopen {
@@ -194,7 +196,7 @@
   height: 100%;
   white-space: pre;
   font:
-    1.79cqw / var(--sample-line) Menlo,
+    calc(1.79 * var(--sample-unit)) / var(--sample-line) Menlo,
     'SFMono-Regular',
     Consolas,
     monospace;
@@ -206,6 +208,8 @@
   border: 0;
   padding: 0 1cqw 0 0.1cqw;
   overflow: hidden;
+  /* The textarea drives scrollTop. Token spans must not anchor to a different line on zoom. */
+  overflow-anchor: none;
   tab-size: 2;
   background: transparent;
   pointer-events: none;
@@ -213,7 +217,7 @@
 .sample-source .sample-gutter {
   inset: 0 auto 0 0;
   width: 5.85cqw;
-  font-size: 1.47cqw;
+  font-size: calc(1.47 * var(--sample-unit));
   text-align: right;
   color: #a3acc1;
 }
@@ -264,11 +268,6 @@
 .sample-browser .sample-titlebar {
   background: var(--sample-chrome), #131e24;
 }
-/* Keep titlebar controls inside the wider curve in Cinema. */
-.sample-browser .sample-titlebar button,
-.sample-browser .sample-address {
-  margin-top: 0.62cqw;
-}
 .sample-browser .sample-site {
   background: #202930;
   height: 78%;
@@ -303,7 +302,7 @@
 .sample-address {
   background: #ffffff14;
   border: 1px solid #b4deff29;
-  font-size: 1.39cqw;
+  font-size: calc(1.39 * var(--sample-unit));
   border-radius: 2cqw;
   text-align: center;
   width: 47%;
@@ -324,7 +323,7 @@
   text-shadow: 0 0.2cqw 0.8cqw #06101099;
 }
 .sample-kicker {
-  font-size: 1.16cqw;
+  font-size: calc(1.16 * var(--sample-unit));
   letter-spacing: 0.18em;
   font-weight: 550;
   text-transform: uppercase;
@@ -334,7 +333,7 @@
 }
 .sample-browser h1 {
   font:
-    4.68cqw/1.17 Georgia,
+    calc(4.68 * var(--sample-unit)) / 1.17 Georgia,
     'Times New Roman',
     serif;
   letter-spacing: -0.025em;
@@ -342,7 +341,7 @@
 }
 .sample-browser .sample-hero button,
 .sample-browser article button {
-  font-size: 1.65cqw;
+  font-size: calc(1.65 * var(--sample-unit));
   padding: 0.64cqw 0.12cqw;
   text-shadow: inherit;
 }
@@ -367,7 +366,7 @@
 }
 .sample-browser article p {
   font:
-    1.9cqw/1.58 Georgia,
+    calc(1.9 * var(--sample-unit)) / 1.58 Georgia,
     serif;
   color: #e1efec;
   margin-bottom: 1.7cqw;
@@ -422,13 +421,13 @@
   filter: hue-rotate(30deg) brightness(1.18);
 }
 .sample-music h1 {
-  font-size: 4.68cqw;
+  font-size: calc(4.68 * var(--sample-unit));
   letter-spacing: -0.026em;
   font-weight: 600;
   line-height: 1.15;
 }
 .sample-music p {
-  font-size: 2.95cqw;
+  font-size: calc(2.95 * var(--sample-unit));
   margin-top: 0.95cqw;
   letter-spacing: -0.018em;
   color: #ffefedaa;
@@ -438,7 +437,7 @@
   align-items: center;
   gap: 1.95cqw;
   margin-top: 3.05cqw;
-  font-size: 1.65cqw;
+  font-size: calc(1.65 * var(--sample-unit));
   color: #ffebe7b8;
   font-variant-numeric: tabular-nums;
 }
@@ -494,28 +493,4 @@
 }
 .sample-player .sample-play svg {
   width: 3.5cqw;
-}
-
-/* The Cinema mask bends furthest at the centre. Keep each app's chrome below it. */
-body[data-mode='cinema'] .sample-browser {
-  --sample-top: 7.1cqw;
-}
-body[data-mode='cinema'] .sample-browser .sample-titlebar button,
-body[data-mode='cinema'] .sample-browser .sample-address {
-  margin-top: 2.1cqw;
-}
-body[data-mode='cinema'] .sample-browser .sample-site {
-  height: 68%;
-}
-body[data-mode='cinema'] .sample-editor {
-  --sample-top: 6cqw;
-}
-body[data-mode='cinema'] .sample-editor .sample-tab {
-  height: 58%;
-}
-body[data-mode='cinema'] .sample-source {
-  margin-top: .71cqw;
-}
-body[data-mode='cinema'] .sample-music .sample-titlebar span {
-  margin-top: 1.15cqw;
 }

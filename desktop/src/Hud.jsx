@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 
+import { orbFeed, orbStatus } from './orbFeed.mjs'
 import { bloodOrb, canDrawBlood } from './bloodOrb'
 
 const tau = Math.PI * 2
@@ -320,10 +321,10 @@ function drawRibbon(g, t, energy, bands) {
   }
 }
 
-export default function Hud({ levels, status, still }) {
+export default function Hud({ levels, status, still, working, overlayOnly = false }) {
   const canvas = useRef(),
     state = useRef()
-  state.current = { status, still }
+  state.current = { status, still, code: orbStatus(status, working) }
   useEffect(() => {
     const el = canvas.current,
       g = el.getContext('2d')
@@ -342,15 +343,28 @@ export default function Hud({ levels, status, still }) {
       bands = [0, 0, 0],
       prev = ''
     const draw = (now) => {
+      if (overlayOnly && !feed?.active) {
+        frame = 0
+        return
+      }
       frame = requestAnimationFrame(draw)
       const interval = state.current.status === 'Standing by' ? 46 : canDrawBlood() ? 15 : 30
-      if (document.hidden || now - last < interval) return
-      const { status, still } = state.current,
+      if (document.hidden && !feed?.active) return
+      if (now - last < interval) return
+      const { status, still, code } = state.current,
         fixed = still || reduced.matches
-      const size = el.clientWidth
+      if (overlayOnly && !code) {
+        feed?.offer(0, now, true)
+        return
+      }
+      const size = overlayOnly ? 320 : el.clientWidth
       const s = Math.min(2.8, (Math.max(1.85, window.devicePixelRatio) * size) / 800)
       const unchanged = prev === status && scale === s && (el.dataset.renderer === 'blood') === canDrawBlood()
-      if (!size || (fixed && unchanged)) return
+      if (!size) return
+      if (fixed && unchanged) {
+        feed?.offer(code, now, true)
+        return
+      }
       if (s !== scale) {
         scale = s
         el.width = Math.round(800 * s)
@@ -371,6 +385,7 @@ export default function Hud({ levels, status, still }) {
       el.dataset.renderer = rendered ? 'blood' : 'canvas'
       if (rendered) {
         g.drawImage(rendered, -400, -229, 800, 458)
+        feed?.offer(code, now, fixed)
         return
       }
       sphere ??= shell(s, texture)
@@ -381,9 +396,18 @@ export default function Hud({ levels, status, still }) {
       rotateGlobe(g, time, energy)
       drawRibbon(g, time, energy, bands)
       g.restore()
+      feed?.offer(code, now, fixed)
     }
-    frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
-  }, [])
-  return <canvas aria-hidden="true" className="orb" ref={canvas} />
+    const feed = orbFeed(window.jarvis, el, () => {
+      if (overlayOnly && !frame) frame = requestAnimationFrame(draw)
+    })
+    if (!overlayOnly) frame = requestAnimationFrame(draw)
+    return () => {
+      cancelAnimationFrame(frame)
+      feed?.close()
+    }
+  }, [overlayOnly])
+  return overlayOnly
+    ? <canvas hidden ref={canvas} />
+    : <canvas aria-hidden="true" className="orb" ref={canvas} />
 }

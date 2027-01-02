@@ -6,6 +6,8 @@ Brave 154.1.96.59 (Chromium 154.0.8037.58), headless WebGL 2, ANGLE Metal on App
 
 [Download the interactive chart with the Mac preview](../downloads/Spatial-Mac.zip?raw=1). Open `Spatial-Mac-Benchmarks.html` to compare medians and 95th percentiles and inspect the six trials.
 
+These original adapter measurements predate the calibration and lighting update. [New desk timings](DESK_PERFORMANCE.md) and the [experimental vertex shader](WAVE_GPU.md) use separate harnesses. The shader is excluded from both shipped clients.
+
 ## Jarvis inside the running workspace
 
 | 1920 × 1080 room view, compact Speaking | Median | 95th percentile | Median animation interval |

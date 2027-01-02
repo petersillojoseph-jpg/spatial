@@ -1,10 +1,20 @@
 # Evidence and gaps
 
+## Wired integration and cylindrical content
+
+The [companion](../glasses/README.md) passed seven Node checks and eight Python tests on the Mac, including a simulated GNOME lifecycle and real subprocess cleanup with disposable display helpers. The same tests passed from a clean extraction of the Bazzite source archive. The 50 desktop tests and a separate offscreen Electron smoke test passed. The latter compared transparent orb pixels from the production Blood HUD with the isolated feed, using synthetic activity. No live call or desktop capture was used.
+
+The browser suite passed with the curved image in the served and offline previews. The mean absolute colour error against a predicted cylindrical photo, divided by the error against the flat photo, was 0.121 at 1× and 0.061 at 2×. Lower is better. This checks the image interior independently of the frame. Pointer placement and drag selection also passed. [Fresh timing samples](benchmarks/curved-desk-m3.json) cover the default 35% Coding profile.
+
+The GNOME API surface, actual PipeWire outputs, optical motion, pointer alignment in the lenses, calibration and removal still require testing on the target Bazzite computer. No real GNOME extension was installed in this pass.
+
 ## Wired glasses preview on the Mac
 
-The [standalone preview](MAC_PREVIEW.md) and the served build passed Playwright checks on an M3 Mac using Brave. The offline file ran with network access disabled and reduced motion. The served build ran with motion enabled. The [checks](../tests/glasses.cjs) cover the actual rendered blue waveform, both docking scales, all four silent states, focus during summon, text selection, scroll, file switching, drag turns, preset isolation, lighting, a local article and the silent player. Both Rust unit tests, the simulator suite, the desktop production build and all 46 desktop unit tests passed.
+The [standalone preview](MAC_PREVIEW.md) and the served build passed Playwright checks on an M3 Mac using Brave. The offline file ran with network access disabled and reduced motion. The served build ran with motion enabled. The [checks](../tests/glasses.cjs) cover the actual rendered blue waveform, both docking scales, all four silent states, focus during summon, text selection, scroll, file switching, drag turns, preset isolation, lighting, a local article and the silent player. All four Rust unit tests, the simulator suite, the desktop production build and all 46 desktop unit tests passed.
 
 The [measurements](ORB_BENCHMARK.md) include 720 timed frames per path for the running room and each isolated size. Twelve isolated frame pairs were pixel-identical. The original Blood geometry module is preserved byte for byte at the start of the packed module. This check used the shipped Blood binary and rebuilt the C helper. Live voice, a physical headset, Breezy, a paired host and desktop Electron end-to-end input were outside this run.
+
+[Desk measurements](DESK_PERFORMANCE.md) cover 70 input events and 20 simulated turns on the Mac. The profile, reactive lighting, background playback and timing checks passed offline and on the local server. Mac system GPU reporting was checked separately, including enabling and stopping polling. The [shader experiment](WAVE_GPU.md) is isolated from all product code and did not reach exact pixel parity. The shipped orb and desktop sources are unchanged from `3c35553`.
 
 ## Preserved
 

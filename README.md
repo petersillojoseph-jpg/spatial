@@ -10,15 +10,41 @@ Unzip the download and open `Spatial-Mac.html` in a WebGL 2 browser. The second 
 
 ## Try the Mac preview
 
-Use **← / →** or drag the room to look around. Press **J** to summon Jarvis, **A** to compare Compact and Roomy, **W** for presets and adaptive light, and **V** for the simulated glasses view. Press **Esc** to leave the editor before using shortcuts.
+Use **← / →** or drag the room to look around. Press **J** to summon Jarvis, **A** to compare Compact and Roomy, **W** for workspace settings and **V** for the simulated glasses view. Press **Esc** to leave the editor before using shortcuts.
 
 The preview simulates a 50° diagonal field of view with local sample apps. Blood draws the orb live. A silent timeline drives listening, thinking and speaking. The preview never opens a microphone, camera, desktop capture or voice session.
 
 To build from source with Node 22+, run `npm run build:mac` and open `build/Spatial-Mac.html`. With Python 3 you can also run `npm start` and open [the local desk](http://127.0.0.1:4173/glasses/).
 
+### Wrap the picture around your view
+
+From a fresh Coding profile press **←** to see the Alpine photograph. Press **W**, slide **Curvature** from 0 to 100%, then press **Esc**. The photograph, controls and text follow the same cylindrical surface. The editor still accepts clicks and text selections at the curved positions. Each profile saves its setting.
+
+## Profiles and calibration
+
+Choose **1** for Coding, **2** for Study or **3** for Entertainment. Each profile remembers its last monitor, layout, distance, spacing, curvature, text size and light settings on this device. In **Workspace**, choose **Content** to match the glow to the active sample, **Preset** for a steadier colour, or switch adaptive light off. Offscreen monitors pause their visual updates. The silent music clock catches up on return.
+
+![Study profile with a flat reading monitor, the live colour samples and calibration controls](screenshots/mac-workspace.png)
+
 ## Mac benchmarks
 
-**Jarvis used 21.2% less main-thread time in the running workspace**, saving 1.30 ms per frame. The table compares the original Blood adapter with the optimized version on an Apple M3 Mac in headless Brave using WebGL 2 and Metal. Each result covers 720 observations per version.
+Press **D** for frame timing, typing response and simulated turn timing. For optional system-wide GPU utilization on macOS, run `npm run start:gpu`, open [the local GPU preview](http://127.0.0.1:4193/glasses/?gpu) and press **D**. The offline preview measures timing without reading device counters.
+
+| M3 workspace with Jarvis dormant | Median | 95th percentile |
+| --- | ---: | ---: |
+| Editor input to next animation callback | 8.05 ms | 15.8 ms |
+| Arrow key to first monitor movement | 14.55 ms | 15.0 ms |
+| Completed turn including the 370 ms animation | 381.05 ms | 381.6 ms |
+
+[Workspace test and GPU readings](docs/DESK_PERFORMANCE.md) · [Raw observations](docs/benchmarks/desk-m3.json)
+
+### Renderer comparison
+
+The shipped Blood waveform remains unchanged. A [separate GPU geometry experiment](docs/WAVE_GPU.md) reduced compact orb submission time from 2.695 to 1.240 ms. The test shader changed 108 pixel positions across seven samples, so it stays outside the preview and desktop app.
+
+
+
+In the original adapter comparison, **Jarvis used 21.2% less main-thread time in the running workspace**, saving 1.30 ms per frame. The table compares the original Blood adapter with the optimized version on an Apple M3 Mac in headless Brave using WebGL 2 and Metal. Each result covers 720 observations per version.
 
 | Work timed | Median before | Median after | Time saved | 95th percentile before → after |
 | --- | ---: | ---: | ---: | ---: |
@@ -34,10 +60,12 @@ The workspace test times Jarvis drawing and any canvas copy while the room runs.
 
 ## Wired glasses plan
 
-1. **Mac preview — built.** Try three monitor positions in Code, Focus and Cinema. Jarvis reserves 10% or 20% of the view while active. Dismissing it restores the full editor and preserves the selection and scroll position.
-2. **Rendering — measured on Mac.** Blood draws the waveform, Rust handles projection and motion inputs, and C batches vertices for WebGL. Next, profile geometry generation and GPU submission separately. The compact orb still exceeds the 1 ms submission target.
-3. **Wired XREAL trial — next.** Start with two independent desktops on stock Breezy Desktop under Bazzite GNOME, then try three. Verify readability, drift, recentering, pointer transfer, refresh rate and reconnects with the physical keyboard and mouse.
-4. **Live Jarvis — planned.** Reuse the existing assistant and authorized Codex CLI voice session. Show one click-through overlay, route only state and sound levels to it, and test that lock, calibration and disconnect restore the full monitor.
+1. **Mac preview — built.** Use independently calibrated Coding, Study and Entertainment profiles with local content lighting and offscreen throttling. Jarvis reserves 10% or 20% of the view while active. Dismissing it restores the full editor and preserves the selection and scroll position.
+2. **Rendering — measured on Mac.** Blood draws the waveform, Rust handles projection and motion inputs, and C batches vertices for WebGL. Frame diagnostics and an isolated GPU experiment are available. The compact orb still exceeds the 1 ms submission target.
+3. **[Bazzite GNOME companion](glasses/README.md) · ready for hardware trials.** The extension checks for fresh XREAL tracking, turns on Breezy's horizontal textured curve and fills missing virtual desktops up to a target of three. Stock Breezy owns head tracking and recentering. Use the host's keyboard and mouse.
+4. **Live Jarvis · desktop side tested.** The optional Linux feed shares the existing Blood orb and a fixed status code with a click-through layer. Jarvis keeps its usual Codex CLI session. Verify the actual GNOME projection, pointer alignment, calibration, lock and disconnect on hardware before daily use.
+
+Run `python3 scripts/package-bazzite.py` from a checkout to make `build/Spatial-Bazzite.zip`. The archive includes the companion and desktop sources. Install Breezy separately. This first trial targets GNOME Wayland and has not run on physical glasses.
 
 [Full development plan and acceptance checks](docs/DEVELOPMENT_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md)
 

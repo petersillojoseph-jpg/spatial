@@ -102,6 +102,11 @@ function boot() {
         details.mediaTypes?.every((t) => t === 'audio' || t === 'video') === true,
     )
   })
+  const clearOrb =
+    process.platform === 'linux' && process.env.SPATIAL_GLASSES === '1'
+      ? require('./orb-feed')({ action, paused: () => quitting || host.paused, runtime: process.env.XDG_RUNTIME_DIR })
+      : null
+  if (clearOrb) app.once('before-quit', clearOrb)
   win = new BrowserWindow({
     width: 1120,
     alwaysOnTop: true,
@@ -113,6 +118,7 @@ function boot() {
     backgroundColor: '#030916',
     icon: path.join(dist, 'jarvis.png'),
     webPreferences: {
+      additionalArguments: clearOrb ? ['--spatial-glasses'] : [],
       offscreen: process.env.JARVIS_OFFSCREEN === '1',
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -225,6 +231,7 @@ function boot() {
   action('close', () => win.close())
   function pause() {
     host.paused = true
+    clearOrb?.()
     stopMirror()
     emit('suspend')
     host.stop().catch(() => {})

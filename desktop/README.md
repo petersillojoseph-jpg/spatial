@@ -18,6 +18,12 @@ Open **JARVIS** in the app launcher and wait for **Codex ready**. Select **Start
 | Pin | Turn always-on-top on or off |
 | Settings | Choose task model, effort, audio devices, motion and a project folder |
 
+### Optional glasses overlay on Linux
+
+Quit any running Jarvis instance first. Start a fresh build with `SPATIAL_GLASSES=1 npm start` or launch the updated installed app with `SPATIAL_GLASSES=1 "${XDG_DATA_HOME:-$HOME/.local/share}/jarvis-desktop/current/jarvis-desktop" --ozone-platform=x11`. Start a task or voice as usual. You can minimize Jarvis while working. Relaunch without the variable to stop publishing.
+
+While the GNOME companion signals it is ready, Jarvis replaces a single private file in `$XDG_RUNTIME_DIR/spatial-glasses` with a 256 × 160 transparent copy of its orb and a numeric activity code, up to 20 times per second. At rest the frame is blank. The overlay receives no desktop pixels, conversation, task names, microphone audio or input permissions. Suspending, locking, quitting or losing the companion heartbeat clears the feed. Other programs running as your user could read or change this file.
+
 ### Hands-free voice on Linux
 
 Run `bash scripts/install-wake.sh` once for personal use, restart the installed app and enable **Settings → Audio → Listen for “Hey Jarvis”**. Choose a microphone and adjust sensitivity there. The installer verifies pinned downloads under `~/.local/share/jarvis/wake-v1`. The [openWakeWord models](https://github.com/dscripka/openWakeWord/releases/tag/v0.5.1) have [CC BY-NC-SA 4.0 terms](https://creativecommons.org/licenses/by-nc-sa/4.0/). ONNX Runtime Web runs locally in a worker. The downloads stay outside Git.
@@ -119,6 +125,7 @@ Normal builds use the committed `src/hud.wasm`. After editing the Blood sources 
 - `npm run install:linux` builds a standalone per-user launcher with a bundled Electron runtime. Requires desktop-file-utils. Quit an older window before relaunching.
 - `npm test` runs offline session, input and Blood drawing tests.
 - `/usr/bin/python3 tests/screenshot_portal.py` verifies full-screen screenshot requests on a private D-Bus with a simulated portal. Requires dbus-python, PyGObject and dbus-daemon.
+- `npm run build && npm run test:overlay` uses synthetic activity and an isolated Electron window to compare the published pixels to the Blood HUD, including hidden mode. This runs without Codex, a microphone or glasses.
 - `npm run build && npm run test:desktop` checks the actual UI, CLI sign-in and controls in an isolated profile.
 - `TEST_CANVAS=1 npm run test:desktop` blocks both drawing modules in the test window to exercise the original Canvas orb and native controls.
 - `TEST_SCENE=1 TEST_LOOPBACK=1 npm run test:desktop` checks full and compact HUDs, model selection, switches, a simulated generation event, image dragging, sample job states and local WebRTC audio with a fake microphone and test tone. The loopback test replaces voice signaling in the isolated test process. It does not start an online voice session.

@@ -1,8 +1,20 @@
 # Architecture
 
+## Wired Bazzite workspace
+
+The optional [GNOME companion](../glasses/README.md) reads the stock Breezy extension's tracking timestamp, calibration state and active monitor list. It waits for the scene to settle before launching the installed display helper. A private pipe connects the Shell to a supervisor that owns only the extra outputs. Disconnect and extension shutdown release the pipe. A brief grace period allows Breezy to rebuild an active scene.
+
+Breezy owns the pose projection and the textured cylinder. During a Jarvis call the companion adjusts both shader scale and offset uniformly across the monitors. It draws one click-through right margin outside the cloned desktop. The regular desktop app writes only its downsampled transparent orb and a fixed status code while the companion requests it. The views remain independent of the browser rehearsal and the Rust remote desktop bridge.
+
 ## Mac glasses preview
 
 [The glasses entry point](../prototype/threejs/glasses/) keeps three DOM app surfaces mounted in a single clipped, perspective-projected 16:9 view. [Rust](../shared/glasses/layout.rs) supplies angular spacing, drag limits, target scales and synthetic energy through WebAssembly. The existing Blood workspace module supplies the easing curve, light pulse, switch and status plate. The [orb](../shared/orb/README.md) streams Blood vertices through a C buffer into WebGL 2. The preview mounts that canvas directly, avoiding a synchronous copy into another canvas. The host handles only layout, state, local samples and user input. It has no bridge, microphone or live assistant dependency. See the [guide](MAC_PREVIEW.md).
+
+The [cylinder projection](../prototype/threejs/glasses/cylinder.js) uses the calibrated focal ratio and distance to intersect view rays with a vertical cylinder. The host produces a displacement texture when calibration or resolution changes. The filtered surfaces keep the original DOM apps alive. Native input is translated to the source point, with an opposite offset applied before painting. Zero curvature bypasses the filter.
+
+[Profile settings](../prototype/threejs/glasses/profiles.js) are versioned and restricted to numeric preferences, booleans and layout choices. The [lighting sampler](../prototype/threejs/glasses/ambient.js) runs only for the selected monitor when Content lighting is active. It weights visible token colours and a cached 32 × 18 sample of the artwork. Changes coalesce over 90 ms and the three edge colours ease over 480 ms unless reduced motion is selected. The host suspends offscreen app timers and defers editor paints while leaving the original buffers mounted. The music timeline advances by elapsed time when visible again.
+
+[Diagnostics](../prototype/threejs/glasses/diagnostics.js) retain rolling timing samples only while enabled. The optional Mac server reads a single system-wide utilization percentage on demand. [The GPU shader experiment](WAVE_GPU.md) lives entirely in the test harness.
 
 ## Implemented reference
 

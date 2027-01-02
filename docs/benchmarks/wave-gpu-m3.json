@@ -1,0 +1,161 @@
+{
+  "chromium": "154.0.8037.58",
+  "wasmSha256": "dd0b223f827254ffe1cb260cdd826ed6d1657d3fbd1e1501e27e248d424e7559",
+  "adapterSha256": "526633dbf6bcb80d23f5a91b545ccb6be111f92c0fe8993d345dea41f103dc41",
+  "shaderSha256": "f31061fab81f28904674749498a65c44b185c3a2f44d7de247c056646207615a",
+  "trials": 6,
+  "frames": 120,
+  "warmup": 40,
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "multiDraw": true,
+  "samples": [
+    {
+      "t": 0,
+      "energy": 0,
+      "changedPixels": 9,
+      "maxChannel": 25,
+      "meanChannel": 0.0000359,
+      "maxPx": 0.0000592,
+      "meanPx": 0.0000162
+    },
+    {
+      "t": 1.4,
+      "energy": 0,
+      "changedPixels": 1,
+      "maxChannel": 1,
+      "meanChannel": 4e-7,
+      "maxPx": 0.0000871,
+      "meanPx": 0.0000162
+    },
+    {
+      "t": 1.4,
+      "energy": 1,
+      "changedPixels": 17,
+      "maxChannel": 15,
+      "meanChannel": 0.0000608,
+      "maxPx": 0.0001363,
+      "meanPx": 0.000026
+    },
+    {
+      "t": 2.94,
+      "energy": 0.47,
+      "changedPixels": 11,
+      "maxChannel": 20,
+      "meanChannel": 0.0001002,
+      "maxPx": 0.0001168,
+      "meanPx": 0.0000224
+    },
+    {
+      "t": 10.6,
+      "energy": 0.8,
+      "changedPixels": 28,
+      "maxChannel": 61,
+      "meanChannel": 0.0001835,
+      "maxPx": 0.000218,
+      "meanPx": 0.0000324
+    },
+    {
+      "t": 76,
+      "energy": 0.02,
+      "changedPixels": 4,
+      "maxChannel": 1,
+      "meanChannel": 0.0000028,
+      "maxPx": 0.0001169,
+      "meanPx": 0.0000166
+    },
+    {
+      "t": 3600,
+      "energy": 0.9,
+      "changedPixels": 38,
+      "maxChannel": 39,
+      "meanChannel": 0.0003476,
+      "maxPx": 0.0004059,
+      "meanPx": 0.0000318
+    }
+  ],
+  "batches": 218,
+  "head": 158,
+  "ribbon": 21619,
+  "submissions": 28,
+  "originalSubmissions": 27,
+  "staticBytes": 17600,
+  "savedUploadBytes": 605332,
+  "submitMs": {
+    "blood": {
+      "n": 720,
+      "median": 2.6949999,
+      "p95": 2.875
+    },
+    "candidate": {
+      "n": 720,
+      "median": 1.24,
+      "p95": 1.375
+    },
+    "reductionPct": 53.9888668,
+    "pairedMedians": [
+      [
+        2.8599999,
+        1.345
+      ],
+      [
+        2.645,
+        1.255
+      ],
+      [
+        2.6825,
+        1.24
+      ],
+      [
+        2.675,
+        1.24
+      ],
+      [
+        2.6775,
+        1.23
+      ],
+      [
+        2.6625001,
+        1.24
+      ]
+    ]
+  },
+  "syncMs": {
+    "blood": {
+      "n": 720,
+      "median": 3.9400001,
+      "p95": 4.16
+    },
+    "candidate": {
+      "n": 720,
+      "median": 2.465,
+      "p95": 2.5600001
+    },
+    "reductionPct": 37.4365483,
+    "pairedMedians": [
+      [
+        4.095,
+        2.495
+      ],
+      [
+        3.895,
+        2.4375
+      ],
+      [
+        3.9349999,
+        2.47
+      ],
+      [
+        3.9175,
+        2.465
+      ],
+      [
+        3.9425,
+        2.46
+      ],
+      [
+        3.925,
+        2.475
+      ]
+    ]
+  }
+}

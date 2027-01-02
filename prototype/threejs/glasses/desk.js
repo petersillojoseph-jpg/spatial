@@ -1,3 +1,7 @@
+import { createBend } from './cylinder.js'
+import { createDiagnostics } from './diagnostics.js'
+import { openProfiles } from './profiles.js'
+import { createAmbient } from './ambient.js'
 import { mountApps } from './apps.js'
 import { ink } from '../src/ink.js'
 import * as orb from '../src/bloodOrb.js'
@@ -9,10 +13,13 @@ const field = el('field')
 const states = ['Listening', 'Thinking', 'Speaking', 'Muted']
 const names = ['Browser', 'Editor', 'Music']
 const modes = {
-  code: 'Three monitors with a gentle curve.',
-  focus: 'Stay on this monitor. Other apps keep their place.',
-  cinema: 'A wider curve with fewer controls and a quieter glow.',
+  code: 'Turn left or right between three monitors.',
+  focus: 'Stay on this monitor until you switch layouts.',
+  cinema: 'A wider curve with the position dots hidden.',
 }
+const profiles = openProfiles()
+const diagnostics = createDiagnostics()
+let settings, undo, ambient, apps, step, distance, bend, sampling = -1
 const colors = [[119, 213, 209], [111, 170, 255], [252, 139, 78]]
 const pressed = (button, value) => button.setAttribute('aria-pressed', String(value))
 let surface = el('orb')
@@ -79,6 +86,22 @@ function drawSwitch() {
   el('light').setAttribute('aria-checked', String(light))
 }
 
+function mapDisplay() {
+  el('monitor-label').textContent = names[position]
+  el('separation').textContent = mode === 'focus' ? 'Focus locked' : step.toFixed(1) + '° per turn'
+  const half = 22 / distance
+  const spacing = 52 + settings.gap * 1.25
+  const tilt = 7 * settings.curve / 100
+  const outline = 'M-' + half + ' 0 Q0 ' + tilt + ' ' + half + ' 0 v10 Q0 ' + (10 + tilt) + ' -' + half + ' 10 Z'
+  for (const [i, path] of [...el('outlines').children].entries()) {
+    const offset = i - 1
+    path.setAttribute('d', outline)
+    path.setAttribute('transform', 'translate(' + (95 + spacing * offset) + ' ' + (6 + 14 * Math.abs(offset)) + ') rotate(' + (offset * 19) + ')')
+    path.classList.toggle('selected', position === i)
+    path.style.opacity = mode === 'focus' && i !== position ? .22 : 1
+  }
+}
+
 function monitor() {
   el('home').textContent = names[position]
   el('prev').disabled = position === 0 || mode === 'focus'
@@ -87,17 +110,138 @@ function monitor() {
   titles.forEach((item, i) => pressed(item, position === i))
   root.style.setProperty('--ice', colors[position].join(' '))
   root.dataset.monitor = names[position]
+  mapDisplay()
+  updateLighting()
 }
 
-function setMode(id) {
-  mode = root.dataset.mode = id
-  for (const b of document.querySelectorAll('#presets button')) pressed(b, b.dataset.mode === id)
-  el('detail').textContent = modes[id]
-  const path = el(id === 'cinema' ? 'wide' : 'bow').firstElementChild.getAttribute('d')
-  screens.forEach(s => s.querySelector('.screen-edge path').setAttribute('d', path))
-  monitor()
+function storageNote() {
+  el('storage').textContent = profiles.persistent ? 'Saved on this device' : 'This session only'
+}
+function save() {
+  undo = null
+  el('reset-profile').textContent = 'Reset profile'
+  profiles.save()
+  storageNote()
+}
+function showValue(field) {
+  const input = el(field)
+  const value = settings[field]
+  const label = field === 'distance' ? (value/100).toFixed(2) + '×'
+    : field === 'gap' ? value + '°' : (field === 'curve' && value === 0 ? 'Flat' : value + '%')
+  input.value = value
+  input.setAttribute('aria-valuetext', label)
+  input.nextElementSibling.textContent = label
+  input.style.setProperty('--fill', 100 * (value - input.min) / (input.max - input.min) + '%')
+}
+
+function calibrate() {
+  distance = settings.distance / 100
+  step = engine.calibrated_step(distance, settings.gap)
+  turn = null
+  yaw = (position - 1) * step
+  tick = null
+  el('projection').style.setProperty('--type-scale', settings.text / 100)
+  bend.calibrate(engine.focal_ratio(), distance, settings.curve / 100, width)
+  mapDisplay()
+  ambient.refresh()
+  schedule()
+}
+
+function displayTints(zones) {
+  for (const [i, side] of ['west', 'north', 'east'].entries()) {
+    const rgb = zones[i].join(' ')
+    field.style.setProperty('--' + side, rgb)
+    el('swatches').style.setProperty('--' + side, rgb)
+  }
+}
+function updateLighting() {
+  const match = light && settings.match
+  root.dataset.match = match
+  root.dataset.dark = !light || !settings.intensity
+  root.dataset.calm = reduce.checked
+  el('lighting').hidden = !light
+  pressed(el('content'), settings.match)
+  pressed(el('preset'), !settings.match)
+  field.style.setProperty('--shine', (light ? settings.intensity * .0065 : 0).toFixed(3))
+  const sample = match && settings.intensity && !document.hidden ? position : -1
+  if (sample !== sampling) {
+    sampling = sample
+    ambient.select(sample)
+  }
+  if (!match) displayTints(Array(3).fill(colors[position]))
   pulseAt = 0
   schedule()
+}
+
+function restoreProfile() {
+  settings = profiles.current
+  const index = profiles.index
+  root.dataset.profile = settings.name
+  position = settings.position
+  mode = root.dataset.mode = settings.mode
+  light = settings.light
+  for (const b of el('profiles').children) pressed(b, Number(b.dataset.profile) === index)
+  for (const b of el('presets').children) pressed(b, b.dataset.mode === mode)
+  for (const field of ['curve','distance','gap','text','intensity']) showValue(field)
+  el('detail').textContent = modes[mode]
+  drawSwitch()
+  calibrate()
+  monitor()
+  storageNote()
+}
+
+function chooseProfile(index) {
+  if (index === profiles.index) return
+  profiles.select(index)
+  restoreProfile()
+  save()
+}
+
+function bindProfiles() {
+  for (const b of el('profiles').children) b.onclick = () => chooseProfile(Number(b.dataset.profile))
+  for (const b of el('presets').children) b.onclick = () => {
+    if (settings.mode === b.dataset.mode) return
+    settings.mode = b.dataset.mode
+    settings.curve = {code:35, focus:0, cinema:100}[settings.mode]
+    restoreProfile()
+    save()
+  }
+  el('reset-profile').onclick = () => {
+    if (undo) {
+      Object.assign(settings, undo)
+      save()
+    } else {
+      undo = { ...settings }
+      profiles.reset()
+      profiles.save()
+      el('reset-profile').textContent = 'Undo reset'
+    }
+    restoreProfile()
+  }
+  for (const input of palette.querySelectorAll('input[type=range]')) {
+    input.oninput = () => {
+      settings[input.id] = input.valueAsNumber
+      showValue(input.id)
+      if (input.id === 'intensity') updateLighting()
+      else calibrate()
+    }
+    input.onchange = save
+  }
+  el('light').onclick = () => {
+    settings.light = light = !light
+    drawSwitch()
+    updateLighting()
+    save()
+  }
+  for (const id of ['content','preset']) el(id).onclick = () => {
+    settings.match = id === 'content'
+    updateLighting()
+    save()
+  }
+  document.addEventListener('visibilitychange', () => {
+    screens.forEach((screen, i) => apps.setVisible(i, !document.hidden && screen.style.visibility === 'visible'))
+    updateLighting()
+  })
 }
 
 function animate(from, to, duration) {
@@ -108,10 +252,15 @@ function motion(item, now) {
   return t === 1 ? item.to : item.from + (item.to - item.from) * workspace.hud_fold(t)
 }
 
-function lookAt(index) {
+function lookAt(index, at = performance.now()) {
   if (mode === 'focus') return
   position = Math.max(0, Math.min(2, index))
-  turn = animate(yaw, (position - 1) * engine.step_degrees(), 370)
+  if (position !== settings.position) {
+    settings.position = position
+    save()
+  }
+  diagnostics.beginTurn(at)
+  turn = animate(yaw, (position - 1) * step, 370)
   monitor()
   pulseAt = 0
   schedule()
@@ -142,6 +291,7 @@ function fit() {
   const nextWidth = field.getBoundingClientRect().width
   if (drag && width !== nextWidth) el('desk').releasePointerCapture(drag.id)
   width = nextWidth
+  if (settings) bend.calibrate(engine.focal_ratio(), distance, settings.curve / 100, width)
   el('projection').style.perspective = engine.focal_ratio() * width + 'px'
   schedule()
 }
@@ -151,17 +301,20 @@ function project() {
   // their DOM nodes or rebuilding their edit buffers. CSS maps pointer hits.
   const focal = engine.focal_ratio() * width
   for (const [i, screen] of screens.entries()) {
-    const angle = (i - 1) * engine.step_degrees() - yaw
-    const visible = Math.abs(angle) < engine.step_degrees() - 1.95
+    const angle = (i - 1) * step - yaw
+    const visible = Math.abs(angle) < step - settings.gap + .05
+    apps.setVisible(i, visible && !document.hidden)
     screen.style.visibility = visible ? 'visible' : 'hidden'
     screen.inert = !visible || i !== position
-    if (visible) screen.style.transform = Math.abs(angle) < .001 ? 'none' :
-      'translateZ(' + focal + 'px) rotateY(' + (-angle) + 'deg) translateZ(' + (-focal) + 'px)'
+    if (visible) screen.style.transform = Math.abs(angle) < .001
+      ? (distance === 1 ? 'none' : 'scale(' + (1 / distance) + ')')
+      : 'translateZ(' + focal + 'px) rotateY(' + (-angle) + 'deg) translateZ(' + (-focal * distance) + 'px)'
   }
   const transform = space ? 'scale(' + (1 - space) + ')' : 'none'
-  el('projection').style.transform = el('rim').style.transform = transform
+  el('projection').style.transform = transform
+  el('rim').style.transform = 'translateX(' + (-50 * space) + '%) scale(' + ((1 - space) / distance) + ')'
   el('position').style.left = (1 - space) * 50 + '%'
-  el('position').style.bottom = (6 + 44 * space) + '%'
+  el('position').style.bottom = (50 - 44 * (1 - space) / distance) + '%'
   el('position').style.opacity = turn || drag ? 0 : 1
   el('blue').style.left = (92 - 100 * space) + '%'
   field.style.setProperty('--space', Math.max(.1,space) * 100 + '%')
@@ -179,7 +332,7 @@ function illuminate(now) {
   if (evening) { tint[0] += 15; tint[2] -= 14 }
   const gain = light && space ? Math.min(1, 10 * space) * (.16 + energy * .49) : 0
   root.style.setProperty('--ice', tint.join(' '))
-  root.style.setProperty('--halo', light ? (power * (.9 + pulse * .21)).toFixed(3) : '0')
+  root.style.setProperty('--halo', light ? (power * (.9 + pulse * .21) * settings.intensity / 55).toFixed(3) : '0')
   root.style.setProperty('--gain', gain.toFixed(3))
   el('blue').style.opacity = gain
   pulseAt = now + (active ? 80 : 250)
@@ -229,11 +382,13 @@ function render(now) {
   request = 0
   const delta = Math.max(0, Math.min(.05, (now - last) / 1000))
   last = now
+  const previousYaw = yaw
   if (turn) { yaw = motion(turn, now); if (yaw === turn.to) turn = null }
   if (dock) { space = motion(dock, now); if (space === dock.to) { dock = null; pulseAt = 0 } }
   // Once settled, no monitor transforms or hit targets need updating.
   const key = [yaw, space, width, position, !!turn, !!drag].join(':')
   if (tick !== key) { tick = key; project() }
+  diagnostics.progress(previousYaw !== yaw, !turn)
   if (active) drawOrb(now, delta)
   illuminate(now)
   if (turn || dock || (active && !reduce.checked)) schedule()
@@ -252,9 +407,9 @@ function hideBar(hide) {
   el('reveal').hidden = !hide
 }
 function bind() {
-  el('prev').onclick = () => lookAt(position - 1)
+  el('prev').onclick = e => lookAt(position - 1, e.timeStamp)
   el('home').onclick = () => lookAt(1)
-  el('next').onclick = () => lookAt(position + 1)
+  el('next').onclick = e => lookAt(position + 1, e.timeStamp)
   el('summon').onclick = summon
   el('optics').onclick = toggleView
   el('switcher').onclick = () => palette.showModal()
@@ -271,26 +426,31 @@ function bind() {
         dialog.close()
     }
   }
-  for (const b of document.querySelectorAll('#presets button')) b.onclick = () => setMode(b.dataset.mode)
-  el('light').onclick = () => { light = !light; drawSwitch(); pulseAt = 0; schedule() }
+  bindProfiles()
   for (const id of ['compact','roomy','size']) el(id).onclick = () => {
     roomy = id === 'size' ? !roomy : id === 'roomy'
     requestDock()
   }
   selection.onchange = () => { since = performance.now(); stage = -1; schedule() }
-  reduce.onchange = () => { stage = -1; pulseAt = 0; schedule() }
+  reduce.onchange = () => { stage = -1; updateLighting() }
   el('reveal').onclick = () => hideBar(false)
   document.addEventListener('keydown', e => {
-    if (blocked() || drag || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+    if (guide.open || drag || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
     const key = e.key.toLowerCase()
+    if (!e.repeat && /^[123]$/.test(key) && (palette.open || !e.target.closest('textarea,input,select,[contenteditable=true]'))) {
+      e.preventDefault()
+      chooseProfile(Number(key) - 1)
+      return
+    }
+    if (blocked()) return
     if (e.target.closest('textarea,input,select,[contenteditable=true]')) {
       if (key === 'escape') e.target.blur()
       return
     }
     const command = {
-      j:summon, a:() => el('size').click(), c:() => lookAt(1), v:toggleView,
+      d:diagnostics.toggle, j:summon, a:() => el('size').click(), c:() => lookAt(1), v:toggleView,
       w:() => el('switcher').click(), '?':() => el('help').click(),
-      arrowleft:() => lookAt(position - 1), arrowright:() => lookAt(position + 1),
+      arrowleft:() => lookAt(position - 1, e.timeStamp), arrowright:() => lookAt(position + 1, e.timeStamp),
       h:() => hideBar(!el('controls').hidden),
       escape:() => { if (active) summon(); else if (el('controls').hidden) hideBar(false); else if (display) toggleView() },
     }[key]
@@ -307,14 +467,14 @@ function bind() {
   }
   desk.onpointermove = e => {
     if (drag?.id !== e.pointerId) return
-    yaw = engine.drag_yaw(drag.initial, (e.clientX - drag.x) / width)
+    yaw = engine.calibrated_drag(drag.initial, (e.clientX - drag.x) / width, distance, settings.gap)
     schedule()
   }
   desk.onlostpointercapture = e => {
     if (drag?.id !== e.pointerId) return
     drag = null
     desk.classList.remove('dragging')
-    lookAt(engine.nearest(yaw))
+    lookAt(engine.calibrated_nearest(yaw, distance, settings.gap))
   }
   // Never steal keyboard focus from the editor just to preview an orb.
   for (const id of ['summon','size','optics']) el(id).addEventListener('mousedown', e => e.preventDefault())
@@ -331,16 +491,18 @@ function bind() {
 }
 
 async function start() {
-  mountApps(screens)
+  apps = mountApps(screens)
+  ambient = createAmbient(screens, displayTints)
   for (const [i, screen] of screens.entries()) {
     edge(screen)
     const b = document.createElement('button')
     b.setAttribute('aria-label', 'Look at ' + names[i])
     b.title = names[i]
-    b.onclick = () => lookAt(i)
+    b.onclick = e => lookAt(i, e.timeStamp)
     titles.push(b)
     el('position').append(b)
   }
+  bend = createBend(screens)
   const [layout, controls] = await Promise.all([
     compile(new URL('./layout.wasm',import.meta.url)),
     compile(new URL('../src/workspace.wasm',import.meta.url)),
@@ -353,9 +515,8 @@ async function start() {
   hud = new WebAssembly.Instance(controls, { env:inkTarget('light') }).exports
   bind()
   fit()
-  setMode(mode)
+  restoreProfile()
   requestDock()
-  drawSwitch()
   root.dataset.view = 'room'
   root.dataset.ready = 'true'
   if (!orb.canDrawBlood()) warn('The Blood module could not load. Open the standalone preview or run the local server.')

@@ -4,6 +4,18 @@
 
 The Python server binds to loopback. Its source and build roots exclude repository configuration. Application assets, silent analyser and interaction logic are local. Browser storage contains the desk snapshot and gesture preferences on that origin. Clearing site data removes them. Capture creates a local image. Use sample content when presenting. No microphone or remote input permission is needed.
 
+## Mac glasses preview
+
+Only profile preferences and monitor indices go into local storage. The light sampler uses bundled art and syntax colour styles. It never requests a screen, camera or microphone. The timing overlay keeps durations in memory without recording keys or text.
+
+The standard server and offline HTML have no GPU endpoint. The optional `npm run start:gpu` server accepts only loopback requests with the expected host and diagnostics header. It runs a fixed `ioreg` query at most about once a second while the panel polls, discards registry output and returns only a system-wide percentage or null. Other applications contribute to that number. No elevated access is required. Stop the server with Control-C when done.
+
+## Wired GNOME companion
+
+Enable the [extension](../glasses/README.md) only in a trusted GNOME session. Shell extensions run with the user's desktop privileges. Breezy manages driver access and uses Mutter and local PipeWire for requested virtual displays. The companion opens no network socket and does not request input control or existing screen contents. It reads the freshness of the latest pose without saving it.
+
+Jarvis requires a separate opt-in launch. Its regular desktop permissions and online features still apply. Only the isolated orb pixels and a bounded numeric state go to a private per-user runtime directory. Programs with the same user ID could inspect or alter those files. Frames expire after 2.5 seconds and contain no transcript or raw audio. Removing the glasses does not stop a call. End it through Jarvis.
+
 ## Screen bridge experiment
 
 The [foreground bridge](../bazzite-bridge/README.md) serves a local receiver for mirror and preview. Only the stream command accepts an explicit LAN address. Use it on a trusted LAN. Its private IPv4 mode relies on manually comparing the self-signed certificate fingerprint with the host terminal before pairing. The one-time code travels through that authenticated TLS connection. Loopback signalling is plaintext and assumes a trusted local machine. There is no remembered device identity. A peer can exhaust the five attempts and require a new session.

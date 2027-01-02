@@ -8,7 +8,8 @@ root = Path(__file__).resolve().parents[1]
 data = root / "docs" / "benchmarks"
 chart = data / "Spatial-Mac-Benchmarks.html"
 embedded = json.loads(chart.read_text().split("const all=", 1)[1].splitlines()[0])
-for key, file in [("mac", "preview-m3.json"), ("orb", "orb-m3.json")]:
+for key, file in [("mac", "preview-m3.json"), ("orb", "orb-m3.json"),
+                  ("wave", "wave-gpu-m3.json"), ("desk", "desk-m3.json")]:
     if embedded[key] != json.loads((data / file).read_text()):
         raise ValueError(f"Chart data differs from {file}")
 

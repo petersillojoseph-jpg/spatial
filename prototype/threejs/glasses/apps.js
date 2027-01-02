@@ -107,12 +107,18 @@ function editor(app) {
     folder.setAttribute('aria-expanded', String(!list.hidden))
   }
 
+  let visible = true,
+    pendingPaint = false
   function sync(input) {
+    if (!visible || input.hidden || source.hidden) return
     lines.scrollTop = input.scrollTop
     lines.scrollLeft = input.scrollLeft
     gutter.scrollTop = input.scrollTop
   }
   function paint(input) {
+    if (input.hidden || source.hidden) return
+    pendingPaint = !visible
+    if (pendingPaint) return
     const count = input.value.split('\n').length
     gutter.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n')
     lines.innerHTML = highlight(input.value) + ' '
@@ -132,9 +138,7 @@ function editor(app) {
     input.setAttribute('aria-description', name + ' • Changes last for this preview session.')
     input.value = files[name]
     input.addEventListener('input', () => paint(input))
-    input.addEventListener('scroll', () => {
-      if (!input.hidden) sync(input)
-    })
+    input.addEventListener('scroll', () => sync(input))
     list.children[i].onclick = () => open(i)
     source.append(input)
     return input
@@ -161,6 +165,12 @@ function editor(app) {
   }
   reopen.onclick = () => open(current)
   open(0, false)
+  return (shown) => {
+    visible = shown
+    if (!visible) return
+    if (pendingPaint) paint(buffers[current])
+    else sync(buffers[current])
+  }
 }
 
 function browser(app) {
@@ -204,6 +214,7 @@ const tracks = [
   ['Distant Shore', 'Low Tide', 206],
   ['First Light', 'Lumen', 294],
 ]
+const playlistDuration = tracks.reduce((total, track) => total + track[2], 0)
 const time = (seconds) => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
 
 function music(app) {
@@ -234,65 +245,87 @@ function music(app) {
   const seek = app.querySelector('input')
   let index = 0,
     playing = true,
+    visible = true,
     offset = 102,
     start = performance.now(),
     timer
-  const seconds = () => offset + (playing ? (performance.now() - start) / 1000 : 0)
+  // The silent clock keeps running offscreen. Skip complete loops before
+  // resolving the current track, even after a long background interval.
+  function advance() {
+    const now = performance.now()
+    if (playing) {
+      offset = (offset + (now - start) / 1000) % playlistDuration
+      while (offset >= tracks[index][2]) {
+        offset -= tracks[index][2]
+        index = (index + 1) % tracks.length
+      }
+    }
+    start = now
+  }
   function update() {
-    const value = seconds()
-    if (playing && value >= tracks[index][2]) return select(index + 1, 0)
-    elapsed.textContent = time(value)
-    seek.value = Math.floor(value)
-    seek.setAttribute('aria-valuetext', time(value) + ' of ' + total.textContent)
+    clearTimeout(timer)
+    if (!visible) return
+    advance()
+    if (app.dataset.track !== String(index)) {
+      const [name, artist, length] = tracks[index]
+      app.dataset.track = index
+      app.querySelector('h1').textContent = name
+      app.querySelector('p').textContent = artist
+      total.textContent = time(length)
+      seek.max = length
+    }
+    elapsed.textContent = time(offset)
+    seek.value = Math.floor(offset)
+    seek.setAttribute('aria-valuetext', time(offset) + ' of ' + total.textContent)
     seek.style.setProperty('--progress', (seek.value / seek.max) * 100 + '%')
+    if (playing) timer = setTimeout(update, Math.ceil((1 - (offset % 1)) * 1000))
   }
   function select(i, position) {
     index = (i + tracks.length) % tracks.length
     offset = position
     start = performance.now()
-    const [name, artist, length] = tracks[index]
-    app.dataset.track = index
-    app.querySelector('h1').textContent = name
-    app.querySelector('p').textContent = artist
-    total.textContent = time(length)
-    seek.max = length
     update()
   }
   function state() {
     toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play')
     toggle.innerHTML = playing ? pause : play
-    clearInterval(timer)
-    if (playing) timer = setInterval(update, 1000)
+    update()
   }
   toggle.onclick = () => {
-    offset = seconds()
-    start = performance.now()
+    advance()
     playing = !playing
     state()
-    update()
   }
   prev.onclick = () => select(index - 1, 0)
   next.onclick = () => select(index + 1, 0)
-  seek.oninput = () => {
-    offset = Number(seek.value)
-    start = performance.now()
+  seek.oninput = () => select(index, Number(seek.value))
+  state()
+  return (shown) => {
+    visible = shown
     update()
   }
-  select(0, offset)
-  state()
-  return () => clearInterval(timer)
 }
 
+// The host reports which monitors are on screen. Keep their DOM and edit
+// buffers mounted when hidden, and release all timers on final cleanup.
 export function mountApps(screens) {
-  const cleanups = [browser, editor, music].map((setup, i) => {
+  const apps = [browser, editor, music].map((setup, i) => {
     const app = document.createElement('div')
     app.className = 'sample-app sample-' + ['browser', 'editor', 'music'][i]
     screens[i].append(app)
-    const stop = setup(app)
-    return () => {
-      stop?.()
+    return { app, visible: true, setVisible: setup(app) }
+  })
+  function cleanup() {
+    for (const { app, setVisible } of apps.splice(0)) {
+      setVisible?.(false)
       app.remove()
     }
-  })
-  return () => cleanups.forEach((cleanup) => cleanup())
+  }
+  cleanup.setVisible = (index, shown) => {
+    const item = apps[index]
+    if (!item || item.visible === shown) return
+    item.visible = shown
+    item.setVisible?.(shown)
+  }
+  return cleanup
 }

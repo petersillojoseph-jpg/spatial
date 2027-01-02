@@ -10,6 +10,7 @@
     "start": "npm run build && electron .",
     "test": "node --test tests/*.test.cjs",
     "install:linux": "bash scripts/install-linux.sh",
+    "test:overlay": "electron scripts/orb-smoke.cjs",
     "test:desktop": "electron scripts/desktop-smoke.cjs",
     "test:voice": "TEST_VOICE=1 TEST_CHAT=1 TEST_HANDS=1 electron scripts/desktop-smoke.cjs"
   },

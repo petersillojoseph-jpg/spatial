@@ -12,8 +12,17 @@
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
-  <clipPath id="bow" clipPathUnits="objectBoundingBox"><path d="M.019 .003 Q.5 .035 .981 .003 Q.999 .002 .999 .035 L.999 .965 Q.999 .998 .981 .997 Q.5 .965 .019 .997 Q.001 .998 .001 .965 L.001 .035 Q.001 .002 .019 .003 Z"/></clipPath>
-  <clipPath id="wide" clipPathUnits="objectBoundingBox"><path d="M.019 .003 Q.5 .091 .981 .003 Q.999 .002 .999 .035 L.999 .965 Q.999 .998 .981 .997 Q.5 .909 .019 .997 Q.001 .998 .001 .965 L.001 .035 Q.001 .002 .019 .003 Z"/></clipPath>
+  <clipPath id="bow" clipPathUnits="objectBoundingBox"><path/></clipPath>
+  <filter id="cylinder" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feOffset in="SourceGraphic" result="flat" />
+    <feImage preserveAspectRatio="none" result="map" />
+    <feDisplacementMap in="flat" in2="map" xChannelSelector="R" yChannelSelector="G" result="a"/>
+    <feComponentTransfer in="map" result="south">
+      <feFuncG type="linear" />
+    </feComponentTransfer>
+    <feDisplacementMap in="flat" in2="south" xChannelSelector="B" yChannelSelector="G" result="b"/>
+    <feComposite operator="arithmetic" k2=".5" k3=".5" in="a" in2="b" />
+  </filter>
 </defs></svg>
 <div id="room" aria-hidden="true"></div>
 <main id="desk" aria-label="Virtual workspace">
@@ -55,15 +64,58 @@
     <i></i><button id="size" title="Switch Jarvis size (A)">Compact</button>
   </div>
 </nav>
+<aside id="metrics" class="glass" aria-label="Frame diagnostics" hidden>
+  <div title="95th percentile of the latest 120 animation intervals"><small>Frame p95</small><b id="frame-time">—</b></div>
+  <div title="Editor input to next animation callback, 95th percentile"><small>Typing p95</small><b id="type-time">—</b></div>
+  <div title="Last turn command to first visible transform update"><small>Turn start</small><b id="turn-start">—</b></div>
+  <div title="Last turn command to completion, including the 370 ms animation"><small>Settled</small><b id="turn-end">—</b></div>
+  <div title="Mac-wide GPU usage, including other apps. Requires the optional local GPU server."><small>System GPU</small><b id="gpu-use">Server only</b></div>
+  <button id="metrics-reset" title="Clear timing samples" aria-label="Reset measurements">↺</button>
+  <button id="metrics-close" aria-label="Close diagnostics" title="Close diagnostics (D)">×</button>
+</aside>
 <dialog id="palette" class="glass" aria-labelledby="wstitle">
   <header><h1 id="wstitle">Workspace</h1><button class="close" aria-label="Close workspace">esc</button></header>
-  <div id="presets">
-    <button data-mode="code" aria-pressed="true"><svg viewBox="0 0 100 48"><path d="M3 11 27 6v32L3 43Zm70-5 24 5v32l-24-5Z"/><rect x="32" y="6" width="36" height="32" rx="2"/></svg>Code</button>
-    <button data-mode="focus" aria-pressed="false"><svg viewBox="0 0 100 48"><rect x="19" y="6" width="62" height="36" rx="3"/></svg>Focus</button>
-    <button data-mode="cinema" aria-pressed="false"><svg viewBox="0 0 100 48"><path d="M6 6Q50 14 94 6V42Q50 34 6 42Z"/></svg>Cinema</button>
+  <div id="profiles" role="group" aria-label="Workspace profiles">
+    <button data-profile="0" aria-label="Coding" aria-keyshortcuts="1" title="Coding (1)"><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Coding</button>
+    <button data-profile="1" aria-label="Study" aria-keyshortcuts="2" title="Study (2)"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></svg>Study</button>
+    <button data-profile="2" aria-label="Entertainment" aria-keyshortcuts="3" title="Entertainment (3)"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 8 6 4-6 4Z"/></svg>Entertainment</button>
+  </div>
+  <div id="profile-note"><span id="storage">Saved on this device</span><button id="reset-profile" title="Restore the selected profile">Reset profile</button></div>
+  <div class="setting layout-row">
+    <span>Layout</span>
+    <div class="pair" id="presets" role="group" aria-label="Layout">
+      <button data-mode="code">Standard</button>
+      <button data-mode="focus">Focus</button>
+      <button data-mode="cinema">Cinema</button>
+    </div>
   </div>
   <p id="detail"></p>
+  <section id="calibration" aria-label="Display calibration">
+    <h2>Display calibration</h2>
+    <div id="map">
+      <svg viewBox="0 0 190 46" fill="none" aria-hidden="true">
+        <path id="seating" d="M4 35Q95 -22 186 35" stroke="currentColor" stroke-dasharray="2 4"/>
+        <g id="outlines"><path/><path/><path/></g>
+        <circle cx="95" cy="40" r="2.4" fill="currentColor"/>
+      </svg>
+      <div><b id="monitor-label"></b><span id="separation"></span></div>
+    </div>
+    <label for="curve">Curvature<input id="curve" type="range" min="0" max="100" step="1"><output for="curve"></output></label>
+    <label for="distance">Distance<input id="distance" type="range" min="100" max="150" step="1"><output for="distance"></output></label>
+    <label for="gap">Spacing<input id="gap" type="range" min="1" max="12" step="1"><output for="gap"></output></label>
+    <label for="text">Text size<input id="text" type="range" min="85" max="130" step="1"><output for="text"></output></label>
+  </section>
   <button id="light" role="switch" aria-checked="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>Adaptive light<canvas width="146" height="86" aria-hidden="true"></canvas></button>
+  <div id="lighting">
+    <div class="setting">
+      <div class="pair" role="group" aria-label="Light source">
+        <button id="content" title="Match the displayed sample content">Content</button>
+        <button id="preset" title="Use a fixed colour for each monitor">Preset</button>
+      </div>
+      <div id="swatches" role="img" aria-label="Left, top and right edge colours"><i></i><i></i><i></i></div>
+    </div>
+    <label for="intensity">Intensity<input id="intensity" type="range" min="0" max="100" step="1"><output for="intensity"></output></label>
+  </div>
   <div class="setting"><span>Jarvis space</span><div class="pair"><button id="compact">Compact</button><button id="roomy">Roomy</button></div></div>
 </dialog>
 <dialog id="guide" class="glass" aria-labelledby="gtitle">
@@ -72,10 +124,12 @@
   <div id="keys">
     <div>Look left or right <kbd>← &nbsp; →</kbd></div><div>Return to editor <kbd>C</kbd></div>
     <div>Show or end Jarvis <kbd>J</kbd></div><div>Change orb size <kbd>A</kbd></div>
-    <div>Workspace presets <kbd>W</kbd></div><div>Room or display view <kbd>V</kbd></div>
+    <div>Workspace and calibration <kbd>W</kbd></div><div>Coding, Study, Entertainment <kbd>1 &nbsp; 2 &nbsp; 3</kbd></div><div>Room or display view <kbd>V</kbd></div>
     <div>Hide or show toolbar <kbd>H</kbd></div><div>Leave editor or dismiss <kbd>Esc</kbd></div>
   </div>
-  <p>The editor, story and music player use local sample content. Jarvis runs a silent visual rehearsal. No microphone, camera, account or desktop access.</p>
+  <p>Profiles save display settings and the last monitor locally. Content lighting follows the preview’s images and interface colours. The editor, story and music player use local samples. Jarvis runs a silent visual rehearsal. No microphone, camera, account or desktop access.</p>
+  <div class="setting"><label for="measure-desk">Frame diagnostics <kbd>D</kbd></label><input type="checkbox" id="measure-desk"></div>
+  <small>Typing and turns measure browser response. The optional local Mac server can also show system-wide GPU use.</small>
   <div class="setting"><span>Renderer</span><output id="backend"></output></div>
   <div class="setting"><span>Reduce motion</span><input type="checkbox" id="reduce" aria-label="Reduce motion"></div>
 </dialog>
