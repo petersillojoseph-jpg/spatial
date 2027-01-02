@@ -10,11 +10,29 @@ Only profile preferences and monitor indices go into local storage. The light sa
 
 The standard server and offline HTML have no GPU endpoint. The optional `npm run start:gpu` server accepts only loopback requests with the expected host and diagnostics header. It runs a fixed `ioreg` query at most about once a second while the panel polls, discards registry output and returns only a system-wide percentage or null. Other applications contribute to that number. No elevated access is required. Stop the server with Control-C when done.
 
-## Wired GNOME companion
+## Wired workspace
 
-Enable the [extension](../glasses/README.md) only in a trusted GNOME session. Shell extensions run with the user's desktop privileges. Breezy manages driver access and uses Mutter and local PipeWire for requested virtual displays. The companion opens no network socket and does not request input control or existing screen contents. It reads the freshness of the latest pose without saving it.
+Use only a trusted launcher and desktop account. [GNOME](../glasses/README.md) and [KDE Plasma](../glasses/KDE.md) use the installed Breezy software and its existing access. No root privileges, driver installation, automatic sign-out or new network service are required by the companion. Save work before changing displays, since the window manager may move windows.
 
-Jarvis requires a separate opt-in launch. Its regular desktop permissions and online features still apply. Only the isolated orb pixels and a bounded numeric state go to a private per-user runtime directory. Programs with the same user ID could inspect or alter those files. Frames expire after 2.5 seconds and contain no transcript or raw audio. Removing the glasses does not stop a call. End it through Jarvis.
+Workspace stores per-desktop monitor count, curvature preference, Jarvis placement, size and resume choice in a private `workspace.json` under its Electron user data directory. Resume applies when Workspace opens. An optional Applications shortcut points to the extracted launcher. Remove it before moving or deleting that folder.
+
+### GNOME
+
+Shell extensions run with your desktop privileges. `prepare` installs or refreshes the marked per-user companion under the GNOME extension directory. It refuses unknown files or linked installation targets. It can stage the companion while Breezy is disabled. Enabling Breezy is a separate user choice. The companion checks the freshness of Breezy's tracking data without saving poses. It requests missing outputs through owned helper processes and local PipeWire streams. It requests no input control or existing screen contents. Detach restores the requested wrapping preferences where possible.
+
+The private `$XDG_RUNTIME_DIR/spatial-glasses` directory has mode `0700`. Settings in `preferences.json` have mode `0600` and contain only the placement, size, screen count and curve flag. The version 2 status report includes timing, monitor counts and connection state. The `active` marker requests frames from an explicitly launched Jarvis. The latest `orb.rgba` contains a timestamp, an activity code and one 256 × 160 transparent texture. It contains no transcript, raw audio, desktop capture or camera feed. A frame expires for display after 2.5 seconds. Expiry does not guarantee immediate file deletion. Processes under the same user account can inspect or replace runtime files.
+
+### KDE Plasma
+
+The host adapter checks connector and USB metadata and asks KWin for the current effect and display state. It reports counts and status without persisting device identifiers. Starting can add virtual displays. Stopping automatic setup leaves existing outputs under Breezy's control.
+
+The optional XWayland window reads only placement and size from private `desktop-hud.json`. A sandboxed renderer receives the original orb and a bounded status over local Electron IPC. This route writes no pixel files. It queries the display containing the pointer and KDE's screensaver state. It takes no focus or input. The HUD may be visible on a regular monitor, in screenshots and to desktop recording tools. Choose Off for private presentations. Hiding either HUD or disconnecting glasses leaves calls running until ended in Jarvis.
+
+### Standalone Build
+
+Opening Build enumerates eligible local sources under the working folder. The view limits scanning to 5,000 entries, 500 files, 12 nested directories and a 16 MiB read budget. Each source must be UTF-8, at most 256 KiB and at most 5,000 lines. Links, hidden entries, common dependencies, generated outputs and likely secrets are excluded. Filename and content filters can miss sensitive data. Choose a project folder that is safe to show.
+
+Selecting up to 500 lines validates the saved revision and sends only a relative path and line numbers as context for the existing Codex voice session. Selection does not submit a task. Clearing or leaving Build removes the active target. A typed instruction can include the same reference. This local viewer does not restrict the permissions of a task you subsequently authorize. The existing assistant can read and modify files under its usual full-access policy. Camera and microphone controls remain separate.
 
 ## Screen bridge experiment
 

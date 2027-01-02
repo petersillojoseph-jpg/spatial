@@ -4,6 +4,20 @@ export const BREEZY = 'breezydesktop@xronlinux.com'
 const models = new Set(['xbx a01+', 'xbx a01', 'xreal one', 'xreal one pro', 'xreal 1s',
   'one', 'one pro', 'nreal air', 'air', 'air 2', 'air 2 pro', 'air 2 ultra'])
 
+export function parsePreferences(bytes) {
+  if (!bytes.length || bytes.length > 512) return null
+  try {
+    const p = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+    if (!p || Object.keys(p).sort().join(',') !== 'curve,margin,placement,screens' ||
+        !['overlay', 'side', 'off'].includes(p.placement) ||
+        !['compact', 'roomy'].includes(p.margin) || ![1, 2, 3].includes(p.screens) ||
+        typeof p.curve !== 'boolean') return null
+    return p
+  } catch {
+    return null
+  }
+}
+
 export function inspect(host, now) {
   if (!host) return { phase: 'waiting-for-breezy' }
   if (!host._is_effect_running) return { phase: 'waiting-for-effect' }

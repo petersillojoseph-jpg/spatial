@@ -2,7 +2,7 @@ import Gio from 'gi://Gio'
 import GLib from 'gi://GLib'
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js'
 import * as Main from 'resource:///org/gnome/shell/ui/main.js'
-import { BREEZY, inspect, Outputs, Wrap, SIZE, parseFrame } from './session.js'
+import { BREEZY, inspect, Outputs, Wrap, SIZE, parseFrame, parsePreferences } from './session.js'
 import { Overlay } from './overlay.js'
 import config from './config.js'
 
@@ -34,6 +34,11 @@ export default class WiredWorkspace extends Extension {
     const folder = runtime.get_child('spatial-glasses')
     if (GLib.mkdir_with_parents(folder.get_path(), 0o700) !== 0) throw Error('Runtime folder unavailable')
     privateFolder(folder)
+    this.preferences = folder.get_child('preferences.json')
+    this.user = new Gio.Credentials().get_unix_user()
+    this.preferenceId = null
+    this.nextPreferences = 0
+    this.config = config
     this.status = folder.get_child('status.json')
     this.active = folder.get_child('active')
     this.frame = folder.get_child('orb.rgba')
@@ -58,6 +63,56 @@ export default class WiredWorkspace extends Extension {
     return { stop() { if (!pipe.is_closed()) pipe.close(null) } }
   }
 
+  get reserve() { return this.config.margin === 'roomy' ? 0.2 : 0.1 }
+
+  readPreferences(clock, now) {
+    if (clock < this.nextPreferences) return
+    this.nextPreferences = clock + 1000
+    const file = this.preferences
+    try {
+      const meta = file.query_info('standard::type,standard::size,unix::uid,unix::mode,unix::inode,time::modified,time::modified-usec',
+        noFollow, null)
+      if (meta.get_file_type() !== Gio.FileType.REGULAR || meta.get_size() > 512 ||
+          meta.get_attribute_uint32('unix::uid') !== this.user ||
+          (meta.get_attribute_uint32('unix::mode') & 0o7777) !== 0o600) return
+      const id = [meta.get_attribute_uint64('unix::inode'), meta.get_attribute_uint64('time::modified'),
+        meta.get_attribute_uint32('time::modified-usec')].join('-')
+      if (id === this.preferenceId) return
+      const [ok, bytes] = file.load_contents(null)
+      if (!ok) return
+      this.preferenceId = id
+      const next = parsePreferences(bytes)
+      if (next) this.configure(next, now)
+    } catch (error) {
+      if (!error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND)) console.error(error)
+    }
+  }
+
+  configure(next, now) {
+    const previous = this.config
+    this.config = next
+    this.report = 0
+    if (next.screens !== previous.screens) {
+      this.outputs.stop()
+      this.outputs.wanted = next.screens
+    }
+    if (!this.view) return
+    if (next.curve !== previous.curve) {
+      try {
+        this.wrap?.release()
+        this.wrap = next.curve ? new Wrap(this.settings) : null
+      } catch (error) { console.error(error) }
+    }
+    if (next.placement === 'off') {
+      this.stopFrames()
+    } else if (previous.placement === 'off' || this.overlayError) {
+      this.attached = now
+      this.overlayError = false
+      this.watchFrames()
+    }
+    this.overlay?.configure(next.placement, this.reserve)
+  }
+
   watchFrames() {
     this.nextProbe = 0
     // The publisher atomically renames a temporary file into place. Watch
@@ -66,8 +121,9 @@ export default class WiredWorkspace extends Extension {
       this.monitor = this.frame.get_parent().monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null)
       this.monitor.set_rate_limit(10)
       this.changed = this.monitor.connect('changed', (monitor, file, other) => {
-        if (monitor === this.monitor && (file?.equal(this.frame) || other?.equal(this.frame)))
-          this.queueFrame()
+        if (monitor !== this.monitor) return
+        if (file?.equal(this.preferences) || other?.equal(this.preferences)) this.nextPreferences = 0
+        if (file?.equal(this.frame) || other?.equal(this.frame)) this.queueFrame()
       })
     } catch (error) {
       this.monitor?.cancel()
@@ -96,18 +152,25 @@ export default class WiredWorkspace extends Extension {
       const locked = Main.sessionMode.isLocked || Main.sessionMode.isGreeter ||
         (Main.sessionMode.currentMode !== 'user' && Main.sessionMode.parentMode !== 'user')
       const info = locked ? { phase: 'locked' } : inspect(Extension.lookupByUUID(BREEZY), now)
-      this.outputs.update(info, clock)
       if (!info.view || info.view !== this.view) this.detach()
+      if (!locked) this.readPreferences(clock, now)
+      this.outputs.update(info, clock)
       if (info.view) {
         if (!this.view) {
           try {
-            if (config.curve) this.wrap = new Wrap(info.settings)
+            if (this.config.curve) this.wrap = new Wrap(info.settings)
           } catch (error) { console.error(error) }
+          this.settings = info.settings
           this.view = info.view
           this.attached = now
-          if (config.overlay) this.watchFrames()
+          if (this.config.placement !== 'off') this.watchFrames()
         }
-        if (config.overlay && !this.overlayError) {
+        if (this.config.placement === 'off') {
+          if (this.overlay && !this.overlay.timeline) {
+            this.overlay.dispose()
+            this.overlay = null
+          }
+        } else if (!this.overlayError) {
           try {
             if (this.overlay?.failed) return this.suspendOverlay()
             if (clock >= this.beat) {
@@ -142,11 +205,11 @@ export default class WiredWorkspace extends Extension {
         this.phase = info.phase
         this.report = clock + 1000
         const report = JSON.stringify({
-          updated: now, phase: this.phase, outputs: this.outputs.state,
-          screens: info.screens, target: config.screens, refreshHz: info.hz || undefined,
+          version: 2, ...this.config, updated: now, phase: this.phase, outputs: this.outputs.state,
+          screens: info.screens, target: this.config.screens, refreshHz: info.hz || undefined,
           curved: info.view ? info.view.fov_details?.curvedDisplay === true &&
             info.view.fov_details?.monitorWrappingScheme === 'horizontal' : undefined,
-          overlay: !config.overlay ? 'disabled' : this.overlayError ? 'unsupported' :
+          overlay: this.config.placement === 'off' ? 'disabled' : this.overlayError ? 'unsupported' :
             this.overlay?.goal ? 'visible' : now - (this.lastFrame || 0) < 2500 ? 'standby' : 'waiting',
         })
         try { write(this.status, report) } catch (error) { console.error(error) }
@@ -184,7 +247,7 @@ export default class WiredWorkspace extends Extension {
         this.lastFrame = frame.stamp
         this.received = Math.floor(GLib.get_monotonic_time() / 1000) - Math.max(0, now - frame.stamp)
         if (!frame.label && !this.overlay) return
-        this.overlay ??= new Overlay(live, config.margin)
+        this.overlay ??= new Overlay(live, this.reserve, this.config.placement)
         this.overlay.frame(frame)
       } catch (error) {
         if (read.is_cancelled() || error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND)) return
@@ -200,7 +263,7 @@ export default class WiredWorkspace extends Extension {
     })
   }
 
-  suspendOverlay() {
+  stopFrames() {
     if (this.changed) this.monitor.disconnect(this.changed)
     this.monitor?.cancel()
     this.changed = this.monitor = null
@@ -211,6 +274,11 @@ export default class WiredWorkspace extends Extension {
     this.beat = 0
     this.read?.cancel()
     this.read = null
+    this.frameId = this.lastFrame = null
+  }
+
+  suspendOverlay() {
+    this.stopFrames()
     this.overlay?.dispose()
     this.overlay = null
     this.overlayError = true
@@ -220,7 +288,7 @@ export default class WiredWorkspace extends Extension {
     if (!this.view && !this.wrap && !this.overlay) return
     this.suspendOverlay()
     this.overlayError = false
-    this.frameId = this.lastFrame = this.view = null
+    this.settings = this.view = null
     this.wrap?.release()
     this.wrap = null
   }
@@ -234,6 +302,6 @@ export default class WiredWorkspace extends Extension {
     this.detach()
     remove(this.active)
     remove(this.status)
-    this.status = this.frame = this.active = this.outputs = null
+    this.status = this.frame = this.active = this.outputs = this.preferences = null
   }
 }

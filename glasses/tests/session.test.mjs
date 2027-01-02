@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inspect, parseFrame, project, Outputs, SIZE, Wrap } from '../extension/session.js'
+import { inspect, parseFrame, parsePreferences, project, Outputs, SIZE, Wrap } from '../extension/session.js'
 import { createRequire } from 'node:module'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,6 +28,17 @@ export function fixture() {
   }
   return { host, settings, devices, view }
 }
+
+test('strict runtime preferences accept only the four bounded fields', () => {
+  const spec = { placement: 'overlay', margin: 'roomy', screens: 2, curve: true }
+  const decode = overrides => parsePreferences(Buffer.from(JSON.stringify({ ...spec, ...overrides })))
+  assert.deepEqual(decode({}), spec)
+  for (const bad of [{ extra: true }, { margin: 0.2 }, { screens: '2' }, { screens: 4 },
+    { curve: 0 }, { placement: null }, { placement: 'unknown' }, { screens: undefined }])
+    assert.equal(decode(bad), null)
+  for (const bad of [Buffer.from('{'), Buffer.alloc(513), Buffer.from([255]), Buffer.from('null')])
+    assert.equal(parsePreferences(bad), null)
+})
 
 test('only live tracked XREAL 2D sessions with settled outputs', () => {
   const { host, settings, devices, view } = fixture()

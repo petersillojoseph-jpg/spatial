@@ -28,6 +28,14 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   const runtime = '/run/user/1000'
   const read = name => files.get(runtime + '/spatial-glasses/' + name)
   const orb = runtime + '/spatial-glasses/orb.rgba'
+  const preferences = runtime + '/spatial-glasses/preferences.json'
+  let owner = 1000, modeBits = 0o600, generation = 0, projections = 0
+  const configure = patch => {
+    generation++
+    files.set(preferences, Buffer.from(JSON.stringify({ ...config, ...patch })))
+    monitor?.emit(new File(preferences + '.tmp'), new File(preferences))
+    step(monitor ? 250 : 1000)
+  }
   const write = (code, notify = true) => {
     const data = new Uint8Array(session.SIZE)
     data.set([79,82,66,49,code])
@@ -61,10 +69,13 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
       if (this.path === orb) counts.metadata++
       if (readRace) throw { matches: () => true }
       const bytes = files.get(this.path)
+      const pref = this.path === preferences
+      if (pref && !bytes) throw { matches: () => true }
       return {
         get_file_type: () => bytes ? 'file' : 'folder', get_size: () => bytes.length,
-        get_attribute_uint32: k => k === 'unix::mode' ? (bytes ? 0o600 : 0o700) : 1000,
-        get_attribute_uint64: () => new DataView(bytes.buffer).getFloat64(8, true),
+        get_attribute_uint32: k => k === 'unix::mode' ? (pref ? modeBits : bytes ? 0o600 : 0o700) :
+          (pref ? owner : 1000),
+        get_attribute_uint64: () => pref ? generation : new DataView(bytes.buffer).getFloat64(8, true),
       }
     }
     replace_contents(bytes) {
@@ -73,6 +84,7 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
       files.set(this.path, bytes)
       monitor?.emit(this, null)
     }
+    load_contents() { return [true, files.get(this.path)] }
     load_contents_async(_, done) {
       counts.reads++
       const bytes = files.get(this.path)
@@ -85,7 +97,7 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   const devices = [{ product: 'xbx a01+', connector: 'DP-1', refreshRate: 120 }]
   const effect = () => ({
     _initialized: true, actor_to_display_ratios: [3,1], actor_to_display_offsets: [2,0],
-    _set_uniform_float_value(k, count, v) { this[k] = v },
+    _set_uniform_float_value(k, count, v) { projections++; this[k] = v },
   })
   const view = { show_banner: false, imu_snapshots: {}, monitor_actors: [{ effect: effect() }] }
   const host = {
@@ -253,6 +265,63 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   first.u_actor_to_display_ratios = [3,1]
   step(250)
   assert.equal(first.u_actor_to_display_ratios[0], 3/.9)
+  // Live side-to-overlay movement, keeping the original texture and label.
+  const originalHUD = ext.overlay.image
+  owner = 999
+  configure({ placement: 'overlay' })
+  assert.equal(ext.config.placement, 'side')
+  owner = 1000
+  modeBits = 0o644
+  configure({ placement: 'overlay' })
+  assert.equal(ext.config.placement, 'side')
+  modeBits = 0o600
+  configure({ placement: 'overlay', curve: false })
+  assert.equal(settings['curved-display'], undefined)
+  step(150)
+  assert.ok(ext.overlay.gap > 0 && ext.overlay.gap < .1)
+  step(150)
+  assert.equal(ext.overlay.gap, 0)
+  assert.equal(ext.overlay.panel.opacity, 0)
+  assert.equal(ext.overlay.backdrop.opacity, 255)
+  assert.equal(ext.overlay.image, originalHUD)
+  assert.equal(ext.overlay.label.text, 'Listening')
+  for (const { effect: e } of view.monitor_actors) assert.deepEqual(e.u_actor_to_display_ratios, [3,1])
+  const untouched = projections
+  write(4)
+  step()
+  configure({ placement: 'overlay', margin: 'roomy' })
+  step(300)
+  assert.equal(ext.overlay.root.width, 384)
+  assert.equal(ext.overlay.root.opacity, 255)
+  assert.equal(ext.overlay.root.reactive, false)
+  assert.equal(JSON.parse(new TextDecoder().decode(read('status.json'))).placement, 'overlay')
+  assert.equal(JSON.parse(new TextDecoder().decode(read('status.json'))).version, 2)
+  configure({ placement: 'off' })
+  assert.equal(read('active'), undefined)
+  assert.equal(monitor, undefined)
+  step(150)
+  assert.ok(ext.overlay.root.opacity > 0 && ext.overlay.root.opacity < 255)
+  step(150)
+  assert.equal(actors.size, 0)
+  configure({ placement: 'overlay' })
+  write(3)
+  step()
+  step(300)
+  assert.equal(ext.overlay.root.visible, true)
+  assert.equal(ext.overlay.gap, 0)
+  write(0)
+  step()
+  step(300)
+  assert.equal(ext.overlay.root.visible, false)
+  assert.equal(projections, untouched)
+  anim = false
+  write(2)
+  step()
+  configure({ placement: 'side' })
+  assert.equal(ext.overlay.gap, .1)
+  assert.equal(timelines.size, 0)
+  assert.equal(settings['curved-display'], true)
+  anim = true
   readRace = true
   write(2)
   step()
@@ -330,6 +399,10 @@ test('Breezy scene, real ORB1 decoder, margin, timeout, calibration, lock, unplu
   step(250)
   step(150)
   assert.ok(ext.overlay.gap > 0 && ext.overlay.gap < .1)
+  configure({ screens: 1, placement: 'overlay' })
+  assert.equal(ext.outputs.wanted, 1)
+  assert.equal(ext.outputs.state, 'existing')
+  assert.equal(launched.length, 1)
   ext.disable()
   assert.equal(monitor, undefined)
   assert.equal(timelines.size, 0)

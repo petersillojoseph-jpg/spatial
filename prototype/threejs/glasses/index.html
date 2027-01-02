@@ -116,7 +116,14 @@
     </div>
     <label for="intensity">Intensity<input id="intensity" type="range" min="0" max="100" step="1"><output for="intensity"></output></label>
   </div>
-  <div class="setting"><span>Jarvis space</span><div class="pair"><button id="compact">Compact</button><button id="roomy">Roomy</button></div></div>
+  <div class="setting" id="placement">
+    <span>Jarvis</span>
+    <div class="pair" role="group" aria-label="Jarvis placement">
+      <button id="side" title="Make space beside the display"><svg viewBox="0 0 24 20" aria-hidden="true"><rect x="1" y="3" width="14" height="14" rx="3"/><circle cx="20" cy="10" r="2.5"/></svg>Side</button>
+      <button id="overlay" title="Keep the full display and click through Jarvis"><svg viewBox="0 0 24 20" aria-hidden="true"><rect x="1" y="3" width="22" height="14" rx="3"/><circle cx="17" cy="11" r="2.5"/></svg>Overlay</button>
+    </div>
+  </div>
+  <div class="setting" id="orb-size"><span>Size</span><div class="pair" role="group" aria-label="Jarvis size"><button id="compact">Compact</button><button id="roomy">Roomy</button></div></div>
 </dialog>
 <dialog id="guide" class="glass" aria-labelledby="gtitle">
   <header><h1 id="gtitle">Mac preview</h1><button class="close" aria-label="Close guide">esc</button></header>
@@ -127,6 +134,7 @@
     <div>Workspace and calibration <kbd>W</kbd></div><div>Coding, Study, Entertainment <kbd>1 &nbsp; 2 &nbsp; 3</kbd></div><div>Room or display view <kbd>V</kbd></div>
     <div>Hide or show toolbar <kbd>H</kbd></div><div>Leave editor or dismiss <kbd>Esc</kbd></div>
   </div>
+  <p>Choose Side in Workspace to make room for Jarvis. Overlay keeps the full display and lets you click through Jarvis.</p>
   <p>Profiles save display settings and the last monitor locally. Content lighting follows the preview’s images and interface colours. The editor, story and music player use local samples. Jarvis runs a silent visual rehearsal. No microphone, camera, account or desktop access.</p>
   <div class="setting"><label for="measure-desk">Frame diagnostics <kbd>D</kbd></label><input type="checkbox" id="measure-desk"></div>
   <small>Typing and turns measure browser response. The optional local Mac server can also show system-wide GPU use.</small>

@@ -32,6 +32,7 @@ const blocked = () => guide.open || palette.open
 const titles = []
 let mode = 'code', active = false, light = true, roomy = false, display = false
 let position = 1, yaw = 0, space = 0, drag = null, turn = null, dock = null
+let footprint = 0, overlay = 0
 let since = 0, last = 0, phase = 0, energy = 0, tick = 0, stage = -1
 let engine, workspace, hud, width, pulseAt = 0
 let request = 0, priorHidden = false
@@ -199,6 +200,7 @@ function restoreProfile() {
   el('detail').textContent = modes[mode]
   drawSwitch()
   calibrate()
+  updatePlacement()
   monitor()
   storageNote()
 }
@@ -251,18 +253,16 @@ function bindProfiles() {
     updateLighting()
     save()
   }
+  for (const id of ['side','overlay']) el(id).onclick = () => {
+    if (id === root.dataset.placement) return
+    settings.overlay = id === 'overlay'
+    updatePlacement()
+    save()
+  }
   document.addEventListener('visibilitychange', () => {
     screens.forEach((screen, i) => apps.setVisible(i, !document.hidden && screen.style.visibility === 'visible'))
     updateLighting()
   })
-}
-
-function animate(from, to, duration) {
-  return {from, to, start: performance.now(), duration}
-}
-function motion(item, now) {
-  const t = reduce.checked ? 1 : Math.max(0, Math.min(1, (now - item.start) / item.duration))
-  return t === 1 ? item.to : item.from + (item.to - item.from) * workspace.hud_fold(t)
 }
 
 function lookAt(index, at = performance.now()) {
@@ -289,9 +289,19 @@ function lookAt(index, at = performance.now()) {
   schedule()
 }
 
+function updatePlacement() {
+  const placement = settings.overlay ? 'overlay' : 'side'
+  if (root.dataset.placement === placement) return
+  root.dataset.placement = placement
+  pressed(el('side'), !settings.overlay)
+  pressed(el('overlay'), settings.overlay)
+  requestDock()
+}
+
 function requestDock() {
   const target = active ? 1 - engine.scale_for(1, Number(roomy)) : 0
-  dock = animate(space, target, 300)
+  if (!footprint) overlay = Number(settings.overlay)
+  dock = target || footprint ? { start:performance.now(), from:footprint, target, overlay } : null
   root.dataset.size = roomy ? 'roomy' : 'compact'
   pressed(el('compact'), !roomy)
   pressed(el('roomy'), roomy)
@@ -299,20 +309,41 @@ function requestDock() {
   schedule()
 }
 
+// Keep the live HUD and its clock intact. Only Side reserves screen space.
+// A change in placement can reverse at any point of the same 300 ms fold.
+function fold(now) {
+  const t = reduce.checked ? 1 : Math.max(0, Math.min(1, (now - dock.start) / 300))
+  const eased = workspace.hud_fold(t)
+  const mix = (from, to) => t === 1 ? to : from + (to - from) * eased
+  footprint = mix(dock.from, dock.target)
+  overlay = mix(dock.overlay, Number(settings.overlay))
+  space = footprint * (1 - overlay)
+  if (t === 1) { dock = null; pulseAt = 0 }
+}
+
 function summon() {
   active = !active
   since = performance.now()
+  const controls = el('controls')
+  const slide = !reduce.checked && !controls.hidden && !blocked() && innerWidth > 500
+  const left = slide && controls.getBoundingClientRect().left
   pressed(el('summon'), active)
   el('summon').title = active ? 'End silent demo (J)' : 'Simulate Jarvis (J) · No microphone'
   el('playback').hidden = !active
+  if (slide) {
+    controls.getAnimations().find(a => a.id === 'rail')?.cancel()
+    const offset = left - controls.getBoundingClientRect().left
+    if (offset) controls.animate({translate:[offset + 'px', '0px']}, {
+      id:'rail', duration:230, easing:'cubic-bezier(.2,.7,.2,1)',
+    })
+  }
   assistant.setAttribute('aria-hidden', String(!active))
   if (active) stage = -1
   updatePulse()
   requestDock()
 }
 
-function fit() {
-  const nextWidth = field.getBoundingClientRect().width
+function fit(nextWidth = parseFloat(getComputedStyle(field).width)) {
   if (drag && width !== nextWidth) el('desk').releasePointerCapture(drag.id)
   width = nextWidth
   if (settings) bend.calibrate(engine.focal_ratio(), distance, settings.curve / 100, width)
@@ -341,9 +372,16 @@ function project() {
   el('position').style.bottom = (50 - 44 * (1 - space) / distance) + '%'
   el('position').style.opacity = turn || drag ? 0 : 1
   el('blue').style.left = (92 - 100 * space) + '%'
-  field.style.setProperty('--space', Math.max(.1,space) * 100 + '%')
-  assistant.style.opacity = Math.max(0, Math.min(1, (space - .075) * 40))
-  assistant.style.visibility = space ? 'visible' : 'hidden'
+}
+
+function placeAssistant() {
+  // The lower-right inset follows the calibrated display rather than the room.
+  assistant.style.right = overlay * (50 - 48 / distance) + '%'
+  assistant.style.top = (50 + overlay * 20 / distance) + '%'
+  assistant.style.setProperty('--hud-scale', 1 + overlay * (1 / distance - 1))
+  assistant.style.width = Math.max(.1, footprint) * 100 + '%'
+  assistant.style.opacity = Math.max(0, Math.min(1, (footprint - .075) * 40))
+  assistant.style.visibility = footprint ? 'visible' : 'hidden'
 }
 
 function illuminate(now) {
@@ -408,8 +446,9 @@ function drawOrb(now, delta) {
   if (!result) {
     warn('Blood needs WebGL 2. Try a hardware-accelerated browser and reload.')
     if (active) summon()
-    space = 0
+    space = footprint = 0
     dock = null
+    placeAssistant()
     project()
     return
   }
@@ -439,7 +478,9 @@ function render(now) {
     yaw = sample.yaw
     if (sample.done) turn = null
   }
-  if (dock) { space = motion(dock, now); if (space === dock.to) { dock = null; pulseAt = 0 } }
+  const folding = !!dock
+  if (folding) fold(now)
+  if (folding || tick === null) placeAssistant()
   // Once settled, no monitor transforms or hit targets need updating.
   const key = [yaw, space, width, position, !!turn, !!drag].join(':')
   if (tick !== key) { tick = key; project() }
@@ -461,6 +502,26 @@ function hideBar(hide) {
   el('controls').hidden = hide
   el('reveal').hidden = !hide
 }
+
+// Lay out the workspace only once per toggle. Move the existing live surface
+// from its last visual bounds, without resizing the cylinder on every frame.
+function glideField() {
+  if (reduce.checked) return
+  const before = field.getBoundingClientRect()
+  requestAnimationFrame(() => {
+    field.getAnimations().find(a => a.id === 'workspace')?.cancel()
+    if (reduce.checked) return
+    const after = field.getBoundingClientRect()
+    const x = before.left - after.left + (before.width - after.width) / 2
+    const y = before.top - after.top + (before.height - after.height) / 2
+    const scale = before.width / after.width
+    field.animate({transform:[
+      'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px) scale(' + scale + ')',
+      'translate(-50%,-50%) translate(0,0) scale(1)',
+    ]}, {id:'workspace', duration:240, easing:'cubic-bezier(.2,.7,.2,1)'})
+  })
+}
+
 function bind() {
   el('prev').onclick = e => lookAt(position - 1, e.timeStamp)
   el('home').onclick = () => lookAt(1)
@@ -468,6 +529,7 @@ function bind() {
   el('summon').onclick = summon
   el('optics').onclick = toggleView
   el('switcher').onclick = () => palette.showModal()
+  palette.addEventListener('beforetoggle', glideField)
   el('help').onclick = () => {
     el('backend').textContent = !orb.canDrawBlood() ? 'Unavailable'
       : orb.orbStats?.() || surface.dataset.renderer === 'blood' ? 'Blood · WebGL 2' : 'Blood loaded · WebGL 2 pending'
@@ -487,7 +549,14 @@ function bind() {
     requestDock()
   }
   selection.onchange = () => { since = performance.now(); stage = -1; schedule() }
-  reduce.onchange = () => { stage = -1; updateLighting() }
+  reduce.onchange = () => {
+    if (reduce.checked) {
+      for (const animation of document.getAnimations())
+        if (animation.id === 'workspace' || animation.id === 'rail') animation.cancel()
+    }
+    stage = -1
+    updateLighting()
+  }
   el('reveal').onclick = () => hideBar(false)
   document.addEventListener('keydown', e => {
     if (guide.open || drag || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
@@ -536,7 +605,7 @@ function bind() {
   const media = matchMedia('(prefers-reduced-motion: reduce)')
   reduce.checked = media.matches
   media.onchange = () => { reduce.checked = media.matches; reduce.onchange() }
-  new ResizeObserver(fit).observe(field)
+  new ResizeObserver(([entry]) => fit(entry.contentRect.width)).observe(field)
 }
 
 async function start() {
@@ -565,7 +634,6 @@ async function start() {
   bind()
   fit()
   restoreProfile()
-  requestDock()
   root.dataset.view = 'room'
   root.dataset.ready = 'true'
   if (!orb.canDrawBlood()) warn('The Blood module could not load. Open the standalone preview or run the local server.')

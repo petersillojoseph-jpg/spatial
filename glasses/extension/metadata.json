@@ -4,5 +4,5 @@
   "description": "Use temporary monitors and an optional click-through call indicator with Breezy Desktop on XREAL glasses.",
   "shell-version": ["46", "47", "48", "49", "50", "51"],
   "session-modes": ["user"],
-  "version": 1
+  "version": 2
 }

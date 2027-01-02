@@ -59,7 +59,8 @@ body:has(#metrics:not([hidden])) { --headroom:61px }
 #position button[aria-pressed=true]::before { width:3.4cqw; height:.44cqw; background:var(--sky); box-shadow:0 0 .7em #5ebaff70 }
 #position button:hover::before { background:white }
 #assistant {
-  position:absolute; width:var(--space); right:0; top:50%; transform:translateY(-50%); pointer-events:none;
+  position:absolute; width:10%; right:0; top:50%; transform:translateY(-50%) scale(var(--hud-scale,1));
+  transform-origin:right center; pointer-events:none;
   display:grid; justify-items:center; align-items:center; opacity:0; isolation:isolate
 }
 #assistant::before { content:''; position:absolute; inset:-12%; background:radial-gradient(closest-side,#07132691,transparent); z-index:-1 }
@@ -173,6 +174,12 @@ body[data-calm=true] #swatches i { transition:none }
 #palette .setting { padding:9px 0 }
 #palette .pair { background:#070c174a; border:1px solid #e6efff14; padding:3px; border-radius:12px; gap:1px }
 #palette .pair button { padding:5px 10px; font-size:13px; border-radius:9px }
+#palette #orb-size { padding-top:0; border-top:none }
+#placement > span { font-size:15px; font-weight:550 }
+#palette :is(#placement,#orb-size) .pair { display:grid; width:186px; grid-template-columns:1fr 1fr }
+#palette :is(#placement,#orb-size) button { display:flex; align-items:center; justify-content:center; padding:5px; gap:5px }
+#placement svg { width:17px; fill:none; stroke:currentColor; stroke-width:1.6 }
+#placement circle { fill:var(--sky); stroke:none }
 #profiles { display:grid; grid-template-columns: .94fr .94fr 1.18fr; gap:6px }
 #profiles button {
   display:grid; place-items:center; gap:6px; font-size:13px; font-weight:500;
@@ -253,3 +260,35 @@ body:has(#palette[open]) #metrics { visibility:hidden }
   #metrics { width:96vw; display:grid; grid-template-columns:repeat(4,1fr); gap:5px }
   #metrics div { min-width:0; font-size:11px }
 }
+
+/* Short, event-driven feedback. No continuous motion on an idle desk. */
+@keyframes surface-in {
+  from { opacity:0; translate:var(--enter,0 7px); scale:.986 }
+  to { opacity:1; translate:0 0; scale:1 }
+}
+@keyframes rail-in {
+  from { opacity:0; clip-path:inset(0 65% 0 0 round 20px) }
+  to { opacity:1; clip-path:inset(0 round 20px) }
+}
+@media (min-width:810px) { #palette { --enter:18px 0 } }
+#metrics { --enter:0 -6px }
+body[data-calm=false] :is(dialog[open],#metrics,#controls>.rail:first-child) {
+  animation:surface-in .2s cubic-bezier(.2,.7,.2,1)
+}
+body[data-calm=false] #playback { animation:rail-in .23s cubic-bezier(.2,.7,.2,1) }
+body[data-calm=false] :is(.rail button,.rail select,.pair button,#profiles button,.close,#metrics button) {
+  transition:background-color .14s,box-shadow .14s,border-color .14s,scale .14s,opacity .14s
+}
+body[data-calm=false] :is(.rail,.pair,#profiles,#metrics) button:enabled:active { scale:.95 }
+body[data-calm=false] :is(#profiles,.rail) svg { transition:translate .16s,color .16s }
+body[data-calm=false] #profiles button:hover svg { translate:0 -2px }
+body[data-calm=false] #prev:enabled:hover svg { translate:-2px 0 }
+body[data-calm=false] #next:enabled:hover svg { translate:2px 0 }
+body[data-calm=false] #position { transition:opacity .1s }
+body[data-calm=false] #position button::before { transition:background-color .16s,scale .16s }
+body[data-calm=false] #position button:hover::before { scale:1.18 }
+body[data-calm=false] #palette input[type=range]::-webkit-slider-thumb { transition:scale .14s,box-shadow .14s }
+body[data-calm=false] #palette input[type=range]:active::-webkit-slider-thumb {
+  scale:1.15; box-shadow:0 0 0 4px #91d4ff2b
+}
+body[data-calm=true] #controls { transition:none }
